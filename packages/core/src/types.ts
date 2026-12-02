@@ -67,6 +67,10 @@ export interface RoleBinding {
   readonly variables: readonly VariableBinding[];
   /** Tier 2: hard-coded colours in the same ramp, as canonical hex strings. */
   readonly literals: readonly string[];
+  /** Colour the host places on top of this role (e.g. button text), canonical hex. */
+  readonly foreground?: string;
+  /** Variables that carry `foreground`, when the host has them. */
+  readonly foregroundVariables?: readonly VariableBinding[];
 }
 
 export type LogoTechnique = 'img' | 'inline-svg' | 'background-image' | 'link-icon';
@@ -99,16 +103,27 @@ export interface LogoReplacement {
 }
 
 export interface ContrastWarning {
-  readonly foreground: ColorRole;
-  readonly background: ColorRole;
+  /** Role whose new colour caused the failing pair. */
+  readonly role: ColorRole;
+  /** The failing pair as canonical hex strings, before any fix. */
+  readonly foreground: string;
+  readonly background: string;
   readonly ratio: number;
   readonly required: number;
+  /** True when the compiled output already corrects this pair. */
+  readonly fixed: boolean;
 }
 
 /** Output of `compileTheme`: everything the runtime needs to apply. */
 export interface CompiledTheme {
-  /** Override stylesheet text. Contains only COLOR_PROPERTIES and variables. */
+  /** Tier 1 stylesheet text: custom property re-declarations only. */
   readonly css: string;
+  /**
+   * Tier 2 colour table, host colour to themed colour, both canonical hex.
+   * The runtime rewrites matching declarations found in the live CSSOM, so no
+   * host selector is ever stored in a theme.
+   */
+  readonly literals: Readonly<Record<string, string>>;
   readonly logos: readonly LogoReplacement[];
   readonly warnings: readonly ContrastWarning[];
 }

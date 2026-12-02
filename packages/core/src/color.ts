@@ -17,9 +17,11 @@ export function toHex(_color: Oklch): string {
 }
 
 /**
- * Moves `color` by the same hue and chroma shift that takes `from` to `to`,
- * keeping the colour's own lightness. This is what carries a whole ramp
- * (hover, active, tints) across to a new brand colour.
+ * Carries one member of a ramp (hover, active, tints) across to a new brand
+ * colour. Hue and chroma shift the way `from` shifts to `to`; lightness is
+ * remapped so `from` lands exactly on `to` and the ramp keeps its order.
+ * Invariants: `remapColor(from, from, to)` equals `to`, and
+ * `remapColor(x, a, a)` equals `x`.
  */
 export function remapColor(_color: Oklch, _from: Oklch, _to: Oklch): Oklch {
   throw new Error('not implemented: remapColor');
