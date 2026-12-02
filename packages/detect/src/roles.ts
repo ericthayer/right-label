@@ -2,7 +2,7 @@
 import type { ColorRole } from '@right-label/core';
 import { hueDistance, isChromatic, RAMP_HUE_TOLERANCE } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, UsageEntry, UsageStats } from './model.js';
-import { classifyName, isSemanticName } from './name-hints.js';
+import { classifyName, isSemanticName, isSemanticSelector } from './name-hints.js';
 import { brandWeight } from './usage.js';
 
 export interface RoleInput {
@@ -15,6 +15,8 @@ export type RoleSources = Partial<Record<ColorRole, ParsedColor>>;
 
 /** A candidate must reach this combined score to become primary. */
 const PRIMARY_THRESHOLD = 0.25;
+/** Added to a name-hinted primary that is also painted on interactive elements. */
+const NAME_CONFIRMED = 0.5;
 /** Unnamed secondary/accent colours must differ from primary by at least this hue angle. */
 const DISTINCT_HUE = 30;
 /** ...and carry at least this share of the page's chromatic usage. */
@@ -57,17 +59,25 @@ function best(candidates: ReadonlyMap<string, Named> | undefined): Named | null 
   return top;
 }
 
-/** Hexes that only ever appear as status colours (error red, success green). */
-function semanticHexes(input: RoleInput): Set<string> {
-  const semantic = new Set<string>();
-  const neutral = new Set<string>();
+/**
+ * Hexes that read as status colours (error red, success green): most of their
+ * evidence, by variable name, variable scope or literal selector, is semantic.
+ */
+export function semanticHexes(input: Pick<RoleInput, 'variables' | 'literals'>): Set<string> {
+  const evidence = new Map<string, { semantic: number; other: number }>();
+  const note = (hex: string, semantic: boolean): void => {
+    const entry = evidence.get(hex) ?? { semantic: 0, other: 0 };
+    if (semantic) entry.semantic++;
+    else entry.other++;
+    evidence.set(hex, entry);
+  };
   for (const variable of input.variables) {
-    (isSemanticName(variable.name) ? semantic : neutral).add(variable.hex);
+    note(variable.hex, isSemanticName(variable.name) || isSemanticSelector(variable.scope));
   }
-  for (const hex of neutral) semantic.delete(hex);
-  for (const literal of input.literals.values()) {
-    if (literal.semanticOnly) semantic.add(literal.hex);
-    else if (!neutral.has(literal.hex)) semantic.delete(literal.hex);
+  for (const literal of input.literals.values()) note(literal.hex, literal.semanticOnly);
+  const semantic = new Set<string>();
+  for (const [hex, entry] of evidence) {
+    if (entry.semantic > entry.other) semantic.add(hex);
   }
   return semantic;
 }
@@ -92,11 +102,15 @@ function pickPrimary(input: RoleInput, named: ReadonlyMap<string, Named> | undef
     background: sum((e) => e.backgroundArea),
   };
   const scores = new Map<string, Named>();
-  for (const candidate of named?.values() ?? []) scores.set(candidate.hex, { ...candidate });
+  for (const candidate of named?.values() ?? []) {
+    // A named colour that buttons are actually painted with is confirmed, whatever its chroma.
+    const painted = (input.usage.entries.get(candidate.hex)?.interactiveBackgroundArea ?? 0) > 0;
+    scores.set(candidate.hex, { ...candidate, score: candidate.score + (painted ? NAME_CONFIRMED : 0) });
+  }
   for (const entry of entries) {
     const usage =
-      0.8 * share(entry.interactiveBackgroundArea, totals.interactive) +
-      0.3 * share(entry.interactiveTextArea, totals.interactiveText) +
+      0.6 * share(entry.interactiveBackgroundArea, totals.interactive) +
+      0.2 * share(entry.interactiveTextArea, totals.interactiveText) +
       0.2 * share(entry.backgroundArea, totals.background);
     const existing = scores.get(entry.hex);
     scores.set(entry.hex, { color: entry.color, hex: entry.hex, score: (existing?.score ?? 0) + usage });
@@ -123,26 +137,21 @@ export function hueClusters(entries: readonly UsageEntry[]): Cluster[] {
   return clusters.sort((a, b) => b.weight - a.weight);
 }
 
-function pickNeutral(
-  measured: string | null,
-  input: RoleInput,
-  named: ReadonlyMap<string, Named> | undefined,
-): ParsedColor | null {
-  const entry = measured === null ? undefined : input.usage.entries.get(measured);
-  if (entry) return { color: entry.color, hex: entry.hex };
+function pickNeutral(measured: ParsedColor | null, named: ReadonlyMap<string, Named> | undefined): ParsedColor | null {
+  if (measured) return measured;
   const top = best(named);
   return top ? { color: top.color, hex: top.hex } : null;
 }
 
 /** The colour most text is set in, when one colour carries at least half of it. */
-function dominantText(usage: UsageStats): string | null {
+function dominantText(usage: UsageStats): ParsedColor | null {
   let total = 0;
   let top: UsageEntry | null = null;
   for (const entry of usage.entries.values()) {
     total += entry.textArea;
     if (!top || entry.textArea > top.textArea) top = entry;
   }
-  return top && total > 0 && top.textArea / total >= 0.5 ? top.hex : null;
+  return top && total > 0 && top.textArea / total >= 0.5 ? { color: top.color, hex: top.hex } : null;
 }
 
 /**
@@ -178,9 +187,9 @@ export function selectRoleSources(input: RoleInput): RoleSources {
     if (next) sources[role] = { color: next.color, hex: next.hex };
   }
 
-  const surface = pickNeutral(input.usage.pageBackground, input, named.get('surface'));
+  const surface = pickNeutral(input.usage.pageBackground, named.get('surface'));
   if (surface) sources.surface = surface;
-  const text = pickNeutral(dominantText(input.usage) ?? input.usage.bodyText, input, named.get('text'));
+  const text = pickNeutral(dominantText(input.usage) ?? input.usage.bodyText, named.get('text'));
   if (text && text.hex !== surface?.hex) sources.text = text;
   return sources;
 }

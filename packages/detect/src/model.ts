@@ -81,10 +81,10 @@ export interface UsageEntry extends ParsedColor {
 
 export interface UsageStats {
   readonly entries: ReadonlyMap<string, UsageEntry>;
-  /** Page background as canonical hex, when the page paints one. */
-  readonly pageBackground: string | null;
-  /** Computed text colour of the body, canonical hex. */
-  readonly bodyText: string | null;
+  /** Page background, when known. */
+  readonly pageBackground: ParsedColor | null;
+  /** Computed text colour of the body. */
+  readonly bodyText: ParsedColor | null;
   /** Background hex to (text hex to area): what the host writes on each colour. */
   readonly onColor: ReadonlyMap<string, ReadonlyMap<string, number>>;
 }

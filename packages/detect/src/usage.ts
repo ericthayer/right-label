@@ -62,8 +62,8 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
   }
   return {
     entries,
-    pageBackground: page.background === null ? null : (parseCssColor(page.background)?.hex ?? null),
-    bodyText: page.text === null ? null : (parseCssColor(page.text)?.hex ?? null),
+    pageBackground: page.background === null ? null : parseCssColor(page.background),
+    bodyText: page.text === null ? null : parseCssColor(page.text),
     onColor,
   };
 }

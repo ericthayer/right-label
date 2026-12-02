@@ -1,0 +1,7 @@
+/* Served from a second origin without CORS: the CSSOM refuses to expose it. */
+@import url("remote-tokens.css");
+body { margin: 0; padding: 24px; font-family: sans-serif; background: var(--page-bg); color: var(--page-text); }
+@media (min-width: 1px) {
+  .cta { background-color: var(--brand); color: #fff; border: 0; padding: 10px 20px; }
+  .cta:hover { background-color: #9f1239; }
+}

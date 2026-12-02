@@ -8,13 +8,13 @@ import type {
   RulePairing,
   RuleRecord,
 } from './model.js';
+import { isSemanticSelector } from './name-hints.js';
 import { isBackgroundProperty, isColorBearingProperty, isCustomProperty } from './properties.js';
 
 const MAX_VARIABLES = 20000;
 const MAX_VALUE_LENGTH = 160;
 const MAX_VAR_DEPTH = 6;
 const BASE_SCOPE = /^(?::root|html|body|:host|\*)(?:(?:\[data-(?:bs-)?(?:theme|mode|color-scheme)=["']?light["']?\])|\.light)?$/i;
-const SEMANTIC_SELECTOR = /error|danger|invalid|success|warning|destructive|alert|toast|notif|valid|badge-info|is-info|text-info|bg-info/i;
 
 /** True for selectors that apply to the whole document in its default state. */
 export function isBaseScope(scope: string): boolean {
@@ -130,7 +130,7 @@ export function discoverLiterals(rules: readonly RuleRecord[], resolver: Variabl
   const counts = new Map<string, { parsed: ParsedColor; count: number; semantic: number }>();
   const pairings: RulePairing[] = [];
   for (const rule of rules) {
-    const semantic = SEMANTIC_SELECTOR.test(rule.selector);
+    const semantic = isSemanticSelector(rule.selector);
     let background: ParsedColor | null = null;
     let foreground: ParsedColor | null = null;
     for (const { property, value } of rule.declarations) {

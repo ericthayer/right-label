@@ -1,4 +1,8 @@
-import type { LogoSlot, TokenMap } from '@right-label/core';
+import { SCHEMA_VERSION, type LogoSlot, type TokenMap } from '@right-label/core';
+import { analyze } from './analyze.js';
+import { findLogoSlots } from './logo-dom.js';
+import { collectSamples, readActiveValues } from './sample-dom.js';
+import { collectRules } from './stylesheets.js';
 
 export interface DetectOptions {
   /**
@@ -9,12 +13,83 @@ export interface DetectOptions {
   readonly fetchStylesheet?: (href: string) => Promise<string>;
 }
 
+/** How much of the page a detection run actually saw. */
+export interface DetectionStats {
+  /** Stylesheets found, including imported ones. */
+  readonly stylesheets: number;
+  /** Stylesheets that could not be read and are not reflected in the map. */
+  readonly unreadableStylesheets: number;
+  readonly rules: number;
+  readonly colorVariables: number;
+  readonly sampledElements: number;
+  /** True when a work cap cut the scan short on a very large page. */
+  readonly truncated: boolean;
+}
+
+export interface DetectionReport {
+  readonly tokenMap: TokenMap;
+  readonly stats: DetectionStats;
+}
+
+const EMPTY_STATS: DetectionStats = {
+  stylesheets: 0,
+  unreadableStylesheets: 0,
+  rules: 0,
+  colorVariables: 0,
+  sampledElements: 0,
+  truncated: false,
+};
+
+function emptyMap(logoSlots: readonly LogoSlot[]): TokenMap {
+  return { version: SCHEMA_VERSION, pinned: false, roles: {}, logoSlots, coverage: 0 };
+}
+
+async function run(root: Document, options: DetectOptions): Promise<DetectionReport> {
+  const sampled = await collectSamples(root);
+  const collected = await collectRules(root, options, sampled.shadowRoots);
+  const analysis = analyze({
+    rules: collected.rules,
+    samples: sampled.samples,
+    page: sampled.page,
+    readActiveValues: (names) => readActiveValues(root, names),
+  });
+  return {
+    tokenMap: {
+      version: SCHEMA_VERSION,
+      pinned: false,
+      roles: analysis.roles,
+      logoSlots: findLogoSlots(root),
+      coverage: analysis.coverage,
+    },
+    stats: {
+      stylesheets: collected.sheets,
+      unreadableStylesheets: collected.unreadableSheets,
+      rules: collected.rules.length,
+      colorVariables: analysis.colorVariables,
+      sampledElements: sampled.samples.length,
+      truncated: collected.truncated || sampled.truncated,
+    },
+  };
+}
+
+/**
+ * Like `detectTokenMap`, and also reports how much of the page was readable,
+ * so callers can tell a thin map from a thin page. Never rejects.
+ */
+export async function detectWithReport(root: Document, options: DetectOptions = {}): Promise<DetectionReport> {
+  try {
+    return await run(root, options);
+  } catch {
+    return { tokenMap: emptyMap(detectLogoSlots(root)), stats: EMPTY_STATS };
+  }
+}
+
 /** Scans a live document and describes how it expresses colour and logos. */
-export function detectTokenMap(_root: Document, _options: DetectOptions = {}): Promise<TokenMap> {
-  throw new Error('not implemented: detectTokenMap');
+export async function detectTokenMap(root: Document, options: DetectOptions = {}): Promise<TokenMap> {
+  return (await detectWithReport(root, options)).tokenMap;
 }
 
 /** Ranked logo candidates, best first. Exposed for the studio's slot picker. */
-export function detectLogoSlots(_root: Document): readonly LogoSlot[] {
-  throw new Error('not implemented: detectLogoSlots');
+export function detectLogoSlots(root: Document): readonly LogoSlot[] {
+  return findLogoSlots(root);
 }

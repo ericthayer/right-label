@@ -60,6 +60,13 @@ export function isSemanticName(name: string): boolean {
   return tokenizeName(name).some((token) => SEMANTIC.has(token));
 }
 
+const SEMANTIC_SELECTOR = /error|danger|invalid|success|warning|destructive|alert|toast|notif|valid|(?:^|[^a-z])info(?:$|[^a-z])/i;
+
+/** True when a selector targets status UI (`.btn-danger`, `.alert-success`, `.is-invalid`). */
+export function isSemanticSelector(selector: string): boolean {
+  return SEMANTIC_SELECTOR.test(selector);
+}
+
 /** Which side of a text/background pair a name refers to, when it says. */
 export function nameLayer(name: string): 'background' | 'foreground' | null {
   const { tokens } = meaningfulTokens(name);
