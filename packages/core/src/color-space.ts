@@ -149,7 +149,7 @@ export function srgbToHsl(rgb: Rgb): { readonly h: number; readonly s: number; r
   const min = Math.min(rgb.r, rgb.g, rgb.b);
   const l = (max + min) / 2;
   const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
+  if (d < 1e-6) return { h: 0, s: 0, l };
   const s = d / (1 - Math.abs(2 * l - 1));
   let h: number;
   if (max === rgb.r) h = ((rgb.g - rgb.b) / d) % 6;

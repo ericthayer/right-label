@@ -23,6 +23,7 @@ export interface CompileOptions {
 const DEFAULT_MIN_CONTRAST = 4.5;
 const VARIABLE_NAME = /^--[A-Za-z0-9_-]{1,126}$/;
 const MAX_SCOPE_LENGTH = 512;
+const UNSAFE_SCOPE = new RegExp('[{};<@\\\\\\u0000-\\u001f\\u007f\\u2028\\u2029]|/\\*|\\*/');
 const BLACK: Oklch = { l: 0, c: 0, h: 0, alpha: 1 };
 const WHITE: Oklch = { l: 1, c: 0, h: 0, alpha: 1 };
 
@@ -52,8 +53,7 @@ export function isSafeScope(scope: unknown): scope is string {
   if (typeof scope !== 'string') return false;
   const text = scope.trim();
   if (text.length === 0 || text.length > MAX_SCOPE_LENGTH) return false;
-  // eslint-disable-next-line no-control-regex
-  if (/[{};<@\\\u0000-\u001f\u007f  ]|\/\*|\*\//.test(text)) return false;
+  if (UNSAFE_SCOPE.test(text)) return false;
   const closers: string[] = [];
   let quote = '';
   for (const char of text) {
@@ -270,7 +270,13 @@ export function compileTheme(
   const literals: Record<string, string> = {};
   const ordered = COLOR_ROLES.flatMap((role) => plans.get(role) ?? []);
   for (const plan of ordered) {
-    const recolor = (color: Oklch): Oklch => remapColor(color, plan.from, plan.to);
+    const sourceHex = toHex(opaque(plan.from));
+    // Authored values are often a rounded form of the source (`222.2 47.4% 11.2%`
+    // for #0f172a). Anything that rounds to the source lands exactly on the brand colour.
+    const recolor = (color: Oklch): Oklch =>
+      toHex(opaque(color)) === sourceHex
+        ? { ...plan.to, alpha: color.alpha }
+        : remapColor(color, plan.from, plan.to);
     declareAll(declarations, plan.binding.variables, recolor, false);
     for (const literal of [plan.binding.source, ...listOf(plan.binding.literals)]) {
       const color = parseMaybe(literal);

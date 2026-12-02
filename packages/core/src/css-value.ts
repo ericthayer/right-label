@@ -49,16 +49,12 @@ function parseChannelAlpha(token: string | undefined): number | null {
   return clamp(numeric.unit === '%' ? numeric.value / 100 : numeric.value, 0, 1);
 }
 
-function isInteger(token: NumericToken): boolean {
-  return Number.isInteger(token.value);
-}
-
 /**
  * Interprets bare channels. The forms overlap, so the rules are, in order:
  * 1. number-or-angle, percent, percent → HSL.
  * 2. percent, number, number (space separated) → OKLCH with percent lightness.
  * 3. three unitless numbers, space separated, lightness <= 1, chroma <= 0.5
- *    and at least one of those two written as a non-integer → OKLCH.
+ *    and at least one of those two written with a decimal point (`1.0 0 0`) → OKLCH.
  * 4. three unitless numbers within 0..255 → RGB.
  * All-integer triples such as `0 0 0` or `1 0 0` are therefore read as RGB.
  */
@@ -87,7 +83,7 @@ function parseChannels(text: string): ParsedValue | null {
   }
   if (t0.unit !== '') return null;
 
-  const fractional = !isInteger(t0) || !isInteger(t1);
+  const fractional = /[.e]/.test(`${split.tokens[0] ?? ''}${split.tokens[1] ?? ''}`);
   if (!commas && fractional && t0.value >= 0 && t0.value <= 1 && t1.value >= 0 && t1.value <= 0.5) {
     const hue = angle(t2);
     if (hue === null) return null;
@@ -134,8 +130,10 @@ function alphaSuffix(alpha: number): string {
  * Writes `color` in the given authored form. The output consists only of
  * digits, `.`, `%`, `#`, hex letters, `deg`, spaces, commas and `/`.
  */
-export function serializeValue(color: Oklch, format: ValueFormat): string {
-  const alpha = Number.isFinite(color.alpha) ? color.alpha : 1;
+export function serializeValue(input: Oklch, format: ValueFormat): string {
+  const finite = (value: number, fallback: number): number => (Number.isFinite(value) ? value : fallback);
+  const alpha = finite(input.alpha, 1);
+  const color = { l: finite(input.l, 0), c: finite(input.c, 0), h: finite(input.h, 0), alpha };
   switch (format.kind) {
     case 'color':
       return toHex(color);
