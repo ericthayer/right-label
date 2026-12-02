@@ -47,4 +47,4 @@ Load `apps/extension/dist` as an unpacked extension in `chrome://extensions`.
 
 ## Status
 
-Scaffold. Public interfaces are declared; most functions are not implemented yet.
+`core`, `detect`, `runtime` and the extension plumbing are implemented and tested. The studio UI is not built yet.

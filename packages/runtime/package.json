@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": "Applies a theme to a live page.",
   "type": "module",
-  "sideEffects": ["./dist/element.js"],
+  "sideEffects": false,
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
   },
