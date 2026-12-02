@@ -43,11 +43,26 @@ describe('buildOverrides', () => {
 
   it('never emits a property outside COLOR_PROPERTIES, even when its value is a mapped colour', () => {
     const css = buildOverrides(
-      [sheet([rule('.x', { 'column-rule-color': '#2563eb', '--brand': '#2563eb', 'font-family': '#2563eb', content: '"#2563eb"' })])],
+      [sheet([rule('.x', { 'scrollbar-color': '#2563eb', '--brand': '#2563eb', 'font-family': '#2563eb', content: '"#2563eb"' })])],
       literals,
       options,
     );
     expect(css).toBe('');
+  });
+
+  it('rewrites logical border, column-rule and text-fill colours', () => {
+    const declarations = {
+      'border-block-color': '#2563eb',
+      'border-inline-color': '#2563eb',
+      'border-block-start-color': '#2563eb',
+      'border-block-end-color': '#2563eb',
+      'border-inline-start-color': '#2563eb',
+      'border-inline-end-color': '#2563eb',
+      'column-rule-color': '#2563eb',
+      '-webkit-text-fill-color': '#2563eb',
+    };
+    const css = buildOverrides([sheet([rule('.x', declarations)])], literals, options);
+    expect(css).toBe(`.x{${Object.keys(declarations).map((name) => `${name}:#e11d48;`).join('')}}`);
   });
 
   it('uses !important only where the host did', () => {

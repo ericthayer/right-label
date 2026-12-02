@@ -37,6 +37,18 @@ describe('applyTheme', () => {
     expect(handle.warnings).toEqual(expect.any(Array));
   });
 
+  it('warnings reflect the latest compile after update()', async () => {
+    const primary = { source: '#2563eb', variables: [], literals: [], foreground: '#ffffff' };
+    handle = await applyTheme(spec('#1e3a8a'), { tokenMap: { ...TOKEN_MAP, roles: { primary } } });
+    expect(handle.warnings).toEqual([]);
+    handle.update(spec('#fde047'));
+    expect(handle.warnings).toMatchObject([{ role: 'primary', foreground: '#ffffff', background: '#fde047', fixed: false }]);
+    handle.update(spec('#ffffff'));
+    expect(handle.warnings).toMatchObject([{ role: 'primary', background: '#ffffff' }]);
+    handle.update(spec('#1e3a8a'));
+    expect(handle.warnings).toEqual([]);
+  });
+
   it('leaves unmapped colours alone apart from the cascade-order echo', async () => {
     handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP });
     const css = themeCss();

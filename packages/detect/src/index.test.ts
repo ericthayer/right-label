@@ -87,7 +87,7 @@ describe('detectLogoSlots', () => {
       { kind: 'other', selector: '#footer-logo', technique: 'inline-svg', width: 100, height: 24 },
       { kind: 'favicon', selector: 'link[rel="icon"][sizes="32x32"]', technique: 'link-icon', width: 32, height: 32 },
       { kind: 'favicon', selector: 'link[rel="icon"][sizes="16x16"]', technique: 'link-icon', width: 16, height: 16 },
-      { kind: 'favicon', selector: 'link[rel="apple-touch-icon"]', technique: 'link-icon', width: 0, height: 0 },
+      { kind: 'favicon', selector: 'link[rel="apple-touch-icon"]', technique: 'link-icon', width: 180, height: 180 },
     ]);
     for (const slot of slots) expect(doc.querySelectorAll(slot.selector)).toHaveLength(1);
   });
@@ -97,6 +97,29 @@ describe('detectLogoSlots', () => {
     expect(detectLogoSlots(doc)).toEqual([
       { kind: 'header', selector: 'a[href="/"] > svg', technique: 'inline-svg', width: 90, height: 20 },
     ]);
+  });
+
+  it('finds a second mark labelled with the name on the banner logo, and sizes a bare favicon', () => {
+    document.title = 'Hard-coded colours';
+    const doc = page(
+      '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+      `<header>
+         <img class="logo" src="logo.svg" alt="Acme">
+         <svg class="mark" viewBox="0 0 40 40" role="img" aria-label="Acme mark"><circle cx="20" cy="20" r="18"/></svg>
+         <svg class="search" viewBox="0 0 20 20" role="img" aria-label="Search"><circle cx="10" cy="10" r="8"/></svg>
+         <span class="title">Acme Console</span>
+       </header>`,
+    );
+    expect(detectLogoSlots(doc)).toEqual([
+      { kind: 'header', selector: 'img.logo', technique: 'img', width: 0, height: 0 },
+      { kind: 'header', selector: 'svg[aria-label="Acme mark"]', technique: 'inline-svg', width: 0, height: 0 },
+      { kind: 'favicon', selector: 'link[rel="icon"]', technique: 'link-icon', width: 32, height: 32 },
+    ]);
+  });
+
+  it('does not treat a generic logo label as the site name', () => {
+    const doc = page('', '<nav><img class="logo" src="/l.svg" alt="Home"><svg role="img" aria-label="Home feed"></svg></nav>');
+    expect(detectLogoSlots(doc).map((slot) => slot.selector)).toEqual(['img.logo']);
   });
 
   it('returns nothing for a page without logos', () => {

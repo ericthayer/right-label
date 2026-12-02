@@ -103,7 +103,8 @@ describe('<right-label-theme>', () => {
   it('dispatches theme-error for a malformed token map', async () => {
     const { events } = mount({ src: '/theme.json', 'token-map': '/map.json' });
     request('/theme.json').respond(spec('#e11d48'));
-    request('/map.json').respond({ version: 1, roles: null });
+    // Right envelope, but a slot without kind, technique or size.
+    request('/map.json').respond({ version: 1, pinned: true, roles: {}, logoSlots: [{ selector: 'img' }] });
     await vi.waitFor(() => expect(events.map((event) => event.type)).toEqual(['theme-error']));
     expect(detectTokenMap).not.toHaveBeenCalled();
   });

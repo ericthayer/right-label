@@ -1,4 +1,4 @@
-import { isThemeSpec, type ContrastWarning, type ThemeSpec, type TokenMap } from '@right-label/core';
+import { isThemeSpec, isTokenMap, type ContrastWarning, type ThemeSpec, type TokenMap } from '@right-label/core';
 
 /**
  * Side panel or service worker -> content script, sent with
@@ -62,7 +62,7 @@ export function isPanelMessage(value: unknown): value is PanelMessage {
   }
 }
 
-/** Shallow check: core has no TokenMap validator, so the map is only shape-tested. */
+/** A `detected` reply is only accepted with a structurally valid token map. */
 export function isContentMessage(value: unknown): value is ContentMessage {
   if (!isRecord(value)) return false;
   switch (value['type']) {
@@ -70,7 +70,7 @@ export function isContentMessage(value: unknown): value is ContentMessage {
     case 'removed':
       return true;
     case 'detected':
-      return isRecord(value['tokenMap']);
+      return isTokenMap(value['tokenMap']);
     case 'applied':
       return Array.isArray(value['warnings']);
     case 'error':

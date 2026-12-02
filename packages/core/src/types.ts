@@ -21,9 +21,17 @@ export const COLOR_PROPERTIES = [
   'border-right-color',
   'border-bottom-color',
   'border-left-color',
+  'border-block-color',
+  'border-inline-color',
+  'border-block-start-color',
+  'border-block-end-color',
+  'border-inline-start-color',
+  'border-inline-end-color',
+  'column-rule-color',
   'outline-color',
   'text-decoration-color',
   'caret-color',
+  '-webkit-text-fill-color',
   'accent-color',
   'fill',
   'stroke',
@@ -73,7 +81,8 @@ export interface RoleBinding {
   readonly foregroundVariables?: readonly VariableBinding[];
 }
 
-export type LogoTechnique = 'img' | 'inline-svg' | 'background-image' | 'link-icon';
+export const LOGO_TECHNIQUES = ['img', 'inline-svg', 'background-image', 'link-icon'] as const;
+export type LogoTechnique = (typeof LOGO_TECHNIQUES)[number];
 
 export interface LogoSlot {
   readonly kind: LogoSlotKind;

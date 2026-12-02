@@ -101,8 +101,18 @@ export function labelMentionsSite(label: string, names: readonly string[]): bool
   return text !== '' && names.some((name) => text === name || text.includes(name));
 }
 
-/** Parses a favicon `sizes` attribute (`32x32`). Zero when absent or `any`. */
-export function parseIconSize(sizes: string | null): { width: number; height: number } {
+/**
+ * Size assumed for an icon link without a usable `sizes` (absent, or `any`
+ * for a scalable icon): 32, a 16px tab icon at 2x and the size hosts most
+ * often ship. Touch icons default to 180, the size iOS asks for.
+ */
+export const DEFAULT_ICON_SIZE = 32;
+export const DEFAULT_TOUCH_ICON_SIZE = 180;
+
+/** Parses a favicon `sizes` attribute (`32x32`, first entry wins). `fallback` square when absent, `any` or zero. */
+export function parseIconSize(sizes: string | null, fallback: number = DEFAULT_ICON_SIZE): { width: number; height: number } {
   const m = /(\d+)x(\d+)/i.exec(sizes ?? '');
-  return m ? { width: Number(m[1]), height: Number(m[2]) } : { width: 0, height: 0 };
+  const width = Number(m?.[1] ?? 0);
+  const height = Number(m?.[2] ?? 0);
+  return width > 0 && height > 0 ? { width, height } : { width: fallback, height: fallback };
 }

@@ -100,7 +100,10 @@ describe('site names and icon sizes', () => {
   it('parses icon sizes', () => {
     expect(parseIconSize('32x32')).toEqual({ width: 32, height: 32 });
     expect(parseIconSize('180X180 192x192')).toEqual({ width: 180, height: 180 });
-    expect(parseIconSize('any')).toEqual({ width: 0, height: 0 });
-    expect(parseIconSize(null)).toEqual({ width: 0, height: 0 });
+    expect(parseIconSize('any')).toEqual({ width: 32, height: 32 });
+    expect(parseIconSize(null)).toEqual({ width: 32, height: 32 });
+    expect(parseIconSize('0x0')).toEqual({ width: 32, height: 32 });
+    expect(parseIconSize(null, 180)).toEqual({ width: 180, height: 180 });
+    expect(parseIconSize('57x57', 180)).toEqual({ width: 57, height: 57 });
   });
 });

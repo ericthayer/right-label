@@ -1,16 +1,5 @@
-import { SCHEMA_VERSION, isThemeSpec, type ThemeSpec, type TokenMap } from '@right-label/core';
+import { isThemeSpec, isTokenMap, type ThemeSpec, type TokenMap } from '@right-label/core';
 import { applyTheme, type ThemeHandle } from './apply.js';
-
-function isTokenMap(value: unknown): value is TokenMap {
-  if (typeof value !== 'object' || value === null) return false;
-  const map = value as Partial<Record<keyof TokenMap, unknown>>;
-  return (
-    map.version === SCHEMA_VERSION &&
-    typeof map.roles === 'object' &&
-    map.roles !== null &&
-    Array.isArray(map.logoSlots)
-  );
-}
 
 async function fetchJson(url: string, base: string): Promise<unknown> {
   const response = await fetch(new URL(url, base).href);

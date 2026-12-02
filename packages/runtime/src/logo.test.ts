@@ -133,6 +133,16 @@ describe('applyLogoAttributes', () => {
     expect(second?.hasAttribute('href')).toBe(false);
   });
 
+  it('swaps a favicon whatever size the slot records, including none', () => {
+    for (const side of [0, 32, 180]) {
+      const doc = page('<link rel="icon" href="/favicon.ico">');
+      const slot = { kind: 'favicon', selector: 'link[rel="icon"]', technique: 'link-icon', width: side, height: side } as const;
+      applyLogoAttributes(doc, [{ slot, asset: { src: 'https://cdn.test/fav.png' } }], new AttributePatches());
+      expect(doc.querySelector('link')?.getAttribute('href')).toBe('https://cdn.test/fav.png');
+      expect(logoCss([{ slot, asset: { src: 'https://cdn.test/fav.png' } }], BASE, () => null)).toBe('');
+    }
+  });
+
   it('re-asserts after the host rewrites the href and restores the host’s latest value', () => {
     const doc = page('<link rel="icon" href="/favicon.ico">');
     const patches = new AttributePatches();

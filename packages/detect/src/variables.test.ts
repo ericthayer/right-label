@@ -113,6 +113,19 @@ describe('literal discovery', () => {
     expect(literals.get('#0d6efd')?.count).toBe(2);
   });
 
+  it('counts logical border, column-rule and text-fill colours, longhand and shorthand', () => {
+    const rules = [
+      rule('.a', { 'border-block-color': '#010101', 'border-inline-color': '#020202', 'border-block-start-color': '#030303' }),
+      rule('.b', { 'border-block-end-color': '#040404', 'border-inline-start-color': '#050505', 'border-inline-end-color': '#060606' }),
+      rule('.c', { 'column-rule-color': '#070707', '-webkit-text-fill-color': '#080808' }),
+      rule('.d', { 'border-inline-start': '2px solid #090909', 'column-rule': '1px dotted #0a0a0a', 'border-block': '1px solid #0b0b0b' }),
+    ];
+    const { literals } = discoverLiterals(rules, resolver(rules));
+    expect([...literals.keys()].sort()).toEqual(
+      ['#010101', '#020202', '#030303', '#040404', '#050505', '#060606', '#070707', '#080808', '#090909', '#0a0a0a', '#0b0b0b'],
+    );
+  });
+
   it('flags colours used only in status selectors', () => {
     const rules = [
       rule('.alert-danger', { color: '#842029', 'border-color': '#dc3545' }),

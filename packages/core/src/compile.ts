@@ -1,5 +1,6 @@
 import { contrastRatio, ensureContrast, parseColor, remapColor, toHex, type Oklch } from './color.js';
 import { parseVariableValue, serializeValue } from './css-value.js';
+import { isSafeScope } from './scope.js';
 import {
   COLOR_ROLES,
   LOGO_SLOT_KINDS,
@@ -22,8 +23,6 @@ export interface CompileOptions {
 
 const DEFAULT_MIN_CONTRAST = 4.5;
 const VARIABLE_NAME = /^--[A-Za-z0-9_-]{1,126}$/;
-const MAX_SCOPE_LENGTH = 512;
-const UNSAFE_SCOPE = new RegExp('[{};<@\\\\\\u0000-\\u001f\\u007f\\u2028\\u2029]|/\\*|\\*/');
 const BLACK: Oklch = { l: 0, c: 0, h: 0, alpha: 1 };
 const WHITE: Oklch = { l: 1, c: 0, h: 0, alpha: 1 };
 
@@ -41,30 +40,6 @@ type Declarations = Map<string, Map<string, string>>;
 /** True for custom property names that are safe to write verbatim. */
 export function isSafeVariableName(name: unknown): name is string {
   return typeof name === 'string' && VARIABLE_NAME.test(name);
-}
-
-/**
- * True for selectors that are safe to write verbatim in front of `{`.
- * Rejects anything that could close the rule, start another construct or
- * swallow what follows: braces, `;`, `<`, `@`, comments, backslashes,
- * control characters and unbalanced quotes, brackets or parentheses.
- */
-export function isSafeScope(scope: unknown): scope is string {
-  if (typeof scope !== 'string') return false;
-  const text = scope.trim();
-  if (text.length === 0 || text.length > MAX_SCOPE_LENGTH) return false;
-  if (UNSAFE_SCOPE.test(text)) return false;
-  const closers: string[] = [];
-  let quote = '';
-  for (const char of text) {
-    if (quote !== '') {
-      if (char === quote) quote = '';
-    } else if (char === '"' || char === "'") quote = char;
-    else if (char === '(') closers.push(')');
-    else if (char === '[') closers.push(']');
-    else if ((char === ')' || char === ']') && closers.pop() !== char) return false;
-  }
-  return quote === '' && closers.length === 0;
 }
 
 function parseMaybe(value: unknown): Oklch | null {

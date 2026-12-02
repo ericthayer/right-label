@@ -12,6 +12,13 @@ const SHORTHANDS: readonly string[] = [
   'border-right',
   'border-bottom',
   'border-left',
+  'border-block',
+  'border-inline',
+  'border-block-start',
+  'border-block-end',
+  'border-inline-start',
+  'border-inline-end',
+  'column-rule',
   'outline',
   'text-decoration',
 ];

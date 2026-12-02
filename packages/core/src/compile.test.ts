@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, parseColor, type Oklch } from './color.js';
-import { compileTheme, isSafeScope, isSafeVariableName } from './compile.js';
+import { compileTheme, isSafeVariableName } from './compile.js';
+import { isSafeScope } from './scope.js';
 import type { RoleBinding, ThemeSpec, TokenMap } from './types.js';
 
 function spec(colors: ThemeSpec['colors'], logos: ThemeSpec['logos'] = {}): ThemeSpec {

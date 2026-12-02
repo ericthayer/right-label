@@ -37,6 +37,22 @@ describe('sendToTab', () => {
     fake.receivers.set(1, async (): Promise<unknown> => undefined);
     expect((await sendToTab(1, { type: 'detect' })).type).toBe('error');
   });
+
+  it('accepts a detected token map only when it is structurally valid', async () => {
+    const tokenMap = { version: 1, pinned: false, roles: {}, logoSlots: [], coverage: 0.4 };
+    fake.receivers.set(1, async (): Promise<unknown> => ({ type: 'detected', tokenMap }));
+    expect(await sendToTab(1, { type: 'detect' })).toEqual({ type: 'detected', tokenMap });
+    const malformed: unknown[] = [
+      {},
+      { ...tokenMap, roles: { font: {} } },
+      { ...tokenMap, logoSlots: [{ kind: 'header', selector: 'img', technique: 'script', width: 1, height: 1 }] },
+      { ...tokenMap, coverage: 2 },
+    ];
+    for (const bad of malformed) {
+      fake.receivers.set(1, async (): Promise<unknown> => ({ type: 'detected', tokenMap: bad }));
+      expect(await sendToTab(1, { type: 'detect' })).toEqual({ type: 'error', message: 'The page sent an unexpected reply.' });
+    }
+  });
 });
 
 describe('ensureContentScript', () => {

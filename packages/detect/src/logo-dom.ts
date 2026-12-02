@@ -1,11 +1,14 @@
 /** Finds logo candidates in a document. DOM, read-only. */
 import type { LogoSlot } from '@right-label/core';
-import { labelMentionsSite, parseIconSize, rankLogos, siteNames, type LogoFeatures } from './logo-rank.js';
+import { DEFAULT_ICON_SIZE, DEFAULT_TOUCH_ICON_SIZE, labelMentionsSite, parseIconSize, rankLogos, siteNames, type LogoFeatures } from './logo-rank.js';
 import { attributeSelector, buildSelector, type SelectorNode } from './selector.js';
 
 const MAX_CANDIDATES = 600;
 const BANNER = 'header, nav, [role="banner"]';
+const BANNER_IMAGES = 'header img, header svg, nav img, nav svg, [role="banner"] img, [role="banner"] svg';
 const LOGO_NAME = /logo|brand/i;
+/** Labels a logo often carries that are not the brand's name. */
+const GENERIC_LABEL = /^(home|homepage|go home|logo|menu|back)$/i;
 /** Logo walls and payment marks are other companies' logos, not the host's. */
 const OTHER_LOGOS = /partner|client|customer|sponsor|payment|social|vendor|carousel|testimonial/i;
 const SELECTOR_ATTRIBUTES = ['alt', 'aria-label', 'role', 'href', 'data-testid', 'data-test', 'data-qa', 'rel', 'sizes', 'type'];
@@ -97,10 +100,25 @@ function backgroundImageOf(element: Element): boolean {
   }
 }
 
+/**
+ * What the host calls itself on a banner image it names as its logo
+ * (`<img class="logo" alt="Acme">` gives "Acme"). The page title often does
+ * not say, and a second mark beside the logo is labelled with the same name.
+ */
+function bannerLogoLabels(root: Document): string[] {
+  return queryAll(root, BANNER_IMAGES)
+    .slice(0, 50)
+    .filter(hasLogoName)
+    .map((element) => (element.getAttribute('alt') ?? element.getAttribute('aria-label') ?? '').replace(/\blogo\b/gi, ' '))
+    .map((label) => label.replace(/\s+/g, ' ').trim())
+    .filter((label) => !GENERIC_LABEL.test(label));
+}
+
 function names(root: Document): string[] {
   const meta = queryAll(root, 'meta[property="og:site_name"], meta[name="application-name"]').map(
     (element) => element.getAttribute('content') ?? '',
   );
+  meta.push(...bannerLogoLabels(root));
   let hostname = '';
   try {
     hostname = new URL(root.URL).hostname;
@@ -185,7 +203,9 @@ function faviconSlots(root: Document): LogoSlot[] {
   for (const link of links.slice(0, 20)) {
     const selector = iconSelector(root, link);
     if (selector === null) continue;
-    slots.push({ kind: 'favicon', selector, technique: 'link-icon', ...parseIconSize(link.getAttribute('sizes')) });
+    const touch = /apple-touch-icon/i.test(link.getAttribute('rel') ?? '');
+    const size = parseIconSize(link.getAttribute('sizes'), touch ? DEFAULT_TOUCH_ICON_SIZE : DEFAULT_ICON_SIZE);
+    slots.push({ kind: 'favicon', selector, technique: 'link-icon', ...size });
   }
   return slots;
 }
