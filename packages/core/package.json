@@ -1,0 +1,12 @@
+{
+  "name": "@right-label/core",
+  "version": "0.0.0",
+  "description": "Theme schema, color math and CSS emitter. No DOM.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "dependencies": {}
+}

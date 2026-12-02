@@ -1,0 +1,12 @@
+{
+  "name": "@right-label/runtime",
+  "version": "0.0.0",
+  "description": "Applies a theme to a live page.",
+  "type": "module",
+  "sideEffects": ["./dist/element.js"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "dependencies": { "@right-label/core": "workspace:*", "@right-label/detect": "workspace:*" }
+}

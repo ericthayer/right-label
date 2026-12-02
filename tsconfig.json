@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/detect" },
+    { "path": "packages/runtime" },
+    { "path": "packages/studio" },
+    { "path": "apps/extension" }
+  ]
+}
