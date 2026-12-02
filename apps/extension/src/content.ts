@@ -1,7 +1,11 @@
-import type { PanelMessage } from './messages.js';
+import { detectTokenMap } from '@right-label/detect';
+import { applyTheme } from '@right-label/runtime';
+import { fetchStylesheetViaWorker, installContentScript } from './content-handler.js';
 
-chrome.runtime.onMessage.addListener((message: PanelMessage): undefined => {
-  // Wired to detect/runtime in the extension workstream.
-  void message;
-  return undefined;
+// Injected on demand with chrome.scripting.executeScript; safe to run twice.
+installContentScript({
+  document,
+  detect: detectTokenMap,
+  apply: applyTheme,
+  fetchStylesheet: fetchStylesheetViaWorker,
 });

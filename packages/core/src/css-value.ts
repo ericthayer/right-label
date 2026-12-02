@@ -1,0 +1,159 @@
+/**
+ * Format-preserving read/write of custom property values.
+ *
+ * Hosts consume colour variables in different ways: as a full colour
+ * (`color: var(--x)`), or as bare channels wrapped at the use site
+ * (`hsl(var(--x))`, `rgb(var(--x) / 0.5)`, `oklch(var(--x))`). A re-declared
+ * value must keep the authored form or the host's own CSS stops parsing.
+ *
+ * Nothing from the authored string is ever echoed: `serializeValue` builds
+ * its output from numbers only, which is what makes the emitted CSS
+ * injection-proof.
+ */
+import { clampToGamut, parseColor, toHex, type Oklch } from './color.js';
+import { angle, parseNumeric, type NumericToken } from './color-parse.js';
+import { clamp, hslToSrgb, normalizeHue, oklchToSrgb, srgbToHsl, srgbToOklch } from './color-space.js';
+
+export type ValueFormat =
+  /** A complete CSS colour. Re-emitted as hex, which is valid wherever any colour is. */
+  | { readonly kind: 'color' }
+  /** `222.2 47.4% 11.2%`, as consumed by `hsl(var(--x))`. */
+  | { readonly kind: 'hsl-channels'; readonly commas: boolean; readonly degrees: boolean }
+  /** `59 130 246` or `59, 130, 246`, as consumed by `rgb(var(--x))`. */
+  | { readonly kind: 'rgb-channels'; readonly commas: boolean }
+  /** `0.62 0.19 259` or `62% 0.19 259`, as consumed by `oklch(var(--x))`. */
+  | { readonly kind: 'oklch-channels'; readonly percentLightness: boolean };
+
+export interface ParsedValue {
+  readonly color: Oklch;
+  readonly format: ValueFormat;
+}
+
+const MAX_VALUE_LENGTH = 200;
+
+function splitChannels(
+  text: string,
+): { readonly tokens: readonly string[]; readonly commas: boolean; readonly alpha: string | undefined } | null {
+  const [main = '', alpha, ...rest] = text.split('/');
+  if (rest.length > 0) return null;
+  const commas = main.includes(',');
+  const tokens = commas ? main.split(',').map((t) => t.trim()) : main.trim().split(/\s+/);
+  if (tokens.length !== 3 || (commas && alpha !== undefined)) return null;
+  return { tokens, commas, alpha: alpha?.trim() };
+}
+
+function parseChannelAlpha(token: string | undefined): number | null {
+  if (token === undefined) return 1;
+  const numeric = parseNumeric(token);
+  if (!numeric || (numeric.unit !== '' && numeric.unit !== '%')) return null;
+  return clamp(numeric.unit === '%' ? numeric.value / 100 : numeric.value, 0, 1);
+}
+
+function isInteger(token: NumericToken): boolean {
+  return Number.isInteger(token.value);
+}
+
+/**
+ * Interprets bare channels. The forms overlap, so the rules are, in order:
+ * 1. number-or-angle, percent, percent → HSL.
+ * 2. percent, number, number (space separated) → OKLCH with percent lightness.
+ * 3. three unitless numbers, space separated, lightness <= 1, chroma <= 0.5
+ *    and at least one of those two written as a non-integer → OKLCH.
+ * 4. three unitless numbers within 0..255 → RGB.
+ * All-integer triples such as `0 0 0` or `1 0 0` are therefore read as RGB.
+ */
+function parseChannels(text: string): ParsedValue | null {
+  const split = splitChannels(text);
+  if (!split) return null;
+  const alpha = parseChannelAlpha(split.alpha);
+  const [t0, t1, t2] = split.tokens.map((token) => parseNumeric(token));
+  if (!t0 || !t1 || !t2 || alpha === null) return null;
+  const { commas } = split;
+
+  if (t1.unit === '%' && t2.unit === '%') {
+    const hue = t0.unit === '%' ? null : angle(t0);
+    if (hue === null) return null;
+    const rgb = hslToSrgb(hue, clamp(t1.value / 100, 0, 1), clamp(t2.value / 100, 0, 1));
+    const format: ValueFormat = { kind: 'hsl-channels', commas, degrees: t0.unit === 'deg' };
+    return { color: srgbToOklch(rgb, alpha), format };
+  }
+  if (t1.unit !== '') return null;
+
+  if (!commas && t0.unit === '%') {
+    const hue = angle(t2);
+    if (hue === null || t0.value < 0 || t1.value < 0) return null;
+    const color = { l: clamp(t0.value / 100, 0, 1), c: t1.value, h: normalizeHue(hue), alpha };
+    return { color, format: { kind: 'oklch-channels', percentLightness: true } };
+  }
+  if (t0.unit !== '') return null;
+
+  const fractional = !isInteger(t0) || !isInteger(t1);
+  if (!commas && fractional && t0.value >= 0 && t0.value <= 1 && t1.value >= 0 && t1.value <= 0.5) {
+    const hue = angle(t2);
+    if (hue === null) return null;
+    const color = { l: t0.value, c: t1.value, h: normalizeHue(hue), alpha };
+    return { color, format: { kind: 'oklch-channels', percentLightness: false } };
+  }
+  if (t2.unit !== '') return null;
+
+  const inRange = (token: NumericToken): boolean => token.value >= 0 && token.value <= 255;
+  if (!inRange(t0) || !inRange(t1) || !inRange(t2)) return null;
+  const rgb = { r: t0.value / 255, g: t1.value / 255, b: t2.value / 255 };
+  return { color: srgbToOklch(rgb, alpha), format: { kind: 'rgb-channels', commas } };
+}
+
+/**
+ * Reads a custom property value as a colour, remembering its authored form.
+ * Returns null for anything that is not a single static colour (`var()`,
+ * `calc()`, gradients, multiple values).
+ */
+export function parseVariableValue(value: string): ParsedValue | null {
+  if (typeof value !== 'string' || value.length > MAX_VALUE_LENGTH) return null;
+  const text = value.trim().toLowerCase();
+  const color = parseColor(text);
+  if (color) return { color, format: { kind: 'color' } };
+  return parseChannels(text);
+}
+
+/** Fixed-precision number without trailing zeros or a negative zero. */
+function num(value: number, digits: number): string {
+  const rounded = Number(value.toFixed(digits));
+  return String(Object.is(rounded, -0) ? 0 : rounded);
+}
+
+function hueText(degrees: number, digits: number): string {
+  const text = num(normalizeHue(degrees), digits);
+  return text === '360' ? '0' : text;
+}
+
+function alphaSuffix(alpha: number): string {
+  return alpha < 1 ? ` / ${num(clamp(alpha, 0, 1), 3)}` : '';
+}
+
+/**
+ * Writes `color` in the given authored form. The output consists only of
+ * digits, `.`, `%`, `#`, hex letters, `deg`, spaces, commas and `/`.
+ */
+export function serializeValue(color: Oklch, format: ValueFormat): string {
+  const alpha = Number.isFinite(color.alpha) ? color.alpha : 1;
+  switch (format.kind) {
+    case 'color':
+      return toHex(color);
+    case 'hsl-channels': {
+      const hsl = srgbToHsl(oklchToSrgb(color));
+      const hue = `${hueText(hsl.h, 1)}${format.degrees ? 'deg' : ''}`;
+      const parts = [hue, `${num(hsl.s * 100, 1)}%`, `${num(hsl.l * 100, 1)}%`];
+      return format.commas ? parts.join(', ') : parts.join(' ') + alphaSuffix(alpha);
+    }
+    case 'rgb-channels': {
+      const rgb = oklchToSrgb(color);
+      const parts = [rgb.r, rgb.g, rgb.b].map((v) => String(Math.round(v * 255)));
+      return format.commas ? parts.join(', ') : parts.join(' ') + alphaSuffix(alpha);
+    }
+    case 'oklch-channels': {
+      const mapped = clampToGamut({ ...color, l: clamp(color.l, 0, 1) });
+      const lightness = format.percentLightness ? `${num(mapped.l * 100, 2)}%` : num(mapped.l, 4);
+      return `${lightness} ${num(mapped.c, 4)} ${hueText(mapped.h, 2)}` + alphaSuffix(alpha);
+    }
+  }
+}
