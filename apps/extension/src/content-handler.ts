@@ -1,6 +1,7 @@
 import type { ThemeSpec, TokenMap } from '@right-label/core';
 import type { DetectOptions } from '@right-label/detect';
 import type { ApplyOptions, ThemeHandle } from '@right-label/runtime';
+import { captureHeaderLogo } from './logo-capture.js';
 import {
   errorText,
   isFetchStylesheetResponse,
@@ -16,6 +17,8 @@ export interface ContentDeps {
   readonly detect: (root: Document, options?: DetectOptions) => Promise<TokenMap>;
   readonly apply: (spec: ThemeSpec, options?: ApplyOptions) => Promise<ThemeHandle>;
   readonly fetchStylesheet: (href: string) => Promise<string>;
+  /** Fetch used to inline the logo image; defaults to the page's `fetch`. */
+  readonly fetchImage?: typeof fetch;
 }
 
 export type ContentHandler = (message: PanelMessage) => Promise<ContentMessage>;
@@ -37,6 +40,8 @@ export async function fetchStylesheetViaWorker(href: string): Promise<string> {
 export function createContentHandler(deps: ContentDeps): ContentHandler {
   let handle: ThemeHandle | null = null;
   let tokenMap: TokenMap | null = null;
+  /** The host's own logo, captured before any theme could restyle it. */
+  let hostLogo: string | null = null;
   let queue: Promise<unknown> = Promise.resolve();
 
   async function run(message: PanelMessage): Promise<ContentMessage> {
@@ -57,6 +62,13 @@ export function createContentHandler(deps: ContentDeps): ContentHandler {
           handle = await deps.apply(message.spec, tokenMap === null ? base : { ...base, tokenMap });
         }
         return { type: 'applied', warnings: handle.warnings };
+      }
+      case 'capture-logo': {
+        if (hostLogo !== null && handle !== null) return { type: 'logo', src: hostLogo };
+        tokenMap ??= await deps.detect(deps.document, { fetchStylesheet: deps.fetchStylesheet });
+        const src = await captureHeaderLogo(deps.document, handle?.tokenMap ?? tokenMap, deps.fetchImage);
+        if (handle === null) hostLogo = src;
+        return { type: 'logo', src };
       }
       case 'remove': {
         const current = handle;

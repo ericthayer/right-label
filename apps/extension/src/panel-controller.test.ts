@@ -8,13 +8,18 @@ import { installFakeChrome, type FakeChrome } from './test/fake-chrome.js';
 const ORIGIN = 'https://app.example.com';
 const PATTERN = 'https://app.example.com/*';
 const tokenMap: TokenMap = { version: 1, pinned: false, roles: {}, logoSlots: [] };
+const LOGO = 'data:image/png;base64,iVBORw0KGgo=';
 const saved: ThemeSpec = { ...emptyThemeSpec('Saved'), colors: { primary: '#00ff00' } };
 
 class FakeStudio extends EventTarget implements StudioLike {
   spec: ThemeSpec = emptyThemeSpec();
   tokenMap: TokenMap | null = null;
+  status = '';
+  origin = '';
+  canCapture = false;
+  currentLogoSrc: string | null = null;
 
-  emit(type: 'theme-change' | 'theme-save', spec: ThemeSpec): void {
+  emit(type: 'theme-change' | 'theme-save' | 'theme-export', spec: ThemeSpec): void {
     this.dispatchEvent(new CustomEvent(type, { detail: { spec } }));
   }
 }
@@ -33,12 +38,10 @@ let page: (message: PanelMessage) => ContentMessage;
 
 function setup(): Harness {
   const studio = new FakeStudio();
-  const status = document.createElement('p');
   const enableButton = document.createElement('button');
-  const exportButton = document.createElement('button');
   const autoApply = document.createElement('input');
   autoApply.type = 'checkbox';
-  const el: PanelElements = { studio, status, enableButton, exportButton, autoApply };
+  const el: PanelElements = { studio, enableButton, autoApply };
   const frames: (() => void)[] = [];
   const controller = new PanelController(el, {
     schedule: (run: () => void): void => {
@@ -78,6 +81,8 @@ beforeEach((): void => {
         return { type: 'applied', warnings: [] };
       case 'remove':
         return { type: 'removed' };
+      case 'capture-logo':
+        return { type: 'logo', src: LOGO };
     }
   };
   fake.onInject = (tabId: number): void => {
@@ -93,7 +98,7 @@ describe('PanelController access', () => {
     expect(fake.injections).toEqual([1]);
     expect(studio.tokenMap).toEqual(tokenMap);
     expect(studio.spec).toEqual(emptyThemeSpec());
-    expect(el.status.textContent).toBe(`Ready on ${ORIGIN}.`);
+    expect(studio.status).toBe(`Ready on ${ORIGIN}.`);
     expect(el.enableButton.hidden).toBe(true);
     expect(el.autoApply.disabled).toBe(false);
   });
@@ -102,7 +107,7 @@ describe('PanelController access', () => {
     const { controller, studio, el } = setup();
     await controller.start();
     expect(el.enableButton.hidden).toBe(false);
-    expect(el.status.textContent).toContain('needs your permission');
+    expect(studio.status).toContain('needs your permission');
     expect(studio.tokenMap).toBeNull();
 
     el.enableButton.click();
@@ -114,11 +119,11 @@ describe('PanelController access', () => {
 
   it('reports a declined permission request', async () => {
     fake.requestAnswer = false;
-    const { controller, el } = setup();
+    const { controller, studio, el } = setup();
     await controller.start();
     el.enableButton.click();
     await settle();
-    expect(el.status.textContent).toBe(`Permission for ${ORIGIN} was not granted.`);
+    expect(studio.status).toBe(`Permission for ${ORIGIN} was not granted.`);
     expect(el.enableButton.hidden).toBe(false);
     expect(fake.injections).toEqual([]);
   });
@@ -129,7 +134,7 @@ describe('PanelController access', () => {
     await controller.start();
     expect(studio.tokenMap).toEqual(tokenMap);
     expect(el.enableButton.hidden).toBe(false);
-    expect(el.status.textContent).toContain('for this visit');
+    expect(studio.status).toContain('for this visit');
   });
 
   it.each([
@@ -139,9 +144,10 @@ describe('PanelController access', () => {
     [undefined, 'has no access to this tab'],
   ])('explains why %s cannot be themed', async (url, text) => {
     fake.tabs = url === undefined ? [{ id: 1, active: true }] : [{ id: 1, url, active: true }];
-    const { controller, el } = setup();
+    const { controller, studio, el } = setup();
     await controller.start();
-    expect(el.status.textContent).toContain(text);
+    expect(studio.status).toContain(text);
+    expect(studio.origin).toBe('');
     expect(el.enableButton.hidden).toBe(true);
     expect(el.autoApply.disabled).toBe(true);
     expect(fake.injections).toEqual([]);
@@ -158,7 +164,7 @@ describe('PanelController access', () => {
     fake.tabs = fake.tabs.map((tab) => ({ ...tab, active: tab.id === 2 }));
     fake.onActivated.emit({ tabId: 2, windowId: 1 });
     await settle();
-    expect(el.status.textContent).toBe('Ready on https://other.example.com.');
+    expect(studio.status).toBe('Ready on https://other.example.com.');
     expect(studio.spec).toEqual(saved);
 
     fake.receivers.delete(2); // navigation tears the content script down
@@ -201,7 +207,7 @@ describe('PanelController theming', () => {
     flushFrame();
     await settle();
     expect(applies()).toEqual([b]);
-    expect(el.status.textContent).toBe('Theme applied.');
+    expect(studio.status).toBe('Theme applied.');
   });
 
   it('shows errors from detect and apply without crashing', async () => {
@@ -210,12 +216,12 @@ describe('PanelController theming', () => {
     const { controller, studio, flushFrame, el } = setup();
     await controller.start();
     expect(studio.tokenMap).toBeNull();
-    expect(el.status.textContent).toContain('not implemented: detect');
+    expect(studio.status).toContain('not implemented: detect');
 
     studio.emit('theme-change', saved);
     flushFrame();
     await settle();
-    expect(el.status.textContent).toBe('Could not apply the theme: not implemented: apply.');
+    expect(studio.status).toBe('Could not apply the theme: not implemented: apply.');
   });
 
   it('persists on theme-save and turns auto-apply on', async () => {
@@ -265,5 +271,75 @@ describe('PanelController theming', () => {
     await settle();
     expect(await isEnabled(ORIGIN)).toBe(false);
     expect(fake.sent.at(-1)?.message).toEqual({ type: 'remove' });
+  });
+});
+
+describe('PanelController studio integration', () => {
+  beforeEach((): void => {
+    fake.granted.add(PATTERN);
+  });
+
+  it('sets the origin chip, enables capture and shows the host logo after detection', async () => {
+    const { controller, studio } = setup();
+    await controller.start();
+    expect(studio.origin).toBe('app.example.com');
+    expect(studio.canCapture).toBe(true);
+    expect(studio.currentLogoSrc).toBe(LOGO);
+    const kinds = fake.sent.map((entry) => (entry.message as PanelMessage).type);
+    expect(kinds.indexOf('capture-logo')).toBeGreaterThan(kinds.indexOf('detect'));
+  });
+
+  it('drops a host logo that is not an image URL', async () => {
+    page = ((base) =>
+      (message: PanelMessage): ContentMessage =>
+        message.type === 'capture-logo' ? { type: 'logo', src: 'javascript:alert(1)' } : base(message))(page);
+    const { controller, studio } = setup();
+    await controller.start();
+    expect(studio.currentLogoSrc).toBeNull();
+  });
+
+  it('puts a captured logo into header and favicon, then previews it', async () => {
+    const { controller, studio, flushFrame } = setup();
+    await controller.start();
+    studio.spec = { ...emptyThemeSpec('Mine'), colors: { primary: '#123456' } };
+    studio.dispatchEvent(new CustomEvent('logo-capture', { detail: null }));
+    await settle();
+    flushFrame();
+    await settle();
+    const expected: ThemeSpec = {
+      ...emptyThemeSpec('Mine'),
+      colors: { primary: '#123456' },
+      logos: { header: { src: LOGO }, favicon: { src: LOGO } },
+    };
+    expect(studio.spec).toEqual(expected);
+    expect(applies().at(-1)).toEqual(expected);
+  });
+
+  it('reports a page without a usable logo', async () => {
+    const { controller, studio } = setup();
+    await controller.start();
+    page = (): ContentMessage => ({ type: 'logo', src: null });
+    studio.dispatchEvent(new CustomEvent('logo-capture', { detail: null }));
+    await settle();
+    expect(studio.status).toBe('No logo found on this page.');
+    expect(studio.spec.logos).toEqual({});
+  });
+
+  it('exports through theme-export', async () => {
+    const created: Blob[] = [];
+    const createObjectURL = URL.createObjectURL;
+    URL.createObjectURL = (blob: Blob | MediaSource): string => {
+      if (blob instanceof Blob) created.push(blob);
+      return 'blob:theme';
+    };
+    try {
+      const { controller, studio } = setup();
+      await controller.start();
+      studio.emit('theme-export', saved);
+      expect(created).toHaveLength(1);
+      expect(JSON.parse(await created[0]!.text())).toEqual(saved);
+    } finally {
+      URL.createObjectURL = createObjectURL;
+    }
   });
 });

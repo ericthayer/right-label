@@ -181,3 +181,29 @@ describe('fetchStylesheetViaWorker', () => {
     await expect(fetchStylesheetViaWorker('https://x.example/a')).rejects.toThrow('No stylesheet response');
   });
 });
+
+describe('capture-logo', () => {
+  const slotMap: TokenMap = {
+    ...tokenMap,
+    logoSlots: [{ kind: 'header', selector: '#host-logo', technique: 'img', width: 100, height: 20 }],
+  };
+
+  it('returns the header logo, and keeps the pre-theme logo once a theme is applied', async () => {
+    document.body.innerHTML = '<img id="host-logo" src="https://app.test/logo.png">';
+    const fetchImage = vi.fn(async (): Promise<Response> => {
+      throw new TypeError('blocked');
+    });
+    const handler = createContentHandler(makeDeps({ detect: async () => slotMap, fetchImage }));
+    expect(await handler({ type: 'capture-logo' })).toEqual({ type: 'logo', src: 'https://app.test/logo.png' });
+    await handler({ type: 'apply', spec });
+    document.body.innerHTML = '<img id="host-logo" src="https://app.test/themed.png">';
+    expect(await handler({ type: 'capture-logo' })).toEqual({ type: 'logo', src: 'https://app.test/logo.png' });
+    document.body.replaceChildren();
+  });
+
+  it('answers null when the page has no header logo', async () => {
+    const handler = createContentHandler(makeDeps());
+    expect(await handler({ type: 'capture-logo' })).toEqual({ type: 'logo', src: null });
+  });
+});
+

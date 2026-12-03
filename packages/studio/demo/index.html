@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Right Label studio demo</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root { --page: #0E1014; --page-panel: #16191F; --page-border: #2A2F38; --page-ink: #ECEEF2; --page-muted: #A1A8B5; }
+      :root[data-theme="light"] { --page: #F6F7F8; --page-panel: #FFFFFF; --page-border: #E2E5EA; --page-ink: #16181D; --page-muted: #4B5260; }
+      /* The sample app's own tokens; the studio's theme re-declares them. */
+      :root { --primary: #2563eb; --primary-foreground: #ffffff; --secondary: #475569; --secondary-foreground: #ffffff; --background: #ffffff; --foreground: #0f172a; }
+      body { margin: 0; background: var(--page); color: var(--page-ink); font: 14px/1.4 Inter, system-ui, sans-serif; }
+      .both { display: flex; gap: 24px; align-items: flex-start; padding: 24px; }
+      .panel-frame { width: 400px; flex-shrink: 0; border: 1px solid var(--page-border); }
+      .panel-frame right-label-studio { min-height: 940px; }
+      [data-view="panel"] .both { padding: 0; display: block; }
+      [data-view="panel"] .panel-frame { width: 400px; border: 0; }
+      [data-view="panel"] .panel-frame right-label-studio { min-height: 100vh; }
+      [data-view="panel"] .settings, [data-view="embedded"] .panel-frame { display: none; }
+      [data-view="embedded"] .both { padding: 0; display: block; }
+      .settings { flex: 1; min-width: 0; min-height: 800px; display: flex; flex-direction: column; border: 1px solid var(--page-border); }
+      [data-view="embedded"] .settings { border: 0; }
+      .settings-top { display: flex; gap: 12px; align-items: center; padding: 14px 24px; background: var(--page-panel); border-bottom: 1px solid var(--page-border); }
+      .crumbs { flex-grow: 1; color: var(--page-muted); display: flex; gap: 8px; }
+      .crumbs strong { color: var(--page-ink); font-weight: 600; }
+      .workspace { font-size: 12px; color: var(--page-muted); }
+      .settings-body { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; }
+      .editor { flex: 1 1 340px; max-width: 420px; min-width: 0; }
+      .preview { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+      .preview h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--page-muted); }
+      .app { min-height: 560px; display: flex; background: var(--background); color: var(--foreground); border: 1px solid #E2E5EA; border-radius: 12px; overflow: hidden; }
+      .app-side { flex: 0 0 200px; padding: 18px 14px; background: var(--secondary); color: var(--secondary-foreground); display: flex; flex-direction: column; gap: 18px; }
+      .app-logo { display: block; width: 132px; height: 28px; background: #fff; border-radius: 4px; }
+      .app-side span { padding: 9px 10px; font-size: 13px; }
+      .app-main { flex: 1; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; }
+      .app-bar { display: flex; align-items: center; gap: 12px; }
+      .app-bar h3 { margin: 0; flex-grow: 1; font-size: 20px; }
+      .app-btn { height: 38px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--primary); color: var(--primary-foreground); font: 600 13px Inter, system-ui, sans-serif; }
+      .app-tabs { display: flex; gap: 20px; border-bottom: 1px solid #E2E5EA; font-size: 13px; }
+      .app-tabs span { padding-bottom: 10px; }
+      .app-tabs .on { border-bottom: 2px solid var(--accent-demo, #7c3aed); font-weight: 600; }
+      .app-link { color: var(--primary); text-decoration: underline; }
+      .note { margin: 0; font-size: 12px; color: var(--page-muted); }
+    </style>
+    <style id="theme-css"></style>
+    <script type="module" src="./dist/demo.js"></script>
+  </head>
+  <body>
+    <div class="both">
+      <div class="panel-frame">
+        <right-label-studio id="panel" origin="app.example.com"></right-label-studio>
+      </div>
+      <div class="settings">
+        <div class="settings-top">
+          <nav class="crumbs" aria-label="Breadcrumb"><span>Settings</span><span aria-hidden="true">/</span><strong>Branding</strong></nav>
+          <span class="workspace">Workspace: Sample workspace</span>
+        </div>
+        <div class="settings-body">
+          <section class="editor" aria-label="Theme editor">
+            <right-label-studio id="embedded" variant="embedded"></right-label-studio>
+          </section>
+          <section class="preview" aria-label="Live preview">
+            <h2>Live preview</h2>
+            <div class="app">
+              <div class="app-side">
+                <img class="app-logo" id="app-logo" alt="Logo" />
+                <span>Pipeline</span><span>Accounts</span><span>Reports</span>
+              </div>
+              <div class="app-main">
+                <div class="app-bar"><h3>Pipeline</h3><button class="app-btn" type="button">New deal</button></div>
+                <div class="app-tabs"><span class="on">Open</span><span>Won</span><span>Lost</span></div>
+                <p><a class="app-link" href="#preview">Sample deal A</a> · <a class="app-link" href="#preview">Sample deal B</a></p>
+              </div>
+            </div>
+            <p class="note">Preview uses sample data. This column is the host app, not part of the studio.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

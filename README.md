@@ -47,4 +47,4 @@ Load `apps/extension/dist` as an unpacked extension in `chrome://extensions`.
 
 ## Status
 
-`core`, `detect`, `runtime` and the extension plumbing are implemented and tested. The studio UI is not built yet.
+MVP feature-complete: `core`, `detect`, `runtime`, `studio` and the extension are implemented and tested. Not yet validated against production apps.

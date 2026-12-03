@@ -1,0 +1,30 @@
+/* Side panel chrome. The studio styles itself; this only covers the page and
+   the extension's own controls slotted into the studio's `actions` slot. */
+:root { color-scheme: dark; }
+body { margin: 0; background: #0E1014; }
+right-label-studio { min-height: 100vh; }
+
+.panel-action {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #3A404B;
+  border-radius: 8px;
+  background: transparent;
+  color: #ECEEF2;
+  font: 500 14px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.panel-action:hover { border-color: #A1A8B5; }
+.panel-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #A1A8B5;
+  font: 400 13px/1.4 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.panel-check input { width: 16px; height: 16px; margin: 0; accent-color: #ECEEF2; cursor: inherit; }
+.panel-check:has(input:disabled) { cursor: default; }
+.panel-action:focus-visible,
+.panel-check input:focus-visible { outline: 2px solid #ECEEF2; outline-offset: 2px; }

@@ -1,4 +1,5 @@
 import { isThemeSpec, isTokenMap, type ContrastWarning, type ThemeSpec, type TokenMap } from '@right-label/core';
+import { isImageSrc } from './logo-capture.js';
 
 /**
  * Side panel or service worker -> content script, sent with
@@ -9,7 +10,9 @@ export type PanelMessage =
   | { readonly type: 'ping' }
   | { readonly type: 'detect' }
   | { readonly type: 'apply'; readonly spec: ThemeSpec }
-  | { readonly type: 'remove' };
+  | { readonly type: 'remove' }
+  /** The page's top-ranked header logo, for the studio's "Current" tile and "Capture from site". */
+  | { readonly type: 'capture-logo' };
 
 /** Content script -> requester, as the response to a `PanelMessage`. */
 export type ContentMessage =
@@ -17,6 +20,8 @@ export type ContentMessage =
   | { readonly type: 'detected'; readonly tokenMap: TokenMap }
   | { readonly type: 'applied'; readonly warnings: readonly ContrastWarning[] }
   | { readonly type: 'removed' }
+  /** `src` is a data URL or an http(s) URL; null when the page has no usable logo. */
+  | { readonly type: 'logo'; readonly src: string | null }
   | { readonly type: 'error'; readonly message: string };
 
 /** Content script -> service worker, for stylesheets the page cannot read. */
@@ -54,6 +59,7 @@ export function isPanelMessage(value: unknown): value is PanelMessage {
     case 'ping':
     case 'detect':
     case 'remove':
+    case 'capture-logo':
       return true;
     case 'apply':
       return isThemeSpec(value['spec']);
@@ -73,6 +79,8 @@ export function isContentMessage(value: unknown): value is ContentMessage {
       return isTokenMap(value['tokenMap']);
     case 'applied':
       return Array.isArray(value['warnings']);
+    case 'logo':
+      return value['src'] === null || isImageSrc(value['src']);
     case 'error':
       return typeof value['message'] === 'string';
     default:
