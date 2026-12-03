@@ -1,0 +1,212 @@
+// @ts-check
+/**
+ * Turns probe snapshots into per-site metrics. Pure: no browser, no I/O.
+ *
+ * Snapshots: A and B are taken 1.2 s apart before injection, C after apply
+ * (once paint is stable), D after remove(), C2 after a second apply. An element is "stable" when A and
+ * B agree on paint and layout and it is still connected in C and D: only
+ * stable elements are scored, so carousels, spinners and re-renders by the
+ * host are not blamed on the tool.
+ */
+
+/** @typedef {import('./probe.js').ElementRecord} Rec */
+/** @typedef {[number, number, number, number]} Rgba */
+
+/** Chroma in 0..1: max - min channel. */
+export const chroma = (/** @type {number[]} */ c) => (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) / 255;
+const GREY = 0.08;
+const CHROMATIC = 0.15;
+
+export function hue(/** @type {number[]} */ c) {
+  const [r, g, b] = c.map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d === 0) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+const hueGap = (/** @type {number} */ a, /** @type {number} */ b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+export const hex = (/** @type {number[]} */ c) => `#${c.slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+
+/** Every colour this element paints with at least 10% alpha. */
+const painted = (/** @type {Rec} */ rec) => Object.values(rec.cols).flat().filter((c) => c[3] >= 0.1);
+export const isGrey = (/** @type {Rec} */ rec) => {
+  const cols = painted(rec);
+  return cols.length > 0 && cols.every((c) => chroma(c) <= GREY);
+};
+const chromaticCols = (/** @type {Rec} */ rec) => painted(rec).filter((c) => c[3] >= 0.5 && chroma(c) >= CHROMATIC);
+/** Red, orange, yellow or green: the hues status colours live in. */
+const statusHue = (/** @type {number[]} */ c) => {
+  const h = hue(c);
+  return h <= 70 || h >= 330 || (h >= 80 && h <= 170);
+};
+const isStatus = (/** @type {Rec} */ rec) => rec.status !== null && chromaticCols(rec).some(statusHue);
+/** Fills (background, border, fill) that match one of the detected role sources, chromatic or not. */
+const paintsSource = (/** @type {Rec} */ rec, /** @type {number[][]} */ sources) =>
+  Object.entries(rec.cols)
+    .filter(([prop]) => !/^(color|-webkit-text-fill-color|text-decoration-color|box-shadow)$/.test(prop))
+    .flatMap(([, cols]) => cols)
+    .some((c) => c[3] >= 0.5 && sources.some((s) => Math.max(...[0, 1, 2].map((i) => Math.abs(c[i] - s[i]))) <= 3));
+/** Interactive, not status, and painted either chromatic or with a detected role colour (neutral-brand hosts). */
+const isBrand = (/** @type {Rec} */ rec, /** @type {number[][]} */ sources) =>
+  rec.kind !== null && !isStatus(rec) && (chromaticCols(rec).length > 0 || paintsSource(rec, sources));
+const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a) === JSON.stringify(b);
+const area = (/** @type {Rec} */ rec) => Math.round(rec.rect[2] * rec.rect[3]);
+
+/** Which theme colour a new colour most likely came from, by hue. */
+function attribute(/** @type {Record<string, number[]>} */ theme, /** @type {number[][]} */ cols) {
+  let best = null;
+  let gap = 40;
+  for (const c of cols.filter((x) => chroma(x) >= 0.1)) {
+    for (const [role, t] of Object.entries(theme)) {
+      const g = hueGap(hue(c), hue(t));
+      if (g < gap) [best, gap] = [role, g];
+    }
+  }
+  return best;
+}
+
+/** True when a changed prop now paints a chromatic colour far (> 40° hue) from every theme colour and new to the element. */
+function offTheme(/** @type {Record<string, number[]>} */ theme, /** @type {Rec} */ b, /** @type {Rec} */ c, /** @type {string[]} */ props) {
+  const before = Object.values(b.cols).flat().map(hex);
+  return props.some((p) =>
+    (c.cols[p] ?? []).some(
+      (col) => col[3] >= 0.5 && chroma(col) >= CHROMATIC && !before.includes(hex(col)) && Object.values(theme).every((t) => hueGap(hue(col), hue(t)) > 40),
+    ),
+  );
+}
+
+/** The props whose value changed, with before and after. */
+function delta(/** @type {Rec} */ before, /** @type {Rec} */ after) {
+  /** @type {Record<string, [string, string]>} */
+  const out = {};
+  for (const prop of new Set([...Object.keys(before.paint), ...Object.keys(after.paint)])) {
+    if (before.paint[prop] !== after.paint[prop]) out[prop] = [before.paint[prop] ?? '', after.paint[prop] ?? ''];
+  }
+  return out;
+}
+
+const FOREGROUND = new Set(['color', 'fill', 'stroke', '-webkit-text-fill-color', 'text-decoration-color']);
+const contains = (/** @type {number[]} */ o, /** @type {number[]} */ i) =>
+  o[0] <= i[0] && o[1] <= i[1] && o[0] + o[2] >= i[0] + i[2] && o[1] + o[3] >= i[1] + i[3];
+
+/** Per element: index of the smallest sampled box that contains it and paints an opaque background. */
+function backdrops(/** @type {(Rec|null)[]} */ B) {
+  const opaque = B.map((r, i) => (r && (r.cols['background-color'] ?? []).some((c) => c[3] >= 0.5) ? i : -1)).filter((i) => i >= 0);
+  return B.map((rec, i) => {
+    if (!rec) return -1;
+    let best = -1;
+    for (const j of opaque) {
+      const o = /** @type {Rec} */ (B[j]);
+      if (j !== i && contains(o.rect, rec.rect) && (best < 0 || area(o) < area(/** @type {Rec} */ (B[best])))) best = j;
+    }
+    return best;
+  });
+}
+
+/**
+ * @param {{ A: (Rec|null)[], B: (Rec|null)[], C: (Rec|null)[], D: (Rec|null)[], logoIndex: number,
+ *   C2?: (Rec|null)[], theme: Record<string, number[]>, mapped: Set<string>, sources: number[][] }} input
+ */
+export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
+  const out = {
+    sampled: B.length,
+    stable: 0,
+    unstable: 0,
+    detached: 0,
+    changed: 0,
+    /** Neutral text/icons whose colour changed because the background behind them did (contrast fix): expected. */
+    contrastAdjusted: 0,
+    /** Elements whose only change is the logo image: expected. */
+    logoSwap: 0,
+    /** Chromatic, non-interactive, non-status elements that changed (illustrations, code, badges): informational. */
+    otherChromaticChanged: 0,
+    brand: { total: 0, changed: 0, byKind: /** @type {Record<string, [number, number]>} */ ({}), missed: /** @type {any[]} */ ([]) },
+    falseRecolours: { status: 0, neutral: 0, offTheme: 0, statusCandidates: 0, neutralCandidates: 0, worst: /** @type {any[]} */ ([]), byRole: /** @type {Record<string, number>} */ ({}) },
+    layout: { diffs: 0, examples: /** @type {any[]} */ ([]), notReverted: 0 },
+    logoBox: /** @type {any} */ (null),
+    remove: { mismatches: 0, examples: /** @type {any[]} */ ([]) },
+  };
+  const behind = backdrops(B);
+  for (let i = 0; i < B.length; i++) {
+    const [a, b, c, d] = [A[i], B[i], C[i], D[i]];
+    if (!a || !b || !c || !d) {
+      out.detached++;
+      continue;
+    }
+    if (!same(a.paint, b.paint) || !same(a.rect, b.rect) || !same(a.font, b.font)) {
+      out.unstable++;
+      continue;
+    }
+    out.stable++;
+    const changes = delta(b, c);
+    const props = Object.keys(changes);
+    if (props.length && props.every((p) => p === 'background-image') && changes['background-image'][1].includes('url(') && !changes['background-image'][0].includes('url(')) {
+      out.logoSwap++;
+      continue;
+    }
+    const changed = props.length > 0;
+    if (changed) out.changed++;
+
+    const brand = isBrand(b, sources);
+    if (brand) {
+      const kind = /** @type {string} */ (b.kind);
+      out.brand.total++;
+      const slot = (out.brand.byKind[kind] ??= [0, 0]);
+      slot[0]++;
+      if (changed) {
+        out.brand.changed++;
+        slot[1]++;
+      } else {
+        const colours = (chromaticCols(b).length ? chromaticCols(b) : painted(b)).map(hex);
+        const why = b.inline ? 'inline style' : colours.some((h) => mapped.has(h)) ? 'colour is in the map but not overridden' : 'colour not in the map';
+        out.brand.missed.push({ sel: b.sel, kind, colours: [...new Set(colours)], why, area: area(b) });
+      }
+    }
+
+    const status = isStatus(b);
+    const neutral = !status && !brand && isGrey(b);
+    if (changed && !status && !neutral && b.kind === null && chromaticCols(b).length) out.otherChromaticChanged++;
+    if (status) out.falseRecolours.statusCandidates++;
+    if (neutral) out.falseRecolours.neutralCandidates++;
+    const k = behind[i];
+    const backdropChanged = k >= 0 && C[k] && !same(B[k]?.paint['background-color'], C[k]?.paint['background-color']);
+    if (changed && neutral && backdropChanged && props.every((p) => FOREGROUND.has(p))) {
+      out.contrastAdjusted++;
+    } else if (changed && offTheme(theme, b, c, props)) {
+      // A new chromatic colour that is none of the theme's hues: a mis-derived shade (e.g. a hue offset applied twice).
+      out.falseRecolours.offTheme++;
+      const twin = out.falseRecolours.worst.find((x) => x.sel === b.sel && x.reason === 'off-theme');
+      if (twin) twin.count++;
+      else out.falseRecolours.worst.push({ sel: b.sel, reason: 'off-theme', role: 'none', area: area(b), count: 1, changes });
+    } else if (changed && (status || neutral)) {
+      if (status) out.falseRecolours.status++;
+      else out.falseRecolours.neutral++;
+      const role = attribute(theme, Object.keys(changes).flatMap((p) => c.cols[p] ?? [])) ?? 'unknown';
+      out.falseRecolours.byRole[role] = (out.falseRecolours.byRole[role] ?? 0) + 1;
+      const reason = status ? `status: ${b.status}` : 'neutral';
+      const twin = out.falseRecolours.worst.find((x) => x.sel === b.sel && x.reason === reason && x.role === role);
+      if (twin) twin.count++;
+      else out.falseRecolours.worst.push({ sel: b.sel, reason, role, area: area(b), count: 1, changes });
+    }
+
+    const moved = !same(b.rect, c.rect) || !same(b.font, c.font);
+    if (i === logoIndex) {
+      out.logoBox = { before: b.rect, after: c.rect, sizeChanged: b.rect[2] !== c.rect[2] || b.rect[3] !== c.rect[3] };
+    } else if (moved && (!same(b.rect, d.rect) || !same(b.font, d.font) || (C2 && (!same(c.rect, C2[i]?.rect) || !same(c.font, C2[i]?.font))))) {
+      // Not undone by remove(), or not reproduced by a second apply: host animation, not the tool.
+      out.layout.notReverted++;
+    } else if (moved) {
+      out.layout.diffs++;
+      if (out.layout.examples.length < 10) out.layout.examples.push({ sel: b.sel, rect: [b.rect, c.rect], font: same(b.font, c.font) ? undefined : [b.font, c.font] });
+    }
+
+    if (!same(b.paint, d.paint)) {
+      out.remove.mismatches++;
+      if (out.remove.examples.length < 10) out.remove.examples.push({ sel: b.sel, changes: delta(b, d) });
+    }
+  }
+  out.falseRecolours.worst.sort((x, y) => y.area - x.area).splice(12);
+  out.brand.missed.sort((x, y) => y.area - x.area).splice(12);
+  return out;
+}
