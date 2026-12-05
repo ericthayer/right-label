@@ -133,8 +133,9 @@ await check('shadcn.html', {}, (map) => {
   assert.equal(primary.variables.find((v) => v.name === '--primary' && v.scope === ':root').value, '262.1 83.3% 57.8%');
   assert.equal(primary.foreground, '#f9fafb');
   has(names(primary.foregroundVariables), '--primary-foreground@:root', 'primary foreground variable');
+  // A grey secondary is reported but binds nothing document-wide: re-declaring it would recolour every muted surface.
   assert.equal(secondary?.source, '#f3f4f6');
-  has(names(secondary.variables), '--secondary@:root', 'secondary variable');
+  lacks(names(secondary.variables), '--secondary@:root', 'grey secondary stays unbound');
   assert.equal(accent?.source, '#23a997');
   assert.equal(accent.foreground, '#ffffff');
   assert.equal(surface?.source, '#ffffff');
@@ -176,8 +177,10 @@ await check('bootstrap.html', {}, (map) => {
   assert.equal(primary.foreground, '#ffffff');
   has(names(primary.foregroundVariables), '--bs-btn-color@.btn-primary', 'button label variable');
   lacks(names(primary.foregroundVariables), '--bs-btn-color@.btn-danger', 'other buttons stay out');
+  // A grey secondary binds only the components named for it, never the document-wide grey.
   assert.equal(secondary?.source, '#6c757d');
-  has(names(secondary.variables), '--bs-secondary@:root', 'secondary variable');
+  has(names(secondary.variables), '--bs-btn-bg@.btn-secondary', 'secondary button variable');
+  lacks(names(secondary.variables), '--bs-secondary@:root', 'document-wide grey stays unbound');
   assert.equal(accent, undefined, 'no accent guessed from status colours');
   assert.equal(surface?.source, '#ffffff');
   has(names(surface.variables), '--bs-body-bg@:root', 'surface variable');
@@ -200,8 +203,8 @@ await check('legacy.html', {}, (map) => {
   // #f39c12 is 15 degrees of hue away from the brand orange: outside the 12 degree ramp.
   for (const hex of ['#f39c12', '#c0392b', '#e74c3c', '#2c3e50', '#16a085', '#dddddd', '#333333']) lacks(primary.literals, hex, 'not in primary ramp');
   assert.equal(primary.foreground, '#ffffff');
-  assert.equal(secondary?.source, '#16a085');
-  has(secondary.literals, '#1abc9c', 'secondary ramp');
+  // The teal paints a hero band and a tag but no control: decoration alone does not make an unnamed role.
+  assert.equal(secondary, undefined, 'no secondary without controls');
   assert.equal(surface?.source, '#fdfdfd');
   assert.equal(text?.source, '#333333');
   const page = map.logoSlots.filter((s) => s.kind !== 'favicon');

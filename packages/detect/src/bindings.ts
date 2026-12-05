@@ -1,8 +1,8 @@
 /** Turns role sources into full bindings: variables, literal ramps, foregrounds, coverage. Pure. */
 import { COLOR_ROLES, type ColorRole, type Oklch, type RoleBinding } from '@right-label/core';
 import { collapseBindings } from './collapse.js';
-import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, valueSources, type Drafts } from './drafts.js';
-import { composite, hueDistance, inRamp, isBrandChromatic, RAMP_HUE_TOLERANCE } from './color-values.js';
+import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, valueSources, type Draft, type Drafts } from './drafts.js';
+import { composite, hueDistance, inRamp, isBrandChromatic, MIN_SATURATION, RAMP_HUE_TOLERANCE, saturation } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, RulePairing, UsageStats } from './model.js';
 import { classifyName, isNeutralName, isSemanticName, isSemanticSelector, nameLayer } from './name-hints.js';
 import { semanticHexes, type RoleSources } from './roles.js';
@@ -37,17 +37,20 @@ function painted(color: Oklch, sources: RoleSources): Oklch {
 }
 
 /**
- * The role whose ramp `color` falls in, by value. Only a chromatic colour
+ * The role whose ramp `color` falls in, by value, both as painted on the
+ * surface and opaque. Only a chromatic colour
  * joins a chromatic brand role (nearest hue wins between ramps); greys never
  * join a brand role by value, so a black or grey brand binds by name only.
  * Neutral roles take only their exact colour, on the matching side of a pair.
  */
 export function roleByColor(color: ParsedColor, sources: RoleSources, layer: 'background' | 'foreground' | null): ColorRole | null {
   const seen = painted(color.color, sources);
+  const own = { ...color.color, alpha: 1 };
   let nearest: { role: ColorRole; distance: number } | null = null;
   for (const role of BRAND_ROLES) {
     const source = sources[role];
-    if (!source || !inRamp(seen, source.color)) continue;
+    // Composited on a tinted surface even a black overlay takes its hue: the colour itself must be in the ramp too.
+    if (!source || !inRamp(seen, source.color) || !inRamp(own, source.color)) continue;
     const distance = hueDistance(seen.h, source.color.h);
     if (!nearest || distance < nearest.distance) nearest = { role, distance };
   }
@@ -57,25 +60,71 @@ export function roleByColor(color: ParsedColor, sources: RoleSources, layer: 'ba
   return null;
 }
 
+/** Below this chroma a colour has no hue to shift: remapping leaves it neutral. */
+const PURE_GREY_CHROMA = 0.005;
+
 /**
  * True when a variable named for a role paints a colour outside that role's
- * ramp: a different hue (beyond the ramp tolerance), or any hue under a grey
- * source. Greys under a chromatic source (`--primary-50`) stay in.
+ * ramp. Under a chromatic source: a different hue (beyond the ramp
+ * tolerance), or a tinted grey (a slate scale named `primaryDark`); light
+ * tints such as `--primary-50` keep the hue and stay in. Under a grey
+ * source: any hue (`--cds-button-primary: #0f62fe` under a `#171717` primary).
  */
 export function offRamp(color: Oklch, source: Oklch): boolean {
-  if (!isBrandChromatic(color)) return false;
-  return !isBrandChromatic(source) || hueDistance(color.h, source.h) > RAMP_HUE_TOLERANCE;
+  if (!isBrandChromatic(source)) return isBrandChromatic(color);
+  if (color.c < PURE_GREY_CHROMA) return false;
+  return saturation(color) < MIN_SATURATION || hueDistance(color.h, source.h) > RAMP_HUE_TOLERANCE;
+}
+
+/** Lightness gap beyond which a numbered step of a grey brand ramp reads as a page grey. */
+const GREY_STEP_SPAN = 0.35;
+
+/**
+ * True for a numbered step of an achromatic brand ramp far in lightness from
+ * the source (`--p-primary-200: #e2e8f0` under a `#020617` primary). Without
+ * a hue, only lightness marks a step as the brand: the far steps are the
+ * borders and fills every grey UI already uses. The role's own unnumbered
+ * variable (`.dark { --primary: #e5e5e5 }`) is always kept.
+ */
+export function farGreyStep(name: string, color: Oklch, source: Oklch): boolean {
+  return !isBrandChromatic(source) && /-\d{2,3}$/.test(name) && Math.abs(color.l - source.l) > GREY_STEP_SPAN;
+}
+
+/**
+ * Aliases are normally left alone: re-declaring their target is enough. A
+ * brand-named alias whose direct target is not named for the same role
+ * (PrimeNG `--p-primary-950: var(--p-surface-950)`) is the only handle on
+ * that role, since re-declaring the target would recolour the neutral scale,
+ * so it is bound itself (with its resolved colour as the value).
+ */
+function aliasTarget(value: string): string | null {
+  return /^\s*var\(\s*(--[\w-]+)\s*[,)]/i.exec(value)?.[1] ?? null;
+}
+
+function aliasRole(variable: DiscoveredVariable, drafts: Drafts, sources: RoleSources): Draft | null {
+  const hint = classifyName(variable.name);
+  if (!hint || hint.kind === 'foreground' || !BRAND_ROLES.includes(hint.role)) return null;
+  const draft = drafts[hint.role];
+  const target = aliasTarget(variable.value);
+  if (!draft || draft.quiet || target === null || classifyName(target)?.role === hint.role) return null;
+  const seen = painted(variable.color, sources);
+  return offRamp(seen, draft.source.color) || farGreyStep(variable.name, seen, draft.source.color) ? null : draft;
 }
 
 function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]): DiscoveredVariable[] {
   const unassigned: DiscoveredVariable[] = [];
+  const aliases: { variable: DiscoveredVariable; draft: Draft }[] = [];
   const byValue = valueSources(drafts);
   const neutralOnly: RoleSources = {
     ...(byValue.surface ? { surface: byValue.surface } : {}),
     ...(byValue.text ? { text: byValue.text } : {}),
   };
   for (const variable of input.variables) {
-    if (variable.alias) continue;
+    if (variable.alias) {
+      const draft = aliasRole(variable, drafts, input.sources);
+      if (draft) aliases.push({ variable, draft });
+      continue;
+    }
     const quiet = quietMember(variable, drafts);
     if (quiet) {
       quiet.variables.push(variable);
@@ -90,6 +139,7 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
         named.foregroundCandidates.push({ variable, certain: hint.strength >= 0.9 });
         continue;
       }
+      if (BRAND_ROLES.includes(hint.role) && farGreyStep(variable.name, seen, named.source.color)) continue;
       if (!BRAND_ROLES.includes(hint.role) || !offRamp(seen, named.source.color)) {
         named.variables.push(variable);
         continue;
@@ -105,6 +155,10 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
     const draft = role ? drafts[role] : undefined;
     if (draft) draft.variables.push(variable);
     else unassigned.push(variable);
+  }
+  for (const { variable, draft } of aliases) {
+    const target = aliasTarget(variable.value);
+    if (!draft.variables.some((bound) => bound.name === target)) draft.variables.push(variable);
   }
   return unassigned;
 }

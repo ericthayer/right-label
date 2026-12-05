@@ -41,3 +41,18 @@ describe('aggregateUsage', () => {
     expect(brandWeight(blue)).toBe(450);
   });
 });
+
+describe('status and code contexts', () => {
+  it('do not count as controls', () => {
+    const usage = aggregateUsage(
+      [
+        sample({ background: 'rgb(219, 40, 40)', backgroundArea: 4000, text: 'rgb(255, 255, 255)', textArea: 800, interactive: true, context: 'status' }),
+        sample({ text: 'rgb(207, 34, 46)', textArea: 600, interactive: true, context: 'code' }),
+        sample({ background: 'rgb(219, 40, 40)', backgroundArea: 4000, interactive: true }),
+      ],
+      { background: null, text: null },
+    );
+    expect(usage.entries.get('#db2828')).toMatchObject({ interactiveBackgroundArea: 4000, interactiveCount: 1, statusArea: 4000 });
+    expect(usage.entries.get('#cf222e')).toMatchObject({ interactiveTextArea: 0, interactiveCount: 0, codeArea: 600 });
+  });
+});

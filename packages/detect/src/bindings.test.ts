@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RoleBinding } from '@right-label/core';
 import { analyze, type AnalysisInput } from './analyze.js';
-import { offRamp } from './bindings.js';
+import { farGreyStep, offRamp } from './bindings.js';
 import { parseCssColor } from './color-values.js';
 import { rule, sample } from './test-helpers.js';
 
@@ -145,5 +145,67 @@ describe('status and code colours', () => {
     expect(roles.primary?.source).toBe('#1971c2');
     expect(roles.secondary).toBeUndefined();
     expect(roles.accent).toBeUndefined();
+  });
+});
+
+describe('palette demos', () => {
+  it('do not turn one swatch among many into a secondary', () => {
+    const swatches = ['rgb(169, 227, 75)', 'rgb(201, 42, 42)', 'rgb(76, 110, 245)', 'rgb(21, 170, 191)'];
+    const { roles } = analyze({
+      rules: [rule(':root', { '--c-blue': '#228be6', '--c-lime': '#a9e34b', '--c-red': '#c92a2a', '--c-indigo': '#4c6ef5', '--c-cyan': '#15aabf' })],
+      samples: [...page, ...buttons('rgb(34, 139, 230)', 'rgb(255, 255, 255)', 12), ...swatches.flatMap((c) => buttons(c, 'rgb(255, 255, 255)', 3))],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#228be6');
+    expect(roles.secondary).toBeUndefined();
+    expect(roles.accent).toBeUndefined();
+  });
+
+  it('give two button hues of similar weight both free roles when nothing else competes', () => {
+    const { roles } = analyze({
+      rules: [rule('.btn', { background: '#ffc832' }), rule('.b2', { background: '#2e2459' }), rule('.b3', { background: '#a72145' })],
+      samples: [
+        ...page,
+        ...buttons('rgb(255, 200, 50)', 'rgb(0, 0, 0)', 12),
+        ...buttons('rgb(46, 36, 89)', 'rgb(255, 255, 255)', 4),
+        ...buttons('rgb(167, 33, 69)', 'rgb(255, 255, 255)', 3),
+      ],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#ffc832');
+    expect(roles.secondary?.source).toBe('#2e2459');
+    expect(roles.accent?.source).toBe('#a72145');
+  });
+});
+
+describe('farGreyStep', () => {
+  it('drops numbered steps of a grey ramp far in lightness from the source, never the role itself or a chromatic ramp', () => {
+    expect(farGreyStep('--p-primary-200', oklch('#e2e8f0'), oklch('#020617'))).toBe(true);
+    expect(farGreyStep('--p-primary-800', oklch('#1e293b'), oklch('#020617'))).toBe(false);
+    expect(farGreyStep('--primary', oklch('#e5e5e5'), oklch('#171717'))).toBe(false);
+    expect(farGreyStep('--blue-100', oklch('#dbeafe'), oklch('#2563eb'))).toBe(false);
+  });
+});
+
+describe('on a tinted page', () => {
+  const { roles } = analyze({
+    rules: [rule('.btn', { background: '#3776ab' }), rule('.shade', { background: 'rgba(0, 0, 0, 0.1)', 'border-color': 'rgba(55, 118, 171, 0.2)' }), rule('.cta', { background: '#ffd343' })],
+    samples: [
+      sample({ background: 'rgb(43, 91, 132)', backgroundArea: 2_000_000 }),
+      sample({ text: 'rgb(255, 255, 255)', textArea: 40_000, textBackground: 'rgb(43, 91, 132)' }),
+      ...buttons('rgb(55, 118, 171)', 'rgb(255, 255, 255)', 3),
+      ...buttons('rgb(255, 211, 67)', 'rgb(0, 0, 0)', 4),
+    ],
+    page: { background: 'rgb(43, 91, 132)', text: 'rgb(255, 255, 255)' },
+  });
+
+  it('keeps a translucent black out of the brand ramp the surface tints it towards', () => {
+    expect(roles.primary?.literals).toContain('#3776ab33');
+    expect(roles.primary?.literals).not.toContain('#0000001a');
+  });
+
+  it('lets a hue every button uses become secondary although the page area is the primary ramp', () => {
+    expect(roles.primary?.source).toBe('#3776ab');
+    expect(roles.secondary?.source).toBe('#ffd343');
   });
 });

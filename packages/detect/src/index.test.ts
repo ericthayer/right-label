@@ -117,6 +117,16 @@ describe('detectLogoSlots', () => {
     ]);
   });
 
+  it('tells identical favicon links apart by position, never by href', () => {
+    const doc = page('<link rel="icon" href="/a.png"><link rel="icon" href="/b.png">', '');
+    const selectors = detectLogoSlots(doc).map((slot) => slot.selector);
+    expect(selectors).toHaveLength(2);
+    for (const selector of selectors) {
+      expect(selector).not.toMatch(/href|src|alt/);
+      expect(doc.querySelectorAll(selector)).toHaveLength(1);
+    }
+  });
+
   it('does not treat a generic logo label as the site name', () => {
     const doc = page('', '<nav><img class="logo" src="/l.svg" alt="Home"><svg role="img" aria-label="Home feed"></svg></nav>');
     expect(detectLogoSlots(doc).map((slot) => slot.selector)).toEqual(['img.logo']);

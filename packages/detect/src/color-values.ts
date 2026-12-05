@@ -59,8 +59,28 @@ export function channelTripletToCss(value: string, name = ''): string | null {
   return null;
 }
 
-/** Parses a custom property value: a full colour or a bare channel triplet. */
+/**
+ * The light-scheme argument of `light-dark(light, dark)`, or null when the
+ * value is not one. Pages render light unless they opt into dark, so the
+ * first argument is what detection compares and themes.
+ */
+export function lightDarkLight(value: string): string | null {
+  const text = value.trim();
+  if (!/^light-dark\(/i.test(text) || closingParen(text, 10) !== text.length) return null;
+  let depth = 0;
+  for (let i = 11; i < text.length - 1; i++) {
+    const ch = text[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === ',' && depth === 0) return text.slice(11, i).trim();
+  }
+  return null;
+}
+
+/** Parses a custom property value: a full colour, a bare channel triplet or `light-dark()`. */
 export function parseVariableColor(value: string, name = ''): ParsedColor | null {
+  const light = lightDarkLight(value);
+  if (light !== null) return parseVariableColor(light, name);
   const direct = parseCssColor(value);
   if (direct) return direct;
   if (!/^[\s\d.,%+\-/deg]+$/i.test(value)) return null;

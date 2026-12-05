@@ -70,7 +70,8 @@ export function hueClusters(entries: readonly UsageEntry[], declared: ReadonlySe
       color: rep.color,
       hex: rep.hex,
       members,
-      weight: sum(brandWeight),
+      // Area painted inside status UI or code samples is no evidence for a brand role.
+      weight: sum((e) => Math.max(0, brandWeight(e) - e.codeArea - e.statusArea)),
       interactiveBackground: sum((e) => e.interactiveBackgroundArea),
       interactiveText: sum((e) => e.interactiveTextArea),
       background: sum((e) => e.backgroundArea),

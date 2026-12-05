@@ -34,14 +34,37 @@ interface Frame {
   readonly context: SampleContext | null;
 }
 
+/** Labels of destructive actions, which hosts paint in their danger colour. */
+const DESTRUCTIVE_LABEL = /^(?:delete|remove|destroy|discard)\b/i;
+
+/**
+ * Class tokens that describe the element as it is now. Utility classes with
+ * a variant prefix or an arbitrary value (`aria-invalid:border-destructive`,
+ * `data-[variant=danger]:bg-red-600`) apply only under that condition.
+ */
+function currentClasses(element: Element): string {
+  return (element.getAttribute('class') ?? '')
+    .split(/\s+/)
+    .filter((token) => !/[:[]/.test(token))
+    .join(' ');
+}
+
+/** Class, id, role and short `data-*` values (`data-variant="danger"`, `data-severity="error"`). */
+function statusHints(element: Element): string {
+  let hints = `${currentClasses(element)} ${element.getAttribute('id') ?? ''} ${element.getAttribute('role') ?? ''}`;
+  for (const attribute of Array.from(element.attributes)) {
+    if (attribute.name.startsWith('data-') && attribute.value.length <= 30) hints += ` ${attribute.value}`;
+  }
+  return hints;
+}
+
 /** Code and status context, inherited by everything inside the element. */
-function contextOf(element: Element, inherited: SampleContext | null): SampleContext | null {
+export function contextOf(element: Element, inherited: SampleContext | null, interactive: boolean): SampleContext | null {
   if (inherited !== null) return inherited;
-  const className = element.getAttribute('class') ?? '';
-  if (CODE_TAGS.has(element.tagName) || CODE_CLASS.test(className)) return 'code';
-  const hints = `${className} ${element.getAttribute('id') ?? ''} ${element.getAttribute('role') ?? ''}`;
-  if (STATUS_WORD.test(hints) || element.getAttribute('aria-invalid') === 'true') return 'status';
-  return null;
+  if (CODE_TAGS.has(element.tagName) || CODE_CLASS.test(currentClasses(element))) return 'code';
+  if (STATUS_WORD.test(statusHints(element)) || element.getAttribute('aria-invalid') === 'true') return 'status';
+  const label = interactive ? (element.textContent ?? '').trim() : '';
+  return label.length <= 30 && DESTRUCTIVE_LABEL.test(label) ? 'status' : null;
 }
 
 function matches(element: Element, selector: string): boolean {
@@ -129,7 +152,7 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     if (++visited % CHUNK === 0) await yieldToMain();
     let behind = frame.behind;
     const interactive = frame.interactive || matches(element, INTERACTIVE);
-    const context = contextOf(element, frame.context);
+    const context = contextOf(element, frame.context, interactive && !frame.interactive);
     try {
       const style = view.getComputedStyle(element);
       if (style.display === 'none') continue;

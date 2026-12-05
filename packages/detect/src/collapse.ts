@@ -1,5 +1,5 @@
 /** Collapses identical declarations repeated across many scopes and bounds a role's list. Pure. */
-import type { VariableBinding } from '@right-label/core';
+import { parseVariableValue, type VariableBinding } from '@right-label/core';
 import type { DiscoveredVariable } from './model.js';
 
 /** Bindings kept per role after collapsing. */
@@ -36,6 +36,15 @@ function chunk(scopes: readonly string[]): string[] {
   }
   if (current !== '') lists.push(current);
   return lists;
+}
+
+/**
+ * The value a binding carries: as authored when core can re-serialise it in
+ * the same form, else the resolved static colour (an alias such as
+ * `var(--p-surface-950)`, or `light-dark(...)`, which core cannot recolour).
+ */
+export function bindingValue(variable: DiscoveredVariable): string {
+  return parseVariableValue(variable.value) ? variable.value : variable.hex;
 }
 
 interface Entry {
@@ -91,10 +100,10 @@ export function collapseBindings(variables: readonly DiscoveredVariable[], max =
     if (scopes && PLAIN_SCOPE.test(variable.scope.trim())) {
       if (emitted.has(variable.name)) continue;
       emitted.add(variable.name);
-      for (const scope of chunk(scopes)) entries.push({ binding: { name: variable.name, scope, value: variable.value }, base: false });
+      for (const scope of chunk(scopes)) entries.push({ binding: { name: variable.name, scope, value: bindingValue(variable) }, base: false });
       continue;
     }
-    entries.push({ binding: { name: variable.name, scope: variable.scope, value: variable.value }, base: variable.baseScope });
+    entries.push({ binding: { name: variable.name, scope: variable.scope, value: bindingValue(variable) }, base: variable.baseScope });
   }
   const overflow = Math.max(0, entries.length - max);
   const kept = overflow > 0 ? trim(entries, overflow) : entries;

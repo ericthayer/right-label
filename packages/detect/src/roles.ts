@@ -22,15 +22,21 @@ const PRIMARY_THRESHOLD = 0.25;
 const NAME_CONFIRMED = 0.5;
 /** Unnamed secondary/accent colours must differ from every taken hue by at least this angle. */
 const DISTINCT_HUE = 30;
-/** ...carry at least this share of the page's chromatic usage... */
+/** ...carry at least this share of the chromatic paint on controls... */
 const CLUSTER_SHARE = 0.08;
 /** ...have at least this chroma (OKLCH)... */
 const CLUSTER_CHROMA = 0.06;
-/** ...and be painted on at least this many interactive elements: decoration alone is not a role. */
+/** ...be painted on at least this many interactive elements: decoration alone is not a role... */
 const CLUSTER_CONTROLS = 3;
+/** ...paint at least this share of what the primary's ramp paints on controls... */
+const PRIMARY_SHARE = 0.25;
+/** ...and the last hue taken must outweigh the first one left out by this factor: one swatch of a palette demo is not a role. */
+const STAND_OUT = 1.5;
 
 interface Named extends ParsedColor {
   readonly score: number;
+  /** True when a declaration of it applies to the page now (active, or a document-wide scope). */
+  readonly applied?: boolean;
 }
 
 /** How much a declaration's scope says about the page as rendered now. */
@@ -47,10 +53,13 @@ export function namedCandidates(variables: readonly DiscoveredVariable[]): Map<C
     const hint = classifyName(variable.name);
     if (!hint || hint.kind !== 'base') continue;
     const score = hint.strength * scopeFactor(variable);
+    const applied = variable.active || (variable.baseScope && !variable.inactive);
     const forRole = out.get(hint.role) ?? new Map<string, Named>();
     const existing = forRole.get(variable.hex);
     if (!existing || existing.score < score) {
-      forRole.set(variable.hex, { color: variable.color, hex: variable.hex, score });
+      forRole.set(variable.hex, { color: variable.color, hex: variable.hex, score, applied: applied || existing?.applied === true });
+    } else if (applied && existing.applied !== true) {
+      forRole.set(variable.hex, { ...existing, applied: true });
     }
     out.set(hint.role, forRole);
   }
@@ -94,12 +103,15 @@ export function semanticHexes(input: Pick<RoleInput, 'variables' | 'literals'> &
 }
 
 /**
- * A grey can only be told to be a brand colour by usage: a neutral named
- * candidate counts only when interactive elements are painted with it. With
- * no usage at all (no layout), names are all there is to go on.
+ * Whether a named candidate may stand for its role. A grey can only be told
+ * to be a brand colour by usage, and so can a colour declared only in a
+ * scope that does not apply now (`.theme-blue { --accent }` on a page that
+ * is not blue): either counts only when interactive elements are painted
+ * with it. With no usage at all (no layout), names are all there is.
  */
-function confirmed(candidate: ParsedColor, usage: UsageStats): boolean {
-  if (isBrandChromatic(candidate.color) || usage.entries.size === 0) return true;
+function confirmed(candidate: Named, usage: UsageStats): boolean {
+  if (usage.entries.size === 0) return true;
+  if (isBrandChromatic(candidate.color) && candidate.applied !== false) return true;
   return (usage.entries.get(candidate.hex)?.interactiveCount ?? 0) > 0;
 }
 
@@ -152,6 +164,79 @@ function distinct(color: ParsedColor, taken: readonly ParsedColor[]): boolean {
   return taken.every((t) => !isBrandChromatic(t.color) || hueDistance(t.color.h, color.color.h) >= DISTINCT_HUE);
 }
 
+/** Area a cluster paints on controls (backgrounds and text): what a secondary or accent is for. */
+function controlPaint(cluster: Cluster): number {
+  return cluster.interactiveBackground + cluster.interactiveText;
+}
+
+function ratio(part: number, whole: number): number {
+  return whole > 0 ? part / whole : 0;
+}
+
+/**
+ * Secondary and accent from usage alone, for roles no name nominated. A
+ * cluster qualifies with chroma >= 0.06, >= 3 interactive elements, a
+ * stylesheet declaration, a hue >= 30 degrees from every role taken, and,
+ * on the better of two measures (usage weight, or paint on controls), >= 8%
+ * of the page's total and >= 25% of the primary ramp's. The free roles take
+ * the heaviest such hues in order, and the last one taken must weigh
+ * >= 1.5x the first qualifying hue left out. Two measures, because a large tinted header can
+ * drown a hue every button uses, and a hero band is a role with few
+ * controls. Under a grey primary the ramp test is skipped. Status and code
+ * colours never qualify (they are excluded before clustering).
+ */
+function unnamedRoles(
+  input: RoleInput,
+  semantic: ReadonlySet<string>,
+  declared: ReadonlySet<string>,
+  primary: ParsedColor,
+  taken: ParsedColor[],
+  sources: RoleSources,
+): RoleSources {
+  const all = hueClusters(brandEntries(input.usage, semantic));
+  const home = all.find((cluster) => cluster.members.some((m) => opaqueHex(m.hex) === opaqueHex(primary.hex)));
+  const sum = (measure: (cluster: Cluster) => number): number => all.reduce((total, cluster) => total + measure(cluster), 0);
+  const weight = (cluster: Cluster): number => cluster.weight;
+  const totals = [sum(weight), sum(controlPaint)];
+  const homes = [home?.weight ?? 0, home ? controlPaint(home) : 0];
+  // Each cluster is judged on whichever measure favours it: page weight or paint on controls.
+  const share = (cluster: Cluster): number => Math.max(...[weight, controlPaint].map((m, i) => ratio(m(cluster), totals[i] ?? 0)));
+  // A grey primary has no ramp to measure against: the share of the page stands in.
+  const relative = (cluster: Cluster): number =>
+    home ? Math.max(...[weight, controlPaint].map((m, i) => ratio(m(cluster), homes[i] ?? 0))) : share(cluster);
+  const free = hueClusters(brandEntries(input.usage, semantic, CLUSTER_CHROMA), declared)
+    .filter(
+      (cluster) =>
+        share(cluster) >= CLUSTER_SHARE &&
+        (!home || relative(cluster) >= PRIMARY_SHARE) &&
+        cluster.controls >= CLUSTER_CONTROLS &&
+        cluster.declared,
+    )
+    .sort((a, b) => relative(b) - relative(a));
+  const roles = (['secondary', 'accent'] as const).filter((role) => !sources[role]);
+  const picks: Cluster[] = [];
+  let leftover: Cluster | undefined;
+  for (const cluster of free) {
+    if (!distinct(cluster, [...taken, ...picks])) continue;
+    if (picks.length < roles.length) picks.push(cluster);
+    else {
+      leftover = cluster;
+      break;
+    }
+  }
+  // The last hue taken must outweigh the first one left out, or it is one swatch of many.
+  while (picks.length > 0 && leftover && relative(picks[picks.length - 1] as Cluster) < STAND_OUT * relative(leftover)) {
+    leftover = picks.pop();
+  }
+  const found: RoleSources = {};
+  picks.forEach((cluster, i) => {
+    const role = roles[i];
+    if (role) found[role] = { color: cluster.color, hex: cluster.hex };
+    taken.push(cluster);
+  });
+  return found;
+}
+
 /**
  * Decides which colour stands for each role. A role is left out when neither
  * a name nor measured usage supports it.
@@ -175,24 +260,7 @@ export function selectRoleSources(input: RoleInput): RoleSources {
     }
   }
 
-  const all = hueClusters(brandEntries(input.usage, semantic));
-  const total = all.reduce((sum, cluster) => sum + cluster.weight, 0);
-  const free = hueClusters(brandEntries(input.usage, semantic, CLUSTER_CHROMA), declared).filter(
-    (cluster) =>
-      total > 0 &&
-      cluster.weight / total >= CLUSTER_SHARE &&
-      cluster.controls >= CLUSTER_CONTROLS &&
-      cluster.declared &&
-      distinct(cluster, taken),
-  );
-  for (const role of ['secondary', 'accent'] as const) {
-    if (sources[role] || !primary) continue;
-    const next = free.find((cluster) => distinct(cluster, taken));
-    if (next) {
-      sources[role] = { color: next.color, hex: next.hex };
-      taken.push(next);
-    }
-  }
+  if (primary) Object.assign(sources, unnamedRoles(input, semantic, declared, primary, taken, sources));
 
   const surface = pickNeutral(input.usage.pageBackground, named.get('surface'));
   if (surface) sources.surface = surface;

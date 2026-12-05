@@ -46,7 +46,8 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
   const onColor = new Map<string, Map<string, number>>();
   for (const sample of samples) {
     // A card or banner wrapped in a link is not a control: its fill is decoration, not an action colour.
-    const control = sample.interactive && sample.oversized !== true;
+    // Nor is a status button or a link in a code sample: their colours say what happened, not who made the page.
+    const control = sample.interactive && sample.oversized !== true && sample.context === undefined;
     const counted = sample.interactive ? new Set<UsageEntry>() : null;
     const background = sample.backgroundArea > 0 ? entryFor(entries, sample.background) : null;
     if (background) {
@@ -67,8 +68,9 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
     const text = sample.textArea > 0 ? entryFor(entries, sample.text) : null;
     if (text) {
       text.textArea += sample.textArea;
-      if (sample.interactive) text.interactiveTextArea += sample.textArea;
-      noteContext(text, sample, sample.textArea, counted);
+      const link = sample.interactive && sample.context === undefined;
+      if (link) text.interactiveTextArea += sample.textArea;
+      noteContext(text, sample, sample.textArea, link ? counted : null);
       const behind = sample.textBackground === null ? null : parseCssColor(sample.textBackground);
       if (behind) {
         const on = onColor.get(behind.hex) ?? new Map<string, number>();
