@@ -36,6 +36,8 @@ interface Draft {
   readonly source: ParsedColor;
   /** False for a grey brand role: it binds by name only, never by value. */
   readonly chromatic: boolean;
+  /** A grey secondary or accent: see `quietMember`. */
+  readonly quiet: boolean;
   readonly variables: DiscoveredVariable[];
   readonly literals: string[];
   /** Named or structural candidates for `foregroundVariables`, filtered once the foreground is known. */
@@ -155,9 +157,15 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
   };
   for (const variable of input.variables) {
     if (variable.alias) continue;
+    const quiet = quietMember(variable, drafts);
+    if (quiet) {
+      quiet.variables.push(variable);
+      continue;
+    }
     const hint = classifyName(variable.name);
     const named = hint ? drafts[hint.role] : undefined;
     const seen = painted(variable.color, input.sources);
+    if (named?.quiet) continue;
     if (hint && named) {
       if (hint.kind === 'foreground') {
         named.foregroundCandidates.push({ variable, certain: hint.strength >= 0.9 });
@@ -186,22 +194,36 @@ function draftsFor(sources: RoleSources): Drafts {
   const drafts: Drafts = {};
   for (const role of COLOR_ROLES) {
     const source = sources[role];
-    if (source) {
-      drafts[role] = { source, chromatic: isBrandChromatic(source.color), variables: [], literals: [], foregroundCandidates: [] };
-    }
+    if (!source) continue;
+    const chromatic = isBrandChromatic(source.color);
+    const quiet = (role === 'secondary' || role === 'accent') && !chromatic;
+    drafts[role] = { source, chromatic, quiet, variables: [], literals: [], foregroundCandidates: [] };
   }
   return drafts;
 }
 
+const ROLE_IN_SELECTOR: Readonly<Partial<Record<ColorRole, RegExp>>> = {
+  secondary: /(?:^|[^a-z])secondary(?:$|[^a-z])/i,
+  accent: /(?:^|[^a-z])(?:accent|tertiary)(?:$|[^a-z])/i,
+};
+
 /**
  * A grey secondary or accent (Bootstrap's `#6c757d`, shadcn's `#f5f5f5`)
- * names a de-emphasis level, not a brand hue: muted text, quiet buttons and
- * hover fills share it. It is reported, with its foreground, so the studio
- * can show it and an owner can pin bindings, but in auto mode it binds no
- * variables and no literals, so a tenant colour never lands on muted UI.
+ * names a de-emphasis level, not a brand hue: muted text, borders and hover
+ * fills share its colour and often its global token. It is reported, with
+ * its foreground, so the studio can show it, but in auto mode it binds no
+ * literals and no global tokens. It binds only component variables declared
+ * in its exact colour in a rule whose selector names the role
+ * (`.btn-secondary { --bs-btn-bg: #6c757d }`): the host itself marks that
+ * component as its secondary action.
  */
-function isQuietRole(role: ColorRole, draft: Draft): boolean {
-  return (role === 'secondary' || role === 'accent') && !draft.chromatic;
+function quietMember(variable: DiscoveredVariable, drafts: Drafts): Draft | null {
+  for (const role of ['secondary', 'accent'] as const) {
+    const draft = drafts[role];
+    if (!draft?.quiet || variable.baseScope || !ROLE_IN_SELECTOR[role]?.test(variable.scope)) continue;
+    if (opaqueHex(variable.hex) === opaqueHex(draft.source.hex) && !isSemanticName(variable.name)) return draft;
+  }
+  return null;
 }
 
 /** Builds the `roles` part of a TokenMap, and what was left out. */
@@ -247,14 +269,15 @@ export function buildRoleBindings(input: BindingInput): RoleBindings {
       else if (candidate.certain) foregroundVariables.push(candidate.variable);
       else if (inRamp(painted(candidate.variable.color, input.sources), draft.source.color)) draft.variables.push(candidate.variable);
     }
-    const quiet = isQuietRole(role, draft);
-    const collapsed = collapseBindings(quiet ? [] : draft.variables);
-    const foregrounds = collapseBindings(quiet ? [] : foregroundVariables);
+    // A quiet role re-declares a foreground only beside a background it re-declares.
+    const scopesBound = new Set(draft.variables.map((variable) => variable.scope));
+    const collapsed = collapseBindings(draft.variables);
+    const foregrounds = collapseBindings(draft.quiet ? foregroundVariables.filter((v) => scopesBound.has(v.scope)) : foregroundVariables);
     cappedVariables += collapsed.dropped + foregrounds.dropped;
     roles[role] = {
       source: draft.source.hex,
       variables: collapsed.bindings,
-      literals: quiet ? [] : [...new Set(draft.literals)].sort(),
+      literals: draft.quiet ? [] : [...new Set(draft.literals)].sort(),
       ...(foreground === null ? {} : { foreground }),
       ...(foregrounds.bindings.length === 0 ? {} : { foregroundVariables: foregrounds.bindings }),
     };
