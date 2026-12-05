@@ -1,6 +1,6 @@
 /** The pure half of detection: rule records and element samples in, role bindings out. */
 import type { ColorRole, RoleBinding } from '@right-label/core';
-import { buildRoleBindings, computeCoverage, type BindingInput } from './bindings.js';
+import { buildRoleBindings, computeCoverage, type BindingInput, type BindingStats } from './bindings.js';
 import type { ElementSample, RuleRecord } from './model.js';
 import { selectRoleSources } from './roles.js';
 import { aggregateUsage, type PageColors } from './usage.js';
@@ -19,6 +19,8 @@ export interface Analysis {
   readonly coverage: number;
   /** Custom properties whose value is a colour. */
   readonly colorVariables: number;
+  /** What binding left out: off-hue named variables, capped bindings. */
+  readonly binding: BindingStats;
 }
 
 export function analyze(input: AnalysisInput): Analysis {
@@ -30,6 +32,6 @@ export function analyze(input: AnalysisInput): Analysis {
   const usage = aggregateUsage(input.samples, input.page);
   const sources = selectRoleSources({ variables, literals, usage });
   const bindingInput: BindingInput = { sources, variables, literals, pairings, usage };
-  const roles = buildRoleBindings(bindingInput);
-  return { roles, coverage: computeCoverage(roles, bindingInput), colorVariables: variables.length };
+  const { roles, stats } = buildRoleBindings(bindingInput);
+  return { roles, coverage: computeCoverage(roles, bindingInput), colorVariables: variables.length, binding: stats };
 }

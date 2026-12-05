@@ -22,8 +22,19 @@ export interface DetectionStats {
   readonly rules: number;
   readonly colorVariables: number;
   readonly sampledElements: number;
-  /** True when a work cap cut the scan short on a very large page. */
+  /** True when a work cap cut the scan short on a very large page, or a role's bindings were capped. */
   readonly truncated: boolean;
+  /**
+   * Variable bindings and literals left out of a role by the per-role caps
+   * (after identical declarations repeated across scopes were collapsed).
+   */
+  readonly cappedBindings: number;
+  /**
+   * Variables named for a brand role whose colour lies outside that role's
+   * ramp (another hue, or any hue under a grey source), as `name@scope`, at
+   * most 20. They are not bound to the role their name suggests.
+   */
+  readonly offHueVariables: readonly string[];
 }
 
 export interface DetectionReport {
@@ -38,6 +49,8 @@ const EMPTY_STATS: DetectionStats = {
   colorVariables: 0,
   sampledElements: 0,
   truncated: false,
+  cappedBindings: 0,
+  offHueVariables: [],
 };
 
 function emptyMap(logoSlots: readonly LogoSlot[]): TokenMap {
@@ -53,6 +66,7 @@ async function run(root: Document, options: DetectOptions): Promise<DetectionRep
     page: sampled.page,
     readActiveValues: (names) => readActiveValues(root, names),
   });
+  const capped = analysis.binding.cappedVariables + analysis.binding.cappedLiterals;
   return {
     tokenMap: {
       version: SCHEMA_VERSION,
@@ -67,7 +81,9 @@ async function run(root: Document, options: DetectOptions): Promise<DetectionRep
       rules: collected.rules.length,
       colorVariables: analysis.colorVariables,
       sampledElements: sampled.samples.length,
-      truncated: collected.truncated || sampled.truncated,
+      truncated: collected.truncated || sampled.truncated || capped > 0,
+      cappedBindings: capped,
+      offHueVariables: analysis.binding.offHueNamed.slice(0, 20),
     },
   };
 }

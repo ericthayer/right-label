@@ -32,7 +32,23 @@ const BRAND: Readonly<Record<string, ColorRole>> = {
 };
 const SURFACE_WORDS = new Set(['background', 'bg', 'surface', 'canvas']);
 const TEXT_WORDS = new Set(['foreground', 'fg', 'text']);
-const FOREGROUND_WORDS = new Set(['foreground', 'fg', 'contrast', 'on', 'inverse', 'inverted']);
+/** After a role word: the colour placed on the role (`--primary-foreground`, daisyUI `--color-primary-content`). */
+const FOREGROUND_WORDS = new Set(['foreground', 'fg', 'contrast', 'on', 'inverse', 'inverted', 'content']);
+/** Grey scales of Tailwind, Radix, MUI, Bootstrap and daisyUI: never a brand colour, whatever their value. */
+const GREY_SCALES = new Set(['gray', 'grey', 'slate', 'zinc', 'neutral', 'stone', 'mauve', 'sand', 'sage']);
+/**
+ * Neutral UI slots. Placed before an ordinal role word they name a hierarchy
+ * level of that slot, not a brand colour: `text-primary` is the main text
+ * colour, `border-secondary` the lighter border, `layer-accent` a grey layer.
+ */
+const NEUTRAL_SLOTS = new Set([
+  'text', 'foreground', 'fg', 'background', 'bg', 'surface', 'card', 'popover', 'border', 'divider',
+  'outline', 'separator', 'fill', 'layer', 'field', 'icon', 'shadow', 'overlay', 'backdrop', 'scrim',
+  'canvas', 'paper', 'placeholder', 'heading',
+]);
+/** Role words that also rank neutral levels. `brand` never does: `--cds-background-brand` is the brand. */
+const ORDINALS = new Set(['primary', 'secondary', 'tertiary', 'accent']);
+const BRAND_ROLES: ReadonlySet<ColorRole> = new Set<ColorRole>(['primary', 'secondary', 'accent']);
 /** Tokens that may accompany a surface or text word without changing its meaning. */
 const NEUTRAL = new Set(['default', 'base', 'body', 'page', 'app', 'main', 'color', 'primary', 'normal', 'container', 'paper', '0']);
 const BASE_SUFFIXES = new Set(['color', 'main', 'base', 'default']);
@@ -53,6 +69,24 @@ function meaningfulTokens(name: string): { tokens: string[]; library: string } {
   while (tokens.length > 1 && PREFIXES.has(tokens[0] ?? '')) tokens.shift();
   while (tokens.length > 1 && FORMATS.has(tokens[tokens.length - 1] ?? '')) tokens.pop();
   return { tokens, library };
+}
+
+/**
+ * True when the name marks a neutral, whatever namespace precedes it: a grey
+ * scale (`--color-slate-400`, `--bs-gray`, daisyUI `--color-base-200`) or a
+ * neutral slot ranked by an ordinal (`--muidocs-palette-text-primary`,
+ * `--ant-color-border-secondary`, `--cds-text-primary`). Such variables never
+ * join primary, secondary or accent.
+ */
+export function isNeutralName(name: string): boolean {
+  const tokens = tokenizeName(name);
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i] ?? '';
+    if (GREY_SCALES.has(token)) return true;
+    if (token === 'base' && /^(\d+|content)$/.test(tokens[i + 1] ?? '')) return true;
+  }
+  const ordinal = tokens.findIndex((token) => ORDINALS.has(token));
+  return ordinal > 0 && tokens.slice(0, ordinal).some((token) => NEUTRAL_SLOTS.has(token));
 }
 
 /** True when the name reads as a status or utility colour that must stay out of brand ramps. */
@@ -114,6 +148,29 @@ function brandHint(tokens: readonly string[], library: string): NameHint | null 
 export function classifyName(name: string): NameHint | null {
   const { tokens, library } = meaningfulTokens(name);
   if (tokens.length === 0 || tokens.length > 6 || tokens.some((token) => SEMANTIC.has(token))) return null;
+  const hint = classifyTokens(stripNamespace(tokens), library);
+  // A neutral name may still name the surface or text role, never a brand role.
+  return hint && BRAND_ROLES.has(hint.role) && isNeutralName(name) ? null : hint;
+}
+
+/**
+ * Drops one unknown namespace token (`acme`, `cds`, `muidocs`) and the known
+ * prefixes after it when what follows is a slot ranked by an ordinal
+ * (`--acme-text-primary`), so the namespace cannot hide the slot word.
+ */
+function stripNamespace(tokens: readonly string[]): string[] {
+  let next = 1;
+  while (next < tokens.length - 1 && PREFIXES.has(tokens[next] ?? '')) next++;
+  const slot = tokens[next] ?? '';
+  const known = (token: string): boolean => token in BRAND || SURFACE_WORDS.has(token) || TEXT_WORDS.has(token) || token === 'on';
+  if (next < tokens.length - 1 && !known(tokens[0] ?? '') && (SURFACE_WORDS.has(slot) || TEXT_WORDS.has(slot))) {
+    const rest = tokens.slice(next + 1);
+    if (rest.some((token) => ORDINALS.has(token))) return tokens.slice(next);
+  }
+  return [...tokens];
+}
+
+function classifyTokens(tokens: readonly string[], library: string): NameHint | null {
 
   // `--on-primary`, `--v-theme-on-surface`, `--text-on-primary`.
   const on = tokens.indexOf('on');
@@ -126,8 +183,9 @@ export function classifyName(name: string): NameHint | null {
 
   const first = tokens[0] ?? '';
   const rest = tokens.slice(1);
-  if (SURFACE_WORDS.has(first)) return layerHint('surface', rest);
-  if (TEXT_WORDS.has(first)) return layerHint('text', rest);
+  // `--cds-background-brand`: a slot word followed by something else falls through to the brand reading.
+  if (SURFACE_WORDS.has(first)) return layerHint('surface', rest) ?? brandHint(tokens, library);
+  if (TEXT_WORDS.has(first)) return layerHint('text', rest) ?? brandHint(tokens, library);
   if (first === 'body' && rest.length === 1) {
     if (SURFACE_WORDS.has(rest[0] ?? '')) return { role: 'surface', kind: 'base', strength: 0.9 };
     if (TEXT_WORDS.has(rest[0] ?? '') || rest[0] === 'color') return { role: 'text', kind: 'base', strength: 0.9 };

@@ -1,5 +1,5 @@
 /** Colour value helpers on top of core's parser. Pure. */
-import { parseColor, toHex, type Oklch } from '@right-label/core';
+import { clampToGamut, parseColor, toHex, type Oklch } from '@right-label/core';
 import type { ParsedColor } from './model.js';
 
 /** Below this OKLCH chroma a colour is a grey for ramp purposes: its hue is noise. */
@@ -141,10 +141,62 @@ export function isChromatic(color: Oklch, min = MIN_RAMP_CHROMA): boolean {
   return color.c >= min;
 }
 
-/** True when `color` belongs to the hue ramp of `source`. Greys never do. */
+/**
+ * Share of the most chroma sRGB can show at a colour's lightness and hue
+ * below which it reads as a tinted grey (Tailwind slate, MUI blue-grey,
+ * Carbon cool grey sit at 0.1 to 0.32; brand colours and their light tints
+ * at 0.5 and above).
+ */
+export const MIN_SATURATION = 0.35;
+/** Near-black colours need this much chroma to read as a hue (`#020617` does not). */
+const DARK_LIGHTNESS = 0.25;
+const DARK_MIN_CHROMA = 0.06;
+
+const maxChromaCache = new Map<string, number>();
+
+/** Chroma relative to the most sRGB allows at the same lightness and hue, 0..1. */
+export function saturation(color: Oklch): number {
+  const key = `${color.l.toFixed(3)}|${Math.round(color.h)}`;
+  let max = maxChromaCache.get(key);
+  if (max === undefined) {
+    max = clampToGamut({ l: color.l, c: 0.5, h: color.h, alpha: 1 }).c;
+    if (maxChromaCache.size >= CACHE_LIMIT) maxChromaCache.clear();
+    maxChromaCache.set(key, max);
+  }
+  return max > 0 ? Math.min(1, color.c / max) : 0;
+}
+
+/**
+ * True when a colour reads as a hue rather than a grey: enough chroma, not a
+ * near-black, and not a tinted grey. Only such colours can carry a brand
+ * ramp or join one by value.
+ */
+export function isBrandChromatic(color: Oklch): boolean {
+  if (color.c < MIN_RAMP_CHROMA) return false;
+  if (color.l < DARK_LIGHTNESS && color.c < DARK_MIN_CHROMA) return false;
+  return saturation(color) >= MIN_SATURATION;
+}
+
+/**
+ * The opaque colour a translucent one paints over `backdrop` (white when
+ * unknown), mixed in OKLab. `--slate-a1: #00005503` is a near-white, not a blue.
+ */
+export function composite(color: Oklch, backdrop: Oklch | null = null): Oklch {
+  if (color.alpha >= 1) return color;
+  const under = backdrop ?? { l: 1, c: 0, h: 0, alpha: 1 };
+  const alpha = Math.max(0, color.alpha);
+  const rad = Math.PI / 180;
+  const a = alpha * color.c * Math.cos(color.h * rad) + (1 - alpha) * under.c * Math.cos(under.h * rad);
+  const b = alpha * color.c * Math.sin(color.h * rad) + (1 - alpha) * under.c * Math.sin(under.h * rad);
+  const c = Math.hypot(a, b);
+  const h = c < 1e-6 ? color.h : (Math.atan2(b, a) / rad + 360) % 360;
+  return { l: alpha * color.l + (1 - alpha) * under.l, c, h, alpha: 1 };
+}
+
+/** True when `color` belongs to the hue ramp of `source`. Greys and tinted greys never do. */
 export function inRamp(color: Oklch, source: Oklch): boolean {
   return (
-    isChromatic(color) && isChromatic(source) && hueDistance(color.h, source.h) <= RAMP_HUE_TOLERANCE
+    isBrandChromatic(color) && isBrandChromatic(source) && hueDistance(color.h, source.h) <= RAMP_HUE_TOLERANCE
   );
 }
 

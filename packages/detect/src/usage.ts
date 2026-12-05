@@ -22,20 +22,37 @@ function entryFor(entries: Map<string, UsageEntry>, css: string | null): UsageEn
       borderArea: 0,
       interactiveBackgroundArea: 0,
       interactiveTextArea: 0,
+      interactiveCount: 0,
+      codeArea: 0,
+      statusArea: 0,
     };
     entries.set(parsed.hex, entry);
   }
   return entry;
 }
 
+/** Notes where an element painted a colour: inside code or status UI, and on how many controls. */
+function noteContext(entry: UsageEntry, sample: ElementSample, area: number, counted: Set<UsageEntry> | null): void {
+  if (sample.context === 'code') entry.codeArea += area;
+  else if (sample.context === 'status') entry.statusArea += area;
+  if (counted && !counted.has(entry)) {
+    counted.add(entry);
+    entry.interactiveCount++;
+  }
+}
+
 export function aggregateUsage(samples: readonly ElementSample[], page: PageColors): UsageStats {
   const entries = new Map<string, UsageEntry>();
   const onColor = new Map<string, Map<string, number>>();
   for (const sample of samples) {
+    // A card or banner wrapped in a link is not a control: its fill is decoration, not an action colour.
+    const control = sample.interactive && sample.oversized !== true;
+    const counted = sample.interactive ? new Set<UsageEntry>() : null;
     const background = sample.backgroundArea > 0 ? entryFor(entries, sample.background) : null;
     if (background) {
       background.backgroundArea += sample.backgroundArea;
-      if (sample.interactive) background.interactiveBackgroundArea += sample.backgroundArea;
+      if (control) background.interactiveBackgroundArea += sample.backgroundArea;
+      noteContext(background, sample, sample.backgroundArea, control ? counted : null);
     }
     if (sample.backgroundImage !== null && sample.backgroundArea > 0) {
       const stops = extractColors(sample.backgroundImage);
@@ -43,13 +60,15 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
         const entry = entryFor(entries, stop.hex);
         if (!entry) continue;
         entry.backgroundArea += sample.backgroundArea / stops.length;
-        if (sample.interactive) entry.interactiveBackgroundArea += sample.backgroundArea / stops.length;
+        if (control) entry.interactiveBackgroundArea += sample.backgroundArea / stops.length;
+        noteContext(entry, sample, sample.backgroundArea / stops.length, control ? counted : null);
       }
     }
     const text = sample.textArea > 0 ? entryFor(entries, sample.text) : null;
     if (text) {
       text.textArea += sample.textArea;
       if (sample.interactive) text.interactiveTextArea += sample.textArea;
+      noteContext(text, sample, sample.textArea, counted);
       const behind = sample.textBackground === null ? null : parseCssColor(sample.textBackground);
       if (behind) {
         const on = onColor.get(behind.hex) ?? new Map<string, number>();
@@ -58,7 +77,10 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
       }
     }
     const border = sample.borderArea > 0 ? entryFor(entries, sample.border) : null;
-    if (border) border.borderArea += sample.borderArea;
+    if (border) {
+      border.borderArea += sample.borderArea;
+      noteContext(border, sample, sample.borderArea, null);
+    }
   }
   return {
     entries,
@@ -66,6 +88,11 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
     bodyText: page.text === null ? null : parseCssColor(page.text),
     onColor,
   };
+}
+
+/** True when most of a colour's painted area sits inside code samples or status UI. */
+export function isContextual(entry: UsageEntry): boolean {
+  return entry.codeArea + entry.statusArea > 0.5 * entryArea(entry);
 }
 
 /** Total painted area an entry accounts for. */

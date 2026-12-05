@@ -1,0 +1,8 @@
+[
+  { "id": "bulma-button", "url": "https://bulma.io/documentation/elements/button/", "library": "Bulma", "kind": "library-docs", "notes": "Sass + --bulma-* HSL channel variables; is-danger/is-success variants." },
+  { "id": "element-plus-button", "url": "https://element-plus.org/en-US/component/button.html", "library": "Element Plus", "kind": "library-docs", "notes": "--el-color-primary-light-N ramps; danger/warning/success buttons; VitePress docs." },
+  { "id": "shoelace-button", "url": "https://shoelace.style/components/button", "library": "Shoelace", "kind": "library-docs", "notes": "Web components with open shadow roots, --sl-color-primary-N scales." },
+  { "id": "fomantic-button", "url": "https://fomantic-ui.com/elements/button.html", "library": "Fomantic UI", "kind": "library-docs", "notes": "Semantic UI fork, hard-coded named colour classes (red, olive, teal...)." },
+  { "id": "djangoproject", "url": "https://www.djangoproject.com/", "library": "none", "kind": "product", "notes": "Hand-written CSS, dark green brand, green buttons." },
+  { "id": "rust-lang", "url": "https://www.rust-lang.org/", "library": "Tachyons (custom)", "kind": "product", "notes": "Atomic classes, hard-coded brand colours, no variables." }
+]

@@ -1,6 +1,6 @@
 /** Samples rendered elements for colour usage. DOM, read-only, chunked. */
 import { parseCssColor } from './color-values.js';
-import type { ElementSample } from './model.js';
+import type { ElementSample, SampleContext } from './model.js';
 import { yieldToMain } from './scheduler.js';
 import type { PageColors } from './usage.js';
 
@@ -19,11 +19,29 @@ const MAX_SHADOW_ROOTS = 50;
 const CHUNK = 150;
 const INTERACTIVE = 'button, a[href], [role="button"], input[type="submit"], input[type="button"]';
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'HEAD', 'TITLE', 'NOSCRIPT', 'TEMPLATE', 'BR', 'svg', 'SVG']);
+/** Boxes above this area or height are cards and banners, not controls, even inside a link. */
+const MAX_CONTROL_AREA = 60_000;
+const MAX_CONTROL_HEIGHT = 160;
+const CODE_TAGS = new Set(['PRE', 'CODE', 'KBD', 'SAMP']);
+/** Syntax highlighters: Prism `.token`, highlight.js `.hljs-*`, Shiki, `.highlight`, `language-*`. */
+const CODE_CLASS = /(?:^|\s)(?:token|hljs[\w-]*|shiki[\w-]*|prism[\w-]*|[\w-]*highlight[\w-]*|language-[\w-]+)(?=\s|$)/i;
+const STATUS_WORD = /(?:^|[\s_-])(?:danger|error|destructive|warning|warn|success|info|alert|invalid|critical|negative)(?=$|[\s_-])/i;
 
 interface Frame {
   readonly element: Element;
   readonly behind: string | null;
   readonly interactive: boolean;
+  readonly context: SampleContext | null;
+}
+
+/** Code and status context, inherited by everything inside the element. */
+function contextOf(element: Element, inherited: SampleContext | null): SampleContext | null {
+  if (inherited !== null) return inherited;
+  const className = element.getAttribute('class') ?? '';
+  if (CODE_TAGS.has(element.tagName) || CODE_CLASS.test(className)) return 'code';
+  const hints = `${className} ${element.getAttribute('id') ?? ''} ${element.getAttribute('role') ?? ''}`;
+  if (STATUS_WORD.test(hints) || element.getAttribute('aria-invalid') === 'true') return 'status';
+  return null;
 }
 
 function matches(element: Element, selector: string): boolean {
@@ -75,6 +93,8 @@ function sampleElement(element: Element, style: CSSStyleDeclaration, frame: Fram
     border: hasBorder ? style.borderTopColor : null,
     borderArea: hasBorder ? 2 * (rect.width + rect.height) * borderWidth : 0,
     interactive: frame.interactive,
+    ...(frame.interactive && (area > MAX_CONTROL_AREA || rect.height > MAX_CONTROL_HEIGHT) ? { oversized: true } : {}),
+    ...(frame.context === null ? {} : { context: frame.context }),
   };
 }
 
@@ -99,7 +119,7 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     // Leave the page colours unknown.
   }
 
-  const stack: Frame[] = [{ element: html, behind: pageBackground, interactive: false }];
+  const stack: Frame[] = [{ element: html, behind: pageBackground, interactive: false, context: null }];
   let visited = 0;
   while (stack.length > 0 && samples.length < MAX_SAMPLES && visited < MAX_VISITED) {
     const frame = stack.pop();
@@ -109,10 +129,11 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     if (++visited % CHUNK === 0) await yieldToMain();
     let behind = frame.behind;
     const interactive = frame.interactive || matches(element, INTERACTIVE);
+    const context = contextOf(element, frame.context);
     try {
       const style = view.getComputedStyle(element);
       if (style.display === 'none') continue;
-      const sample = sampleElement(element, style, { element, behind, interactive }, viewportArea);
+      const sample = sampleElement(element, style, { element, behind, interactive, context }, viewportArea);
       if (sample) {
         samples.push(sample);
         behind = sample.textBackground;
@@ -125,7 +146,7 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     const children = [...Array.from(shadow?.children ?? []), ...Array.from(element.children)];
     for (let i = children.length - 1; i >= 0; i--) {
       const child = children[i];
-      if (child) stack.push({ element: child, behind, interactive });
+      if (child) stack.push({ element: child, behind, interactive, context });
     }
   }
   return {

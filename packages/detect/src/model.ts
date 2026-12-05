@@ -69,7 +69,13 @@ export interface ElementSample {
   readonly border: string | null;
   readonly borderArea: number;
   readonly interactive: boolean;
+  /** True when the box is too large to be a control (a card or banner wrapped in a link). */
+  readonly oversized?: boolean;
+  /** Set inside code samples (syntax highlighting) and status UI (alerts, error text, danger buttons). */
+  readonly context?: SampleContext;
 }
+
+export type SampleContext = 'code' | 'status';
 
 export interface UsageEntry extends ParsedColor {
   backgroundArea: number;
@@ -77,6 +83,11 @@ export interface UsageEntry extends ParsedColor {
   borderArea: number;
   interactiveBackgroundArea: number;
   interactiveTextArea: number;
+  /** Interactive elements painting this colour as background or text. */
+  interactiveCount: number;
+  /** Area painted inside code samples and inside status UI. */
+  codeArea: number;
+  statusArea: number;
 }
 
 export interface UsageStats {

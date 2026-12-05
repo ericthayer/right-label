@@ -98,6 +98,7 @@ describe('analyze: usage only (no variables)', () => {
     ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3),
     sample({ text: 'rgb(230, 126, 34)', textArea: 1500, textBackground: 'rgb(253, 253, 253)', interactive: true }),
     sample({ background: 'rgb(22, 160, 133)', backgroundArea: 120_000, text: 'rgb(255, 255, 255)', textArea: 5000, textBackground: 'rgb(22, 160, 133)' }),
+    ...Array.from({ length: 3 }, () => sample({ text: 'rgb(22, 160, 133)', textArea: 600, textBackground: 'rgb(253, 253, 253)', interactive: true })),
     sample({ text: 'rgb(192, 57, 43)', textArea: 6000, textBackground: 'rgb(253, 253, 253)', border: 'rgb(231, 76, 60)', borderArea: 1500 }),
     sample({ background: 'rgb(238, 238, 238)', backgroundArea: 90_000 }),
   ];
@@ -204,9 +205,8 @@ describe('analyze: Bootstrap-style variables and literals', () => {
     }
   });
 
-  it('accepts a grey secondary by name, with exact-match literals only', () => {
-    expect(roles.secondary).toMatchObject({ source: '#6c757d', literals: ['#6c757d'] });
-    expect(names(roles.secondary)).toEqual(['--bs-secondary@:root']);
+  it('reports a grey secondary by name but binds nothing to it', () => {
+    expect(roles.secondary).toMatchObject({ source: '#6c757d', literals: [], variables: [] });
   });
 
   it('binds neutral roles by name and exact colour, respecting the text/background side', () => {
@@ -218,7 +218,12 @@ describe('analyze: Bootstrap-style variables and literals', () => {
 
 describe('analyze: restraint', () => {
   it('returns no roles for a page with nothing to go on', () => {
-    expect(analyze({ rules: [], samples: [], page: { background: null, text: null } })).toEqual({ roles: {}, coverage: 0, colorVariables: 0 });
+    expect(analyze({ rules: [], samples: [], page: { background: null, text: null } })).toEqual({
+      roles: {},
+      coverage: 0,
+      colorVariables: 0,
+      binding: { offHueNamed: [], cappedVariables: 0, cappedLiterals: 0 },
+    });
   });
 
   it('does not invent a primary from stylesheet literals nobody renders', () => {
@@ -235,8 +240,8 @@ describe('analyze: restraint', () => {
 
   it('lets a named variable beat a louder unnamed colour', () => {
     const { roles } = analyze({
-      rules: [rule(':root', { '--primary': '#111827' })],
-      samples: [...bodySamples, ...buttons('rgb(17, 24, 39)', 'rgb(255, 255, 255)'), ...buttons('rgb(37, 99, 235)', 'rgb(255, 255, 255)', 1)],
+      rules: [rule(':root', { '--primary': '#111827' }), rule('.btn-blue', { 'background-color': '#2563eb' })],
+      samples: [...bodySamples, ...buttons('rgb(17, 24, 39)', 'rgb(255, 255, 255)'), ...buttons('rgb(37, 99, 235)', 'rgb(255, 255, 255)', 3)],
       page: WHITE_PAGE,
     });
     expect(roles.primary?.source).toBe('#111827');
