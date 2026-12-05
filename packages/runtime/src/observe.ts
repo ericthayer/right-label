@@ -1,12 +1,16 @@
-/** Watches the host for stylesheet and favicon changes. Never throws into the host. */
+/** Watches the host for stylesheet and logo changes. Never throws into the host. */
 
 export interface ObserveCallbacks {
   /** Nodes the runtime added itself; their mutations are ignored. */
   readonly isOwn: (node: Node) => boolean;
   /** A stylesheet was added, removed, loaded or edited. Coalesced. */
   readonly onStyles: () => void;
-  /** A `<link>` changed: the favicon may need re-asserting. Immediate. */
-  readonly onLinks: () => void;
+  /**
+   * A `<link>` or `<img>` was added, changed or loaded: a favicon or logo may
+   * need re-asserting or re-measuring. Immediate, so a re-rendered logo is
+   * fixed before the next paint.
+   */
+  readonly onLogos: () => void;
 }
 
 type Cancel = () => void;
@@ -41,11 +45,11 @@ export function observeHost(root: Document, callbacks: ObserveCallbacks): Cancel
 
   const onMutations = (records: readonly MutationRecord[]): void => {
     let styles = false;
-    let links = false;
+    let logos = false;
     for (const { type, target, addedNodes, removedNodes } of records) {
       if (callbacks.isOwn(target)) continue;
       if (type === 'attributes') {
-        links ||= target.nodeName === 'LINK';
+        if (target.nodeName === 'LINK') styles = logos = true;
       } else if (target.nodeName === 'STYLE') {
         styles = true;
       } else {
@@ -53,13 +57,17 @@ export function observeHost(root: Document, callbacks: ObserveCallbacks): Cancel
           if (callbacks.isOwn(node)) continue;
           const name = node.nodeName;
           if (name === 'STYLE') styles = true;
-          else if (name === 'LINK') links = true;
-          else if (node.nodeType === 1 && (node as Element).querySelector('style,link')) styles = links = true;
+          else if (name === 'LINK') styles = logos = true;
+          else if (name === 'IMG') logos = true;
+          else if (node.nodeType === 1) {
+            styles ||= !!(node as Element).querySelector('style,link');
+            logos ||= !!(node as Element).querySelector('link,img');
+          }
         }
       }
     }
-    if (links) guarded(callbacks.onLinks);
-    if (styles || links) schedule();
+    if (logos) guarded(callbacks.onLogos);
+    if (styles) schedule();
   };
   const observer = new MutationObserver((records) => guarded(() => onMutations(records)));
   observer.observe(root.documentElement ?? root, {
@@ -69,9 +77,12 @@ export function observeHost(root: Document, callbacks: ObserveCallbacks): Cancel
     attributeFilter: ['href', 'rel', 'media', 'disabled'],
   });
 
-  // A new <link rel=stylesheet> has no rules until it loads; `load` does not bubble.
+  // A new <link rel=stylesheet> has no rules until it loads, and a logo has no
+  // natural size until it loads; `load` does not bubble.
   const onLoad = (event: Event): void => {
-    if ((event.target as Node | null)?.nodeName === 'LINK') schedule();
+    const name = (event.target as Node | null)?.nodeName;
+    if (name === 'LINK') schedule();
+    else if (name === 'IMG') guarded(callbacks.onLogos);
   };
   root.addEventListener('load', onLoad, true);
 

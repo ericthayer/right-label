@@ -62,18 +62,22 @@ describe('safeLogoUrl', () => {
 });
 
 describe('logoCss', () => {
-  it('replaces an img through content and locks its measured box', () => {
-    const css = logoCss([logo('img', 'https://cdn.test/a.png')], BASE, () => ({ width: '96.5px', height: '24px' }));
-    expect(css).toBe(
-      '.logo{width:96.5px!important;height:24px!important;content:url("https://cdn.test/a.png")!important;object-fit:contain!important}',
-    );
+  it('replaces an img through content and keeps its natural size through size containment', () => {
+    const css = logoCss([logo('img', 'https://cdn.test/a.png')], BASE, () => ({ width: 600, height: 60 }));
+    expect(css.split('\n')).toEqual([
+      '.logo{content:url("https://cdn.test/a.png")!important;object-fit:contain!important;contain:size!important;contain-intrinsic-size:600px 60px!important}',
+      ':where(.logo){aspect-ratio:auto 600/60}',
+    ]);
+    // Never a fixed box: the host's own (responsive) width and height rules keep sizing it.
+    expect(css).not.toMatch(/(^|[;{])(width|height):/);
   });
 
-  it('falls back to the slot size when the element is not rendered or not measurable', () => {
-    expect(logoCss([logo('img', '/a.png')], BASE, noBox)).toContain('width:120px!important;height:32px!important;');
-    expect(logoCss([logo('img', '/a.png')], BASE, () => ({ width: 'auto', height: '' }))).toContain(
-      'width:120px!important;height:32px!important;',
-    );
+  it('falls back to the slot size when the natural size is unknown, and to no sizing at all', () => {
+    for (const box of [null, { width: 0, height: 0 }, { width: Number.NaN, height: 5 }]) {
+      expect(logoCss([logo('img', '/a.png')], BASE, () => box)).toContain('contain-intrinsic-size:120px 32px!important}');
+    }
+    const unsized = { slot: { ...slot('img'), width: 0, height: Number.POSITIVE_INFINITY }, asset: { src: '/a.png' } };
+    expect(logoCss([unsized], BASE, noBox)).toBe('.logo{content:url("https://app.test/a.png")!important;object-fit:contain!important}');
   });
 
   it('paints background-image and inline-svg slots, hiding the svg children', () => {
@@ -187,6 +191,43 @@ describe('applyLogoAttributes', () => {
     expect(doc.querySelectorAll('script')).toHaveLength(0);
     patches.restore();
     expect(doc.querySelector('img')?.getAttribute('alt')).toBe('Acme');
+  });
+
+  it.each(['img[alt="logo"]', '#logo img[alt="Debian"]', 'img[alt^="Deb" i]', '#logo:has(img[alt="Debian"]) img'])(
+    'never un-matches a slot selector that depends on alt (%s): names the image through aria-label',
+    (selector) => {
+      const doc = page('');
+      doc.body.innerHTML = '<div id="logo"><img src="/l.png" alt="Debian"></div>';
+      if (selector === 'img[alt="logo"]') doc.querySelector('img')?.setAttribute('alt', 'logo');
+      const before = doc.documentElement.outerHTML;
+      const patches = new AttributePatches();
+      const logos = [logo('img', '/new.png', selector, 'Tenant')];
+      applyLogoAttributes(doc, logos, patches);
+      const image = doc.querySelector('img');
+      expect(image?.matches(selector)).toBe(true);
+      expect(image?.getAttribute('aria-label')).toBe('Tenant');
+      // Re-asserting does not flip alt back and forth.
+      const writes: string[] = [];
+      new MutationObserver((records) => writes.push(...records.map((record) => record.attributeName ?? ''))).observe(doc, {
+        attributes: true,
+        subtree: true,
+      });
+      applyLogoAttributes(doc, logos, patches);
+      patches.restore();
+      expect(doc.documentElement.outerHTML).toBe(before);
+      return Promise.resolve().then(() => expect(writes).toEqual(['aria-label']));
+    },
+  );
+
+  it('falls back to no name at all when both alt and aria-label are what the selector matches on', () => {
+    const doc = page('');
+    doc.body.innerHTML = '<img src="/l.png" alt="Acme" aria-label="Acme">';
+    const before = doc.documentElement.outerHTML;
+    const patches = new AttributePatches();
+    applyLogoAttributes(doc, [logo('img', '/new.png', 'img[alt="Acme"][aria-label="Acme"]', 'Tenant')], patches);
+    expect(doc.documentElement.outerHTML).toBe(before);
+    patches.restore();
+    expect(doc.documentElement.outerHTML).toBe(before);
   });
 
   it('does not undo a value the host wrote after us', () => {

@@ -1,6 +1,6 @@
 /**
  * Logo replacement. CSS-first, so a framework re-render cannot revert it;
- * only the favicon `href` and `alt` text need attributes.
+ * only the favicon `href` and the logo's accessible name need attributes.
  *
  * `LogoAsset.src` and the token map's selectors are untrusted. A logo is only
  * ever rendered through CSS `url()` or a link `href` (both script-inert), and
@@ -12,7 +12,6 @@ import { cssString } from './overrides.js';
 const DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp|svg\+xml)[;,]/i;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const MAX_URL_LENGTH = 2_000_000;
-const PX = /^\d+(\.\d+)?px$/;
 
 /**
  * Returns a URL that is safe to use as a logo, or null. Accepted: http(s)
@@ -33,13 +32,11 @@ export function safeLogoUrl(src: unknown, base: string): string | null {
   }
 }
 
-/** Reads the box to lock for a slot from the live page; null when it is not rendered. */
-export type Measure = (selector: string) => { readonly width: string; readonly height: string } | null;
+/** Reads the natural size of a slot's image from the live page; null when unknown. */
+export type Measure = (selector: string) => { readonly width: number; readonly height: number } | null;
 
-function px(measured: string | undefined, fallback: number): string | null {
-  if (measured !== undefined && PX.test(measured)) return measured;
-  return Number.isFinite(fallback) && fallback > 0 ? `${fallback}px` : null;
-}
+const positive = (box: { readonly width: number; readonly height: number } | null): boolean =>
+  !!box && box.width > 0 && box.height > 0 && box.width * box.height < 1e12;
 
 const BACKGROUND =
   'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
@@ -53,12 +50,16 @@ export function logoCss(logos: readonly LogoReplacement[], base: string, measure
     const selector = slot.selector.trim();
     const image = `url(${cssString(url)})`;
     if (slot.technique === 'img') {
-      // Lock the box first: the new image's intrinsic size must not move anything.
-      const box = measure(selector);
-      const width = px(box?.width, slot.width);
-      const height = px(box?.height, slot.height);
-      const lock = width && height ? `width:${width}!important;height:${height}!important;` : '';
-      rules.push(`${selector}{${lock}content:${image}!important;object-fit:contain!important}`);
+      // The new image must not move anything, at any viewport width. Instead of
+      // locking the box in px, size containment makes the element keep the old
+      // image's natural size and ratio, so the host's own width/height/max-width
+      // rules size it exactly as before; the new image is fitted inside.
+      // The ratio rule has no specificity, so a host `aspect-ratio` still wins.
+      const measured = measure(selector);
+      const box = positive(measured) ? measured : positive(slot) ? slot : null;
+      const fit = box ? `;contain:size!important;contain-intrinsic-size:${box.width}px ${box.height}px!important` : '';
+      rules.push(`${selector}{content:${image}!important;object-fit:contain!important${fit}}`);
+      if (box) rules.push(`:where(${selector}){aspect-ratio:auto ${box.width}/${box.height}}`);
     } else if (slot.technique === 'background-image') {
       rules.push(`${selector}{background-image:${image}!important;${BACKGROUND}}`);
     } else if (slot.technique === 'inline-svg') {
@@ -85,16 +86,33 @@ export class AttributePatches {
     if (current !== value) element.setAttribute(name, value);
   }
 
+  /** Undoes one write, unless the host has since written its own value. */
+  undo(element: Element, name: string): void {
+    const names = this.#patches.get(element);
+    const patch = names?.get(name);
+    names?.delete(name);
+    if (patch?.written !== element.getAttribute(name)) return;
+    if (patch.original === null) element.removeAttribute(name);
+    else element.setAttribute(name, patch.original);
+  }
+
   restore(): void {
-    for (const [element, names] of this.#patches) {
-      for (const [name, patch] of names) {
-        // Leave it alone when the host has since written its own value.
-        if (element.getAttribute(name) !== patch.written) continue;
-        if (patch.original === null) element.removeAttribute(name);
-        else element.setAttribute(name, patch.original);
-      }
-    }
+    for (const [element, names] of this.#patches) for (const name of names.keys()) this.undo(element, name);
     this.#patches.clear();
+  }
+}
+
+/**
+ * Gives a logo image the brand's accessible name without un-matching the
+ * slot's own selector (`img[alt="Acme"]`, `a:has(img[alt])` …): `alt` when the
+ * selector still matches after the write, else `aria-label`, else nothing.
+ */
+function label(element: Element, selector: string, text: string, patches: AttributePatches): void {
+  // Once named through aria-label, stay there: no alt flip on every re-assert.
+  for (const name of element.getAttribute('aria-label') === text ? ['aria-label'] : ['alt', 'aria-label']) {
+    patches.set(element, name, text);
+    if (element.matches(selector)) return;
+    patches.undo(element, name);
   }
 }
 
@@ -104,10 +122,10 @@ function isIconLink(element: Element): boolean {
 }
 
 /**
- * Applies the attribute half of logo replacement: favicon `href`s and `alt`
- * text. Idempotent, so it doubles as the re-assert after a host re-render.
- * Only icon links ever get an `href` and only images an `alt`, whatever the
- * token map's selectors match.
+ * Applies the attribute half of logo replacement: favicon `href`s and the
+ * images' accessible name. Idempotent, so it doubles as the re-assert after a
+ * host re-render. Only icon links ever get an `href` and only images a name,
+ * whatever the token map's selectors match.
  */
 export function applyLogoAttributes(
   root: Document,
@@ -128,7 +146,7 @@ export function applyLogoAttributes(
     }
     for (const element of elements) {
       if (favicon && isIconLink(element)) patches.set(element, 'href', url);
-      else if (alt !== null && element.localName === 'img') patches.set(element, 'alt', alt);
+      else if (alt !== null && element.localName === 'img') label(element, slot.selector, alt, patches);
     }
   }
 }

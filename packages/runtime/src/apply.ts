@@ -38,29 +38,36 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
   const view = root.defaultView;
   const measure: Measure = (selector) => {
     try {
-      const element = root.querySelector(selector);
-      return element && view ? view.getComputedStyle(element) : null;
+      const image = root.querySelector(selector);
+      if (image?.localName !== 'img') return null;
+      const { naturalWidth: width, naturalHeight: height } = image as HTMLImageElement;
+      return { width, height };
     } catch {
       return null;
     }
   };
 
   let compiled: CompiledTheme = compileTheme(spec, tokenMap);
-  let logos = logoCss(compiled.logos, root.baseURI, measure);
+  let overrides = '';
   let removed = false;
   const sheet = createThemeSheet(root);
   const patches = new AttributePatches();
   /** Parsed copies of stylesheets the CSSOM will not expose, by href. Null: unavailable. */
   const fetched = new Map<string, SheetLike | null>();
 
+  /** Re-measures and re-asserts the logos; cheap, so it runs on every host re-render. */
+  const renderLogos = (): void => {
+    sheet.set([compiled.css, overrides, logoCss(compiled.logos, root.baseURI, measure)].filter(Boolean).join('\n'));
+    applyLogoAttributes(root, compiled.logos, patches);
+  };
+
   const render = (): void => {
-    const overrides = buildOverrides(hostSheets(root), compiled.literals, {
+    overrides = buildOverrides(hostSheets(root), compiled.literals, {
       baseUrl: root.baseURI,
       skip: sheet.owns,
       fallback: (href) => fetched.get(href),
     });
-    sheet.set([compiled.css, overrides, logos].filter(Boolean).join('\n'));
-    applyLogoAttributes(root, compiled.logos, patches);
+    renderLogos();
   };
 
   /** Fetches the text of unreadable sheets and lets the browser parse it, detached. */
@@ -88,7 +95,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
       ? null
       : observeHost(root, {
           isOwn: sheet.ownsNode,
-          onLinks: () => applyLogoAttributes(root, compiled.logos, patches),
+          onLogos: renderLogos,
           onStyles: () => {
             void fetchUnreadable().then(() => {
               if (!removed) render();
@@ -105,7 +112,6 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
       if (removed) return;
       compiled = compileTheme(next, tokenMap);
       patches.restore();
-      logos = logoCss(compiled.logos, root.baseURI, measure);
       render();
     },
     remove(): void {

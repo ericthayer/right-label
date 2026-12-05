@@ -11,7 +11,7 @@ const TOKEN = /["']|#[0-9a-f]+|[a-z_-][\w-]*\(?|[\d.]+[\w%]*/gi;
 const MAX_VALUE_LENGTH = 4000;
 
 /** Index just past the string opened at `open`. */
-function stringEnd(text: string, open: number): number {
+export function stringEnd(text: string, open: number): number {
   const quote = text[open];
   for (let i = open + 1; i < text.length; i++) {
     if (text[i] === '\\') i++;

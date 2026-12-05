@@ -1,0 +1,149 @@
+/* Generated grid: for every colour family, a brand rewrite and a re-emitted reset, then a later
+   shorthand holding var() whose longhands the CSSOM cannot show. The var() colour must keep winning. */
+:root { --line: #dee2e6; }
+
+/* The corpus repro, verbatim. */
+.brand { border-top-color: #0d6efd; }
+/* Same, with an !important brand rule (its element is #t-i). */
+.brand-i { border-top-color: #0d6efd !important; }
+.border-0 { border: 0 !important; }
+.border-top { border-top: 1px solid var(--line) !important; }
+
+/* Cells are plain blocks; each check reads one longhand through getComputedStyle. */
+.cell { columns: 2; margin: 2px; }
+
+/* plain */
+.bt-plain-n-brand { border-top-color: #2563eb; }
+.bt-plain-n-reset { border-top-color: rgb(255, 0, 0); }
+.bt-plain-n-var { border-top: 1px solid var(--line); }
+.bt-plain-i-brand { border-top-color: #2563eb !important; }
+.bt-plain-i-reset { border-top-color: rgb(255, 0, 0) !important; }
+.bt-plain-i-var { border-top: 1px solid var(--line) !important; }
+.b-plain-n-brand { border-left-color: #2563eb; }
+.b-plain-n-reset { border-color: rgb(255, 0, 0); }
+.b-plain-n-var { border: 2px solid var(--line); }
+.b-plain-i-brand { border-left-color: #2563eb !important; }
+.b-plain-i-reset { border-color: rgb(255, 0, 0) !important; }
+.b-plain-i-var { border: 2px solid var(--line) !important; }
+.bbe-plain-n-brand { border-block-end-color: #2563eb; }
+.bbe-plain-n-reset { border-bottom-color: rgb(255, 0, 0); }
+.bbe-plain-n-var { border-block-end: 1px dashed var(--line); }
+.bbe-plain-i-brand { border-block-end-color: #2563eb !important; }
+.bbe-plain-i-reset { border-bottom-color: rgb(255, 0, 0) !important; }
+.bbe-plain-i-var { border-block-end: 1px dashed var(--line) !important; }
+.o-plain-n-brand { outline-color: #2563eb; }
+.o-plain-n-reset { outline-color: rgb(255, 0, 0); }
+.o-plain-n-var { outline: 2px solid var(--line); }
+.o-plain-i-brand { outline-color: #2563eb !important; }
+.o-plain-i-reset { outline-color: rgb(255, 0, 0) !important; }
+.o-plain-i-var { outline: 2px solid var(--line) !important; }
+.bg-plain-n-brand { background-color: #2563eb; }
+.bg-plain-n-reset { background-color: rgb(255, 0, 0); }
+.bg-plain-n-var { background: var(--line); }
+.bg-plain-i-brand { background-color: #2563eb !important; }
+.bg-plain-i-reset { background-color: rgb(255, 0, 0) !important; }
+.bg-plain-i-var { background: var(--line) !important; }
+.cr-plain-n-brand { column-rule-color: #2563eb; }
+.cr-plain-n-reset { column-rule-color: rgb(255, 0, 0); }
+.cr-plain-n-var { column-rule: 1px solid var(--line); }
+.cr-plain-i-brand { column-rule-color: #2563eb !important; }
+.cr-plain-i-reset { column-rule-color: rgb(255, 0, 0) !important; }
+.cr-plain-i-var { column-rule: 1px solid var(--line) !important; }
+.td-plain-n-brand { text-decoration-color: #2563eb; }
+.td-plain-n-reset { text-decoration-color: rgb(255, 0, 0); }
+.td-plain-n-var { text-decoration: underline var(--line); }
+.td-plain-i-brand { text-decoration-color: #2563eb !important; }
+.td-plain-i-reset { text-decoration-color: rgb(255, 0, 0) !important; }
+.td-plain-i-var { text-decoration: underline var(--line) !important; }
+
+/* media */
+@media (min-width: 1px) {
+.bt-media-n-brand { border-top-color: #2563eb; }
+.bt-media-n-reset { border-top-color: rgb(255, 0, 0); }
+.bt-media-n-var { border-top: 1px solid var(--line); }
+.bt-media-i-brand { border-top-color: #2563eb !important; }
+.bt-media-i-reset { border-top-color: rgb(255, 0, 0) !important; }
+.bt-media-i-var { border-top: 1px solid var(--line) !important; }
+.b-media-n-brand { border-left-color: #2563eb; }
+.b-media-n-reset { border-color: rgb(255, 0, 0); }
+.b-media-n-var { border: 2px solid var(--line); }
+.b-media-i-brand { border-left-color: #2563eb !important; }
+.b-media-i-reset { border-color: rgb(255, 0, 0) !important; }
+.b-media-i-var { border: 2px solid var(--line) !important; }
+.bbe-media-n-brand { border-block-end-color: #2563eb; }
+.bbe-media-n-reset { border-bottom-color: rgb(255, 0, 0); }
+.bbe-media-n-var { border-block-end: 1px dashed var(--line); }
+.bbe-media-i-brand { border-block-end-color: #2563eb !important; }
+.bbe-media-i-reset { border-bottom-color: rgb(255, 0, 0) !important; }
+.bbe-media-i-var { border-block-end: 1px dashed var(--line) !important; }
+.o-media-n-brand { outline-color: #2563eb; }
+.o-media-n-reset { outline-color: rgb(255, 0, 0); }
+.o-media-n-var { outline: 2px solid var(--line); }
+.o-media-i-brand { outline-color: #2563eb !important; }
+.o-media-i-reset { outline-color: rgb(255, 0, 0) !important; }
+.o-media-i-var { outline: 2px solid var(--line) !important; }
+.bg-media-n-brand { background-color: #2563eb; }
+.bg-media-n-reset { background-color: rgb(255, 0, 0); }
+.bg-media-n-var { background: var(--line); }
+.bg-media-i-brand { background-color: #2563eb !important; }
+.bg-media-i-reset { background-color: rgb(255, 0, 0) !important; }
+.bg-media-i-var { background: var(--line) !important; }
+.cr-media-n-brand { column-rule-color: #2563eb; }
+.cr-media-n-reset { column-rule-color: rgb(255, 0, 0); }
+.cr-media-n-var { column-rule: 1px solid var(--line); }
+.cr-media-i-brand { column-rule-color: #2563eb !important; }
+.cr-media-i-reset { column-rule-color: rgb(255, 0, 0) !important; }
+.cr-media-i-var { column-rule: 1px solid var(--line) !important; }
+.td-media-n-brand { text-decoration-color: #2563eb; }
+.td-media-n-reset { text-decoration-color: rgb(255, 0, 0); }
+.td-media-n-var { text-decoration: underline var(--line); }
+.td-media-i-brand { text-decoration-color: #2563eb !important; }
+.td-media-i-reset { text-decoration-color: rgb(255, 0, 0) !important; }
+.td-media-i-var { text-decoration: underline var(--line) !important; }
+}
+
+/* layer */
+@layer utilities {
+.bt-layer-n-brand { border-top-color: #2563eb; }
+.bt-layer-n-reset { border-top-color: rgb(255, 0, 0); }
+.bt-layer-n-var { border-top: 1px solid var(--line); }
+.bt-layer-i-brand { border-top-color: #2563eb !important; }
+.bt-layer-i-reset { border-top-color: rgb(255, 0, 0) !important; }
+.bt-layer-i-var { border-top: 1px solid var(--line) !important; }
+.b-layer-n-brand { border-left-color: #2563eb; }
+.b-layer-n-reset { border-color: rgb(255, 0, 0); }
+.b-layer-n-var { border: 2px solid var(--line); }
+.b-layer-i-brand { border-left-color: #2563eb !important; }
+.b-layer-i-reset { border-color: rgb(255, 0, 0) !important; }
+.b-layer-i-var { border: 2px solid var(--line) !important; }
+.bbe-layer-n-brand { border-block-end-color: #2563eb; }
+.bbe-layer-n-reset { border-bottom-color: rgb(255, 0, 0); }
+.bbe-layer-n-var { border-block-end: 1px dashed var(--line); }
+.bbe-layer-i-brand { border-block-end-color: #2563eb !important; }
+.bbe-layer-i-reset { border-bottom-color: rgb(255, 0, 0) !important; }
+.bbe-layer-i-var { border-block-end: 1px dashed var(--line) !important; }
+.o-layer-n-brand { outline-color: #2563eb; }
+.o-layer-n-reset { outline-color: rgb(255, 0, 0); }
+.o-layer-n-var { outline: 2px solid var(--line); }
+.o-layer-i-brand { outline-color: #2563eb !important; }
+.o-layer-i-reset { outline-color: rgb(255, 0, 0) !important; }
+.o-layer-i-var { outline: 2px solid var(--line) !important; }
+.bg-layer-n-brand { background-color: #2563eb; }
+.bg-layer-n-reset { background-color: rgb(255, 0, 0); }
+.bg-layer-n-var { background: var(--line); }
+.bg-layer-i-brand { background-color: #2563eb !important; }
+.bg-layer-i-reset { background-color: rgb(255, 0, 0) !important; }
+.bg-layer-i-var { background: var(--line) !important; }
+.cr-layer-n-brand { column-rule-color: #2563eb; }
+.cr-layer-n-reset { column-rule-color: rgb(255, 0, 0); }
+.cr-layer-n-var { column-rule: 1px solid var(--line); }
+.cr-layer-i-brand { column-rule-color: #2563eb !important; }
+.cr-layer-i-reset { column-rule-color: rgb(255, 0, 0) !important; }
+.cr-layer-i-var { column-rule: 1px solid var(--line) !important; }
+.td-layer-n-brand { text-decoration-color: #2563eb; }
+.td-layer-n-reset { text-decoration-color: rgb(255, 0, 0); }
+.td-layer-n-var { text-decoration: underline var(--line); }
+.td-layer-i-brand { text-decoration-color: #2563eb !important; }
+.td-layer-i-reset { text-decoration-color: rgb(255, 0, 0) !important; }
+.td-layer-i-var { text-decoration: underline var(--line) !important; }
+}

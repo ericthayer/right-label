@@ -5,9 +5,16 @@
  *
  * The walk mirrors `@right-label/detect`'s stylesheet walker but keeps what
  * that one drops (conditions, layers, priority, nesting), so it is separate.
+ *
+ * Cascade order: an override sorts after every host declaration, so later host
+ * declarations of a rewritten property are re-emitted too. One that cannot be
+ * read (a longhand of a shorthand holding var()) cannot be re-emitted; instead
+ * every earlier override of that property is limited, with `:not(:where(…))`,
+ * to elements it cannot style. Only colour longhands are ever emitted.
  */
 import { COLOR_PROPERTIES } from '@right-label/core';
 import { rewriteValue, type Literals } from './rewrite.js';
+import { excluding, originatingElements } from './selector.js';
 
 /** The CSSOM members the walk touches, all optional so any rule object fits. */
 export interface RuleLike {
@@ -55,13 +62,30 @@ const URL_TOKEN = /url\(\s*(?:"([^"\\]*)"|'([^'\\]*)'|([^)\s"'\\]*))\s*\)/gi;
 interface Walk {
   readonly literals: Literals;
   readonly options: OverrideOptions;
-  readonly out: string[];
-  /** Properties rewritten at least once; later declarations of them are re-emitted. */
+  readonly out: Entry[];
+  /**
+   * Keys (property, plus `!` when important) rewritten at least once; later
+   * declarations with the same key are re-emitted. A declaration of the other
+   * priority never competes on order, so it is left to the host.
+   */
   readonly touched: Set<string>;
+  /** By key: declarations that could not be read, as [index into `out`, elements they may style]. */
+  readonly unread: Map<string, Array<[number, string]>>;
   readonly seen: Set<unknown>;
   readonly cache: Map<string, string | null>;
   budget: number;
 }
+
+/** One host rule's overrides, keyed like `Walk.touched`. */
+interface Entry {
+  readonly open: string;
+  readonly selector: string;
+  readonly close: string;
+  readonly declarations: Array<[string, string]>;
+}
+
+/** Longest exclusion list kept; a declaration that would need more is dropped. */
+const MAX_EXCLUDED = 8000;
 
 function kindOf(rule: RuleLike): string {
   const tag = Object.prototype.toString.call(rule).slice(8, -1);
@@ -98,25 +122,57 @@ function rewrite(walk: Walk, value: string): string | null {
 }
 
 function emit(walk: Walk, selector: string, style: StyleLike, wraps: readonly string[], base: string): void {
-  let body = '';
+  const declarations: Array<[string, string]> = [];
   for (let i = 0; i < style.length; i++) {
     const property = style.item(i);
     if (!PROPERTIES.has(property)) continue;
+    // Logical and physical border sides alias each other: one key for all of them.
+    const family = property.replace(/^border-.*color$/, 'border-color');
+    const key = style.getPropertyPriority(property) === 'important' ? `${family}!` : family;
     const value = style.getPropertyValue(property);
-    // Empty: a longhand of a shorthand that holds var(); only the cascade knows it.
-    if (value === '') continue;
+    if (value === '') {
+      // A longhand of a shorthand that holds var(): only the cascade knows its
+      // value, so it cannot be re-emitted. Earlier overrides with this key must
+      // not beat it, so they stop applying to every element it may style. A
+      // nested or @scope selector is relative: assume it may style any element.
+      if (!walk.touched.has(key)) continue;
+      const relative = wraps.some((wrap) => wrap[0] !== '@' || wrap.startsWith('@scope'));
+      let list = walk.unread.get(key);
+      if (!list) walk.unread.set(key, (list = []));
+      list.push([walk.out.length, relative ? '*' : originatingElements(selector)]);
+      continue;
+    }
     let themed = rewrite(walk, value);
-    if (themed !== null) walk.touched.add(property);
+    if (themed !== null) walk.touched.add(key);
     // An override moves a declaration to the end of the cascade. Re-emitting the
-    // host's later declarations of the same property keeps their relative order.
-    else if (walk.touched.has(property)) themed = value;
+    // host's later declarations of the same key keeps their relative order.
+    else if (walk.touched.has(key)) themed = value;
     else continue;
     if (themed.includes('url(')) themed = absolutizeUrls(themed, base);
-    body += `${property}:${themed}${style.getPropertyPriority(property) === 'important' ? '!important' : ''};`;
+    declarations.push([key, `${property}:${themed}${key.endsWith('!') ? '!important' : ''};`]);
   }
-  if (body === '') return;
+  if (declarations.length === 0) return;
   const open = wraps.map((wrap) => `${wrap}{`).join('');
-  walk.out.push(`${open}${selector}{${body}}${'}'.repeat(wraps.length)}`);
+  walk.out.push({ open, selector, close: '}'.repeat(wraps.length), declarations });
+}
+
+/** Serialises the overrides, each limited to elements no later unreadable declaration may style. */
+function serialise(walk: Walk): string {
+  const rules: string[] = [];
+  walk.out.forEach(({ open, selector, close, declarations }, at) => {
+    const groups = new Map<string, string>();
+    for (const [key, text] of declarations) {
+      const later = new Set<string>();
+      for (const [index, elements] of walk.unread.get(key) ?? []) if (index > at) later.add(elements);
+      const excluded = [...later].join(',');
+      if (later.has('*') || excluded.length > MAX_EXCLUDED) continue;
+      groups.set(excluded, (groups.get(excluded) ?? '') + text);
+    }
+    for (const [excluded, body] of groups) {
+      rules.push(`${open}${excluded ? excluding(selector, excluded) : selector}{${body}}${close}`);
+    }
+  });
+  return rules.join('\n');
 }
 
 function withMedia(wraps: readonly string[], media: { readonly mediaText: string } | undefined): readonly string[] {
@@ -209,6 +265,7 @@ export function buildOverrides(
     options,
     out: [],
     touched: new Set(),
+    unread: new Map(),
     seen: new Set(),
     cache: new Map(),
     budget: MAX_RULES,
@@ -221,5 +278,5 @@ export function buildOverrides(
       // An unreadable sheet is skipped.
     }
   }
-  return walk.out.join('\n');
+  return serialise(walk);
 }

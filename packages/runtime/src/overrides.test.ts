@@ -148,8 +148,22 @@ describe('buildOverrides', () => {
     expect(css.split('\n')).toEqual([
       '.btn{background-color:#e11d48;}',
       '.btn-danger{background-color:rgb(220, 38, 38);}',
-      '.btn-ghost{background-color:var(--ghost)!important;}',
     ]);
+  });
+
+  it('re-emits per priority: an !important declaration never competes with a normal one on order', () => {
+    const css = buildOverrides(
+      [
+        sheet([
+          rule('.a', { color: '#2563eb !important', fill: '#2563eb' }),
+          rule('.b', { color: 'red', fill: 'red !important' }),
+          rule('.c', { color: 'blue !important', fill: 'blue' }),
+        ]),
+      ],
+      literals,
+      options,
+    );
+    expect(css.split('\n')).toEqual(['.a{color:#e11d48!important;fill:#e11d48;}', '.c{color:blue!important;fill:blue;}']);
   });
 
   it('skips keyframes, disabled sheets, the excluded sheet and declarations pending var() substitution', () => {

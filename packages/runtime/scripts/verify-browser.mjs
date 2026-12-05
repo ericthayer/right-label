@@ -9,7 +9,8 @@
  * random local port (the same server under 127.0.0.1 plays a second origin),
  * applies themes with a pinned token map and checks the result through
  * `getComputedStyle`. Exits 1 when an assertion fails. It also prints the
- * minified + gzipped bundle sizes.
+ * minified + gzipped bundle sizes. The cascade-order and logo-slot suites live
+ * in verify-browser-suites.mjs.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -19,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { cascadeSuite, logoSuite } from './verify-browser-suites.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -328,6 +330,10 @@ try {
     same('no CSP violation or page error (a 404 console error is expected)', problems.filter((p) => !p.includes('404')).join('; '), '');
     await page.close();
   }
+
+  // ======== cascade order and logo slots ========
+  await cascadeSuite({ open, same, check, css, paintOf });
+  await logoSuite({ open, same, check, paintOf, layoutOf });
 
   // ======== auto mode ========
   console.log('\n# auto mode (no tokenMap; uses @right-label/detect from source)');

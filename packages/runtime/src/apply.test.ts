@@ -99,7 +99,7 @@ describe('applyTheme', () => {
       tokenMap: TOKEN_MAP,
     });
     expect(themeCss()).toContain(`content: url("${LOGO}") !important`);
-    expect(themeCss()).toMatch(/img\.logo \{ width: 120px !important; height: 32px !important;/);
+    expect(themeCss()).toContain('contain-intrinsic-size: 120px 32px !important');
     expect(document.querySelector('img')?.getAttribute('alt')).toBe('Tenant');
     expect(document.querySelector('img')?.hasAttribute('src')).toBe(false);
     expect(document.querySelector('link')?.getAttribute('href')).toBe(LOGO);
@@ -147,6 +147,29 @@ describe('applyTheme', () => {
     await vi.waitFor(() => expect(themeCss()).not.toContain('.late'));
     handle.remove();
     expect(document.querySelector('link')?.getAttribute('href')).toBe('/favicon-2.ico');
+  });
+
+  it('keeps swapping a logo selected by its alt, through a framework re-render, and remove() is exact', async () => {
+    document.body.replaceChildren();
+    document.body.innerHTML = '<div id="logo"><img src="/debian.png" alt="Debian"></div>';
+    const before = document.documentElement.outerHTML;
+    const selector = '#logo img[alt="Debian"]';
+    const tokenMap = { ...TOKEN_MAP, logoSlots: [{ kind: 'header', selector, technique: 'img', width: 120, height: 32 }] } as const;
+    handle = await applyTheme(spec(RED, { header: { src: LOGO, alt: 'Tenant' } }), { tokenMap });
+    expect(themeCss()).toContain(`${selector} { content: url("${LOGO}") !important;`);
+    expect(document.querySelector(selector)?.getAttribute('aria-label')).toBe('Tenant');
+
+    // A framework replaces the element with a fresh one carrying the host's attributes.
+    const fresh = document.createElement('img');
+    fresh.setAttribute('src', '/debian.png');
+    fresh.setAttribute('alt', 'Debian');
+    document.querySelector('#logo')?.replaceChildren(fresh);
+    await vi.waitFor(() => expect(fresh.getAttribute('aria-label')).toBe('Tenant'));
+    expect(fresh.matches(selector)).toBe(true);
+
+    handle.remove();
+    handle = undefined;
+    expect(document.documentElement.outerHTML).toBe(before);
   });
 
   it('stops reacting once removed or when observe is false', async () => {

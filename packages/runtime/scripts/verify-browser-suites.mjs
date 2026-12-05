@@ -1,0 +1,152 @@
+/**
+ * Browser suites for cascade order around unreadable var() shorthands and for
+ * logo slots (alt-based selectors, responsive boxes, framework re-renders).
+ * Run by verify-browser.mjs, which passes its page and assertion helpers.
+ */
+
+const ROSE_RGB = 'rgb(225, 29, 72)';
+const LINE_RGB = 'rgb(222, 226, 230)';
+const RED_RGB = 'rgb(255, 0, 0)';
+const TENANT_LOGO = 'tenant-logo.svg';
+
+export const CASCADE_MAP = {
+  version: 1,
+  pinned: true,
+  roles: { primary: { source: '#2563eb', variables: [], literals: ['#0d6efd'] } },
+  logoSlots: [],
+};
+
+export const LOGO_MAP = {
+  version: 1,
+  pinned: true,
+  roles: {},
+  logoSlots: [
+    { kind: 'header', selector: '#logo img[alt="Debian"]', technique: 'img', width: 120, height: 32 },
+    { kind: 'other', selector: 'img[alt="logo"]', technique: 'img', width: 120, height: 32 },
+    { kind: 'other', selector: '.responsive img', technique: 'img', width: 999, height: 9 },
+    { kind: 'other', selector: '.lazy img.late', technique: 'img', width: 50, height: 50 },
+  ],
+};
+
+const THEME = (logo) => ({
+  version: 1,
+  name: 'Rose',
+  colors: { primary: '#e11d48' },
+  logos: logo ? { header: { src: logo, alt: 'Tenant' }, other: { src: logo, alt: 'Tenant' } } : {},
+});
+
+/** Every cell's longhand, keyed by cell, as "var|reset|brand" triples. */
+const cells = (page) =>
+  page.evaluate(() => {
+    const out = {};
+    for (const el of document.querySelectorAll('[data-cell]')) {
+      (out[el.dataset.cell] ??= {})[el.dataset.want] = getComputedStyle(el).getPropertyValue(el.dataset.prop);
+    }
+    return out;
+  });
+
+export async function cascadeSuite({ open, same, check, css, paintOf }) {
+  console.log('\n# cascade.html (later var() shorthands vs re-emitted declarations)');
+  const { page, problems } = await open('/cascade.html');
+  const paint0 = await paintOf(page);
+  same('fixture sanity: corpus repro shows the var() border before theming', await css(page, '#t', 'border-top-color'), LINE_RGB);
+  const before = await cells(page);
+  await page.evaluate(async (tokenMap) => {
+    window.theme = await RightLabel.applyTheme({ version: 1, name: 'Rose', colors: { primary: '#e11d48' }, logos: {} }, { tokenMap });
+  }, CASCADE_MAP);
+  same('corpus repro: var() border-top-color still wins after apply', await css(page, '#t', 'border-top-color'), LINE_RGB);
+  same('corpus repro with an !important brand rule: var() still wins', await css(page, '#t-i', 'border-top-color'), LINE_RGB);
+  check('corpus repro: the brand rule itself is themed', (await css(page, '.brand-i', 'border-top-color')) !== 'rgb(13, 110, 253)');
+  const after = await cells(page);
+  for (const family of ['bt', 'b', 'bbe', 'o', 'bg', 'cr', 'td']) {
+    const names = Object.keys(after).filter((name) => name.startsWith(`${family}-`));
+    const want = Object.fromEntries(names.map((name) => [name, { var: LINE_RGB, reset: RED_RGB, brand: ROSE_RGB }]));
+    const got = Object.fromEntries(names.map((name) => [name, after[name]]));
+    same(`${family}: var() shorthand wins, reset re-emitted, brand themed (plain/@media/@layer, normal/!important)`, JSON.stringify(got), JSON.stringify(want));
+  }
+  same('every var() cell is exactly as before apply', JSON.stringify(Object.values(after).map((c) => c.var)), JSON.stringify(Object.values(before).map((c) => c.var)));
+  await page.evaluate(() => window.theme.remove());
+  same('remove(): every computed colour restored exactly', await paintOf(page), paint0);
+  same('no CSP violation or page error', problems.join('; '), '');
+  await page.close();
+}
+
+const boxes = (page) =>
+  page.evaluate(() =>
+    JSON.stringify(Array.from(document.querySelectorAll('header img, footer img'), (img) => {
+      const { width, height, x, y } = img.getBoundingClientRect();
+      return [img.className || img.alt, x, y, width, height];
+    })),
+  );
+const content = (page, selector) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).content, selector);
+const loaded = (page) => page.waitForFunction(() => Array.from(document.images).every((img) => !img.src || img.complete));
+
+export async function logoSuite({ open, same, check, paintOf, layoutOf }) {
+  console.log('\n# logos.html (alt-based selectors, responsive boxes, re-render)');
+  const { page, problems } = await open('/logos.html');
+  await loaded(page);
+  await page.setViewportSize({ width: 500, height: 700 });
+  const narrow0 = await boxes(page);
+  await page.setViewportSize({ width: 1400, height: 700 });
+  const wide0 = await boxes(page);
+  const html0 = await page.content();
+  const paint0 = await paintOf(page);
+  const layout0 = await layoutOf(page);
+  const shots0 = await Promise.all(['#logo img', 'footer img', '.rlogo'].map(async (s) => (await page.locator(s).screenshot()).toString('base64')));
+  check('fixture sanity: responsive logo differs between the two widths', narrow0 !== wide0);
+
+  await page.evaluate(async ([spec, tokenMap]) => {
+    window.theme = await RightLabel.applyTheme(spec, { tokenMap });
+  }, [THEME(TENANT_LOGO), LOGO_MAP]);
+  const url = (await content(page, '#logo img')) ?? '';
+  check('img[alt="Debian"] slot: logo swapped (content is the tenant logo)', url.includes(TENANT_LOGO), url);
+  check('img[alt="logo"] slot: logo swapped', ((await content(page, 'footer img')) ?? '').includes(TENANT_LOGO));
+  same('alt-based selectors still match after apply', await page.evaluate(() => [document.querySelectorAll('#logo img[alt="Debian"]').length, document.querySelectorAll('img[alt="logo"]').length].join()), '1,1');
+  same('alt-based slots are named through aria-label', await page.evaluate(() => [document.querySelector('#logo img').getAttribute('aria-label'), document.querySelector('footer img').getAttribute('aria-label')].join()), 'Tenant,Tenant');
+  same('other slots get alt as before', await page.getAttribute('.rlogo', 'alt'), 'Tenant');
+  const shots = await Promise.all(['#logo img', 'footer img', '.rlogo'].map(async (s) => (await page.locator(s).screenshot()).toString('base64')));
+  check('every swapped logo shows new pixels', shots.every((shot, at) => shot !== shots0[at]));
+  same('every logo box unchanged at 1400px', await boxes(page), wide0);
+  same('fonts and boxes byte-identical at 1400px', await layoutOf(page), layout0);
+  await page.setViewportSize({ width: 500, height: 700 });
+  same('responsive logos keep resizing: every box as unthemed at 500px', await boxes(page), narrow0);
+  await page.setViewportSize({ width: 1400, height: 700 });
+  same('and back at 1400px', await boxes(page), wide0);
+
+  // An image that only gets its source after the theme is applied is re-measured on load.
+  await page.evaluate(() => {
+    document.getElementById('lazy').hidden = false;
+    for (const img of document.querySelectorAll('.lazy img')) img.src = 'wide-logo.svg';
+  });
+  await loaded(page);
+  await page.waitForTimeout(50);
+  same('logo loaded after apply: box matches the same image outside any slot', await page.evaluate(() => JSON.stringify(['.late', '.twin'].map((s) => {
+    const { width, height } = document.querySelector(s).getBoundingClientRect();
+    return [width, height];
+  }).reduce((a, b) => (JSON.stringify(a) === JSON.stringify(b) ? 'same' : `${a} vs ${b}`)))), '"same"');
+  check('logo loaded after apply is swapped', ((await content(page, '.late')) ?? '').includes(TENANT_LOGO));
+  await page.evaluate(() => {
+    document.getElementById('lazy').hidden = true;
+    for (const img of document.querySelectorAll('.lazy img')) img.removeAttribute('src');
+  });
+  await page.waitForTimeout(50);
+
+  // A framework re-render: the logo element is replaced by a fresh one with the host's attributes.
+  await page.evaluate(() => {
+    const fresh = document.createElement('img');
+    fresh.setAttribute('src', 'logo.svg');
+    fresh.setAttribute('alt', 'Debian');
+    document.querySelector('#logo').replaceChildren(fresh);
+  });
+  await page.waitForTimeout(50);
+  check('re-rendered logo element is swapped again', ((await content(page, '#logo img')) ?? '').includes(TENANT_LOGO));
+  same('re-rendered logo element is named again, selector still matches', await page.evaluate(() => document.querySelector('#logo img[alt="Debian"]')?.getAttribute('aria-label') ?? null), 'Tenant');
+  same('re-rendered logo box unchanged', await boxes(page), wide0);
+
+  await page.evaluate(() => window.theme.remove());
+  same('remove(): DOM serialisation identical to before', await page.content(), html0);
+  same('remove(): every computed value restored', await paintOf(page), paint0);
+  same('remove(): boxes restored', await boxes(page), wide0);
+  same('no CSP violation or page error', problems.join('; '), '');
+  await page.close();
+}

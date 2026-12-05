@@ -1,0 +1,10 @@
+body { margin: 0; font-family: Arial, sans-serif; }
+header, footer { display: flex; align-items: center; gap: 8px; padding: 8px; }
+#logo img { height: 32px; }
+/* Responsive: the logo follows the header width, capped at its natural 600x60. */
+.responsive { display: block; width: 50%; }
+.rlogo { max-width: 100%; height: auto; display: block; }
+.vwlogo { width: 20vw; height: auto; display: block; }
+/* Loads after the theme is applied; .twin is the same image outside any slot. */
+.lazy { width: 300px; }
+.lazy img { max-width: 100%; height: auto; display: block; }
