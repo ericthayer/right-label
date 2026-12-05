@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' http://127.0.0.1:*; img-src 'self' data:; connect-src 'self'">
+<title>Hard-coded colours</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/hardcoded.css">
+<link rel="stylesheet" href="http://127.0.0.1:__PORT__/css/cross.css">
+<script src="/runtime.js"></script>
+</head>
+<body>
+<header>
+  <img class="logo" src="logo.svg" alt="Acme">
+  <svg class="mark" viewBox="0 0 40 40" role="img" aria-label="Acme mark"><circle cx="20" cy="20" r="18" fill="#2563eb"/></svg>
+  <span class="title">Acme Console</span>
+</header>
+<main>
+  <div class="banner">Banner (media query)</div>
+  <div class="hero">Hero gradient</div>
+  <button class="btn" id="primary">Save</button>
+  <button class="btn btn-danger" id="danger">Delete</button>
+  <a class="link" href="#x">Important link</a>
+  <p class="muted">Muted grey text</p>
+  <p class="error">Error red text</p>
+  <p class="layered-only">Layered brand text</p>
+  <p class="layered plain">Layered brand text beaten by an unlayered grey</p>
+  <div class="cross">Cross-origin sheet</div>
+  <div class="late">Late stylesheet</div>
+</main>
+</body>
+</html>

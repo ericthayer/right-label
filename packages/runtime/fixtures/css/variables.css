@@ -1,0 +1,16 @@
+:root {
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --brand-hsl: 221 83% 53%;
+  --danger: #dc2626;
+  --muted: #6b7280;
+  --font: "Helvetica Neue", Arial, sans-serif;
+}
+body { margin: 0; font-family: var(--font); color: #111827; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 2px solid var(--primary); }
+.logo { height: 32px; }
+main > * { margin: 12px; padding: 8px; }
+.btn { background: var(--primary); border: 1px solid var(--primary-hover); color: #fff; }
+.chip { display: inline-block; background: hsl(var(--brand-hsl)); color: #fff; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }

@@ -1,0 +1,12 @@
+{
+  "name": "@right-label/corpus",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real-app validation corpus for auto mode. Not published, not part of pnpm test or pnpm build.",
+  "scripts": {
+    "corpus": "node run.mjs",
+    "corpus:record": "node run.mjs --record",
+    "corpus:replay": "node run.mjs --replay"
+  }
+}
