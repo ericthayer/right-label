@@ -1,11 +1,11 @@
 /** Turns role sources into full bindings: variables, literal ramps, foregrounds, coverage. Pure. */
-import { COLOR_ROLES, type ColorRole, type Oklch, type RoleBinding, type VariableBinding } from '@right-label/core';
+import { COLOR_ROLES, type ColorRole, type Oklch, type RoleBinding } from '@right-label/core';
 import { collapseBindings } from './collapse.js';
-import { composite, hueDistance, inRamp, isBrandChromatic, opaqueHex, RAMP_HUE_TOLERANCE } from './color-values.js';
+import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, valueSources, type Drafts } from './drafts.js';
+import { composite, hueDistance, inRamp, isBrandChromatic, RAMP_HUE_TOLERANCE } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, RulePairing, UsageStats } from './model.js';
 import { classifyName, isNeutralName, isSemanticName, isSemanticSelector, nameLayer } from './name-hints.js';
 import { semanticHexes, type RoleSources } from './roles.js';
-import { entryArea } from './usage.js';
 
 export interface BindingInput {
   readonly sources: RoleSources;
@@ -29,22 +29,7 @@ export interface RoleBindings {
   readonly stats: BindingStats;
 }
 
-const BRAND_ROLES: readonly ColorRole[] = ['primary', 'secondary', 'accent'];
 const MAX_LITERALS_PER_ROLE = 400;
-
-interface Draft {
-  readonly source: ParsedColor;
-  /** False for a grey brand role: it binds by name only, never by value. */
-  readonly chromatic: boolean;
-  /** A grey secondary or accent: see `quietMember`. */
-  readonly quiet: boolean;
-  readonly variables: DiscoveredVariable[];
-  readonly literals: string[];
-  /** Named or structural candidates for `foregroundVariables`, filtered once the foreground is known. */
-  readonly foregroundCandidates: { variable: DiscoveredVariable; certain: boolean }[];
-}
-
-type Drafts = Partial<Record<ColorRole, Draft>>;
 
 /** The colour a value paints over the page: translucent colours are judged composited on the surface. */
 function painted(color: Oklch, sources: RoleSources): Oklch {
@@ -80,72 +65,6 @@ export function roleByColor(color: ParsedColor, sources: RoleSources, layer: 'ba
 export function offRamp(color: Oklch, source: Oklch): boolean {
   if (!isBrandChromatic(color)) return false;
   return !isBrandChromatic(source) || hueDistance(color.h, source.h) > RAMP_HUE_TOLERANCE;
-}
-
-function topKey(counts: ReadonlyMap<string, number>): string | null {
-  let top: string | null = null;
-  let max = 0;
-  for (const [key, count] of counts) {
-    if (count > max) {
-      top = key;
-      max = count;
-    }
-  }
-  return top;
-}
-
-/** Every opaque hex a draft controls. */
-function controlled(draft: Draft): Set<string> {
-  const set = new Set<string>([opaqueHex(draft.source.hex)]);
-  for (const literal of draft.literals) set.add(opaqueHex(literal));
-  for (const variable of draft.variables) set.add(opaqueHex(variable.hex));
-  return set;
-}
-
-/** The colour the host writes on a role: measured first, then rule pairs, then a named variable. */
-function findForeground(draft: Draft, input: BindingInput): string | null {
-  const painted = controlled(draft);
-  const measured = new Map<string, number>();
-  for (const [background, texts] of input.usage.onColor) {
-    if (!painted.has(opaqueHex(background))) continue;
-    for (const [text, area] of texts) measured.set(text, (measured.get(text) ?? 0) + area);
-  }
-  const fromUsage = topKey(measured);
-  if (fromUsage !== null) return fromUsage;
-  const paired = new Map<string, number>();
-  for (const pairing of input.pairings) {
-    if (!painted.has(opaqueHex(pairing.background)) || painted.has(opaqueHex(pairing.foreground))) continue;
-    paired.set(pairing.foreground, (paired.get(pairing.foreground) ?? 0) + 1);
-  }
-  const fromRules = topKey(paired);
-  if (fromRules !== null) return fromRules;
-  const ranked = draft.foregroundCandidates
-    .filter((candidate) => candidate.certain)
-    .sort((a, b) => Number(b.variable.active) - Number(a.variable.active) || Number(b.variable.baseScope) - Number(a.variable.baseScope));
-  return ranked[0]?.variable.hex ?? null;
-}
-
-/** Scopes (selectors) in which a background-side variable carries a role colour. */
-function paintedScopes(drafts: Drafts): Map<string, ColorRole> {
-  const scopes = new Map<string, ColorRole>();
-  for (const role of BRAND_ROLES) {
-    for (const variable of drafts[role]?.variables ?? []) {
-      if (!variable.baseScope && nameLayer(variable.name) === 'background' && !scopes.has(variable.scope)) {
-        scopes.set(variable.scope, role);
-      }
-    }
-  }
-  return scopes;
-}
-
-/** Sources that may bind by value: chromatic brand roles, and the exact neutral surface/text colours. */
-function valueSources(drafts: Drafts): RoleSources {
-  const sources: RoleSources = {};
-  for (const role of COLOR_ROLES) {
-    const draft = drafts[role];
-    if (draft && (draft.chromatic || !BRAND_ROLES.includes(role))) sources[role] = draft.source;
-  }
-  return sources;
 }
 
 function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]): DiscoveredVariable[] {
@@ -190,42 +109,6 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
   return unassigned;
 }
 
-function draftsFor(sources: RoleSources): Drafts {
-  const drafts: Drafts = {};
-  for (const role of COLOR_ROLES) {
-    const source = sources[role];
-    if (!source) continue;
-    const chromatic = isBrandChromatic(source.color);
-    const quiet = (role === 'secondary' || role === 'accent') && !chromatic;
-    drafts[role] = { source, chromatic, quiet, variables: [], literals: [], foregroundCandidates: [] };
-  }
-  return drafts;
-}
-
-const ROLE_IN_SELECTOR: Readonly<Partial<Record<ColorRole, RegExp>>> = {
-  secondary: /(?:^|[^a-z])secondary(?:$|[^a-z])/i,
-  accent: /(?:^|[^a-z])(?:accent|tertiary)(?:$|[^a-z])/i,
-};
-
-/**
- * A grey secondary or accent (Bootstrap's `#6c757d`, shadcn's `#f5f5f5`)
- * names a de-emphasis level, not a brand hue: muted text, borders and hover
- * fills share its colour and often its global token. It is reported, with
- * its foreground, so the studio can show it, but in auto mode it binds no
- * literals and no global tokens. It binds only component variables declared
- * in its exact colour in a rule whose selector names the role
- * (`.btn-secondary { --bs-btn-bg: #6c757d }`): the host itself marks that
- * component as its secondary action.
- */
-function quietMember(variable: DiscoveredVariable, drafts: Drafts): Draft | null {
-  for (const role of ['secondary', 'accent'] as const) {
-    const draft = drafts[role];
-    if (!draft?.quiet || variable.baseScope || !ROLE_IN_SELECTOR[role]?.test(variable.scope)) continue;
-    if (opaqueHex(variable.hex) === opaqueHex(draft.source.hex) && !isSemanticName(variable.name)) return draft;
-  }
-  return null;
-}
-
 /** Builds the `roles` part of a TokenMap, and what was left out. */
 export function buildRoleBindings(input: BindingInput): RoleBindings {
   const drafts = draftsFor(input.sources);
@@ -259,7 +142,7 @@ export function buildRoleBindings(input: BindingInput): RoleBindings {
     const draft = drafts[role];
     if (!draft) continue;
     const foreground = BRAND_ROLES.includes(role)
-      ? findForeground(draft, input)
+      ? findForeground(draft, input.usage, input.pairings)
       : role === 'surface'
         ? (drafts.text?.source.hex ?? null)
         : null;
@@ -285,38 +168,4 @@ export function buildRoleBindings(input: BindingInput): RoleBindings {
   return { roles, stats: { offHueNamed: offHue, cappedVariables, cappedLiterals } };
 }
 
-/** Bound variable keys: `name|scope` for every scope a (possibly collapsed) binding lists. */
-function boundKeys(bindings: readonly VariableBinding[]): Set<string> {
-  const keys = new Set<string>();
-  for (const binding of bindings) {
-    keys.add(`${binding.name}|${binding.scope}`);
-    if (binding.scope.includes(', ')) for (const scope of binding.scope.split(', ')) keys.add(`${binding.name}|${scope}`);
-  }
-  return keys;
-}
-
-/**
- * Share of sampled coloured area the map controls, 0..1: area painted in a
- * colour that a bound variable carries or that sits in a role's literals.
- * A role known only by its source (nothing to re-declare or rewrite) adds nothing.
- */
-export function computeCoverage(roles: Partial<Record<ColorRole, RoleBinding>>, input: BindingInput): number {
-  const hexes = new Set<string>();
-  const bindings: VariableBinding[] = [];
-  for (const binding of Object.values(roles)) {
-    for (const literal of binding.literals) hexes.add(opaqueHex(literal));
-    bindings.push(...binding.variables, ...(binding.foregroundVariables ?? []));
-  }
-  const bound = boundKeys(bindings);
-  for (const variable of input.variables) {
-    if (bound.has(`${variable.name}|${variable.scope}`)) hexes.add(opaqueHex(variable.hex));
-  }
-  let total = 0;
-  let covered = 0;
-  for (const entry of input.usage.entries.values()) {
-    const area = entryArea(entry);
-    total += area;
-    if (hexes.has(opaqueHex(entry.hex))) covered += area;
-  }
-  return total > 0 ? Math.round((covered / total) * 1000) / 1000 : 0;
-}
+export { computeCoverage } from './coverage.js';
