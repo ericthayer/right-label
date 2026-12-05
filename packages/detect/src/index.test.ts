@@ -83,7 +83,7 @@ describe('detectLogoSlots', () => {
     );
     const slots = detectLogoSlots(doc);
     expect(slots).toEqual([
-      { kind: 'header', selector: 'img[alt="Acme"]', technique: 'img', width: 120, height: 32 },
+      { kind: 'header', selector: 'a[href="/"] > img', technique: 'img', width: 120, height: 32 },
       { kind: 'other', selector: '#footer-logo', technique: 'inline-svg', width: 100, height: 24 },
       { kind: 'favicon', selector: 'link[rel="icon"][sizes="32x32"]', technique: 'link-icon', width: 32, height: 32 },
       { kind: 'favicon', selector: 'link[rel="icon"][sizes="16x16"]', technique: 'link-icon', width: 16, height: 16 },

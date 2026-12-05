@@ -60,7 +60,7 @@ describe('selector pieces', () => {
 
   it('lists target segments from most to least stable', () => {
     const img = node('img', { id: 'brand', classes: ['css-1abc23', 'logo', 'h-8'], attributes: { alt: 'Acme', 'data-testid': 'logo-img' } });
-    expect(targetSegments(img)).toEqual(['#brand', 'img[data-testid="logo-img"]', 'img.logo', 'img[alt="Acme"]', 'img.h-8', 'img']);
+    expect(targetSegments(img)).toEqual(['#brand', 'img[data-testid="logo-img"]', 'img.logo', 'img.h-8', 'img']);
     expect(targetSegments(node('svg', { id: ':r3:', classes: ['sc-bdVaJa'] }))).toEqual(['svg']);
   });
 
@@ -94,14 +94,26 @@ describe('buildSelector', () => {
   });
 
   it('skips generated ids and classes', () => {
-    const path = [node('img', { id: ':r1:', classes: ['css-1abc23'], attributes: { alt: 'Acme' } }), header, body, html];
+    const path = [node('img', { id: ':r1:', classes: ['css-1abc23'], attributes: { 'aria-label': 'Acme' } }), header, body, html];
     const tried: string[] = [];
     const result = buildSelector(path, (selector) => {
       tried.push(selector);
-      return selector === 'img[alt="Acme"]';
+      return selector === 'img[aria-label="Acme"]';
     });
-    expect(result).toBe('img[alt="Acme"]');
+    expect(result).toBe('img[aria-label="Acme"]');
     expect(tried.join(' ')).not.toMatch(/css-1abc23|:r1:/);
+  });
+
+  it('never selects on alt or src, which the logo swap rewrites', () => {
+    const img = node('img', { attributes: { alt: 'Acme', src: '/logo.svg' } });
+    const path = [img, node('a', { attributes: { href: '/about', 'aria-label': 'Acme home' } }), header, body, html];
+    const tried: string[] = [];
+    const result = buildSelector(path, (selector) => {
+      tried.push(selector);
+      return selector === 'a[aria-label="Acme home"] > img';
+    });
+    expect(result).toBe('a[aria-label="Acme home"] > img');
+    expect(tried.join(' ')).not.toMatch(/alt=|src=/);
   });
 
   it('never returns a bare tag, and anchors it on an ancestor instead', () => {

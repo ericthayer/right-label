@@ -5,7 +5,7 @@ export interface SelectorNode {
   readonly tag: string;
   readonly id?: string;
   readonly classes: readonly string[];
-  /** Attributes worth selecting on: `alt`, `aria-label`, `role`, `href`, `data-testid`, `rel`, `sizes`, `type`. */
+  /** Attributes worth selecting on: `aria-label`, `role`, `href`, `data-testid`, `rel`, `sizes`, `type`. */
   readonly attributes: Readonly<Record<string, string>>;
   /** 1-based position among siblings with the same tag. */
   readonly nthOfType: number;
@@ -88,7 +88,8 @@ export function targetSegments(node: SelectorNode): string[] {
   }
   const classes = stableClasses(node.classes);
   for (const name of classes.filter((c) => LOGO_WORD.test(c))) out.push(`${node.tag}.${name}`);
-  for (const name of ['alt', 'aria-label', 'rel', 'sizes', 'type']) {
+  // Never `alt` or `src`: the logo swap rewrites them, and the slot must keep matching its element.
+  for (const name of ['aria-label', 'rel', 'sizes', 'type']) {
     const attr = shortAttribute(node, name);
     if (attr) out.push(`${node.tag}${attr}`);
   }
@@ -103,6 +104,8 @@ export function anchorSegment(node: SelectorNode): string | null {
   if (node.attributes['role'] === 'banner') return '[role="banner"]';
   if (SEMANTIC_TAGS.has(node.tag)) return node.tag;
   if (node.tag === 'a' && node.attributes['href'] === '/') return 'a[href="/"]';
+  const label = node.tag === 'a' ? shortAttribute(node, 'aria-label') : null;
+  if (label) return `a${label}`;
   const testId = shortAttribute(node, 'data-testid');
   if (testId) return testId;
   const classes = stableClasses(node.classes);

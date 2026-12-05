@@ -11,7 +11,8 @@ const LOGO_NAME = /logo|brand/i;
 const GENERIC_LABEL = /^(home|homepage|go home|logo|menu|back)$/i;
 /** Logo walls and payment marks are other companies' logos, not the host's. */
 const OTHER_LOGOS = /partner|client|customer|sponsor|payment|social|vendor|carousel|testimonial/i;
-const SELECTOR_ATTRIBUTES = ['alt', 'aria-label', 'role', 'href', 'data-testid', 'data-test', 'data-qa', 'rel', 'sizes', 'type'];
+/** Never `alt`, `src` or a favicon `href`: the logo swap rewrites them, so a selector on them stops matching. */
+const SELECTOR_ATTRIBUTES = ['aria-label', 'role', 'href', 'data-testid', 'data-test', 'data-qa', 'rel', 'sizes', 'type'];
 
 function queryAll(root: ParentNode, selector: string): Element[] {
   try {
@@ -186,11 +187,14 @@ function onlyMatch(root: Document, selector: string, element: Element): boolean 
   return found.length === 1 && found[0] === element;
 }
 
-/** Favicon links are told apart by `rel`, then `sizes`, `type` and finally `href`. */
+/**
+ * Favicon links are told apart by `rel`, then `sizes`, `type` and `media`,
+ * finally by position. Never by `href`, which the swap replaces.
+ */
 function iconSelector(root: Document, link: Element): string | null {
   const base = `link${attributeSelector('rel', link.getAttribute('rel') ?? '')}`;
   const candidates = [base];
-  for (const name of ['sizes', 'type', 'media', 'href']) {
+  for (const name of ['sizes', 'type', 'media']) {
     const value = link.getAttribute(name);
     if (value !== null && value.length <= 200) candidates.push(base + attributeSelector(name, value));
   }
