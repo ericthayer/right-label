@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   channelTripletToCss,
+  composite,
+  isBrandChromatic,
   extractColors,
   hueDistance,
   inRamp,
@@ -118,5 +120,40 @@ describe('ramp membership', () => {
 
   it('gives a grey source no ramp', () => {
     expect(inRamp(oklch('#5c636a'), oklch('#6c757d'))).toBe(false);
+  });
+});
+
+describe('isBrandChromatic', () => {
+  it('accepts brand colours and their light tints', () => {
+    for (const c of ['#0d6efd', '#1976d2', '#533afd', '#ff6600', '#0f7a52', '#044a64', '#cfe2ff', '#b9b9f9', '#4b6cb7', '#8b5e3c']) {
+      expect(isBrandChromatic(oklch(c)), c).toBe(true);
+    }
+  });
+
+  it('rejects greys, tinted greys and near-blacks', () => {
+    // Bootstrap grey, Tailwind slate 950/700/500/400, MUI blue-grey, Carbon cool grey, shadcn neutrals.
+    for (const c of ['#6c757d', '#020617', '#334155', '#64748b', '#94a3b8', '#566481', '#565e71', '#171717', '#f5f5f5']) {
+      expect(isBrandChromatic(oklch(c)), c).toBe(false);
+    }
+  });
+
+  it('keeps tinted greys out of a chromatic ramp of the same hue', () => {
+    expect(inRamp(oklch('#64748b'), oklch('#3b82f6'))).toBe(false);
+    expect(inRamp(oklch('#020617'), oklch('#3b82f6'))).toBe(false);
+  });
+});
+
+describe('composite', () => {
+  it('judges a translucent colour by what it paints over the surface', () => {
+    const slateA1 = oklch('#00005503');
+    expect(isBrandChromatic(slateA1)).toBe(true);
+    expect(isBrandChromatic(composite(slateA1))).toBe(false);
+    expect(isBrandChromatic(composite(oklch('#0d6efd80')))).toBe(true);
+    expect(composite(oklch('#0d6efd'))).toEqual(oklch('#0d6efd'));
+  });
+
+  it('uses the given backdrop', () => {
+    const black = oklch('#000000');
+    expect(composite(oklch('#ffffff80'), black).l).toBeCloseTo(0.5, 2);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyName, isSemanticName, isSemanticSelector, nameLayer, tokenizeName } from './name-hints.js';
+import { classifyName, isNeutralName, isSemanticName, isSemanticSelector, nameLayer, tokenizeName } from './name-hints.js';
 
 const hint = (name: string): string => {
   const h = classifyName(name);
@@ -122,5 +122,41 @@ describe('semantic names and layers', () => {
     expect(nameLayer('--card-foreground')).toBe('foreground');
     expect(nameLayer('--card')).toBeNull();
     expect(nameLayer('--bs-blue')).toBeNull();
+  });
+});
+
+describe('neutral names', () => {
+  it('marks grey scales whatever their namespace', () => {
+    for (const name of ['--color-slate-400', '--bs-gray', '--p-zinc-950', '--color-neutral-100', '--slate-a1', '--mauve-a8', '--template-palette-grey-500', '--color-base-200', '--color-base-content']) {
+      expect(isNeutralName(name), name).toBe(true);
+    }
+  });
+
+  it('marks a neutral slot ranked by an ordinal, behind any namespace', () => {
+    for (const name of ['--muidocs-palette-text-primary', '--ant-color-border-secondary', '--ant-color-fill-secondary', '--cds-text-primary', '--cds-icon-primary', '--cds-layer-accent-01', '--acme-text-primary', '--carbon-bg-primary']) {
+      expect(isNeutralName(name), name).toBe(true);
+      expect(hint(name), name).not.toMatch(/^(primary|secondary|accent)\//);
+    }
+  });
+
+  it('leaves brand names and the role\'s own variants alone', () => {
+    for (const name of ['--primary', '--bs-primary-bg-subtle', '--bs-primary-text-emphasis', '--cds-button-primary', '--cds-link-primary', '--cds-background-brand', '--sidebar-primary', '--mui-palette-primary-main', '--color-base']) {
+      expect(isNeutralName(name), name).toBe(false);
+    }
+    expect(hint('--cds-background-brand')).toBe('primary/variant');
+  });
+
+  it('reads the slot behind an unknown namespace as the neutral role it names', () => {
+    expect(hint('--acme-text-primary')).toBe('text/base');
+    expect(hint('--cds-text-primary')).toBe('text/base');
+    expect(hint('--muidocs-palette-text-primary')).toBe('text/base');
+    expect(hint('--acme-text-secondary')).toBe('none');
+  });
+
+  it('keeps foreground names working, daisyUI content included', () => {
+    expect(hint('--primary-foreground')).toBe('primary/foreground');
+    expect(hint('--sidebar-primary-foreground')).toBe('primary/foreground');
+    expect(hint('--color-primary-content')).toBe('primary/foreground');
+    expect(hint('--color-secondary-content')).toBe('secondary/foreground');
   });
 });
