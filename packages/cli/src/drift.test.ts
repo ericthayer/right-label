@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { findDrift, probeRequest } from './drift.js';
+import { checked, cleanProbe, map, PRIMARY } from './test-helpers.js';
+
+const codes = (findings: readonly { code: string; severity: string }[]): string[] =>
+  findings.map((f) => `${f.severity}:${f.code}`);
+
+describe('probeRequest', () => {
+  it('asks for each variable and selector once', () => {
+    const request = probeRequest(map());
+    expect(request.variables).toHaveLength(3);
+    expect(request.selectors).toEqual(['img.logo', 'link[rel="icon"]']);
+  });
+});
+
+describe('findDrift', () => {
+  it('passes an unchanged app', () => {
+    expect(findDrift(map(), [checked('http://a/')])).toEqual([]);
+  });
+
+  it('flags missing and changed variables', () => {
+    const probe = cleanProbe({
+      variables: [
+        { name: '--primary', scope: ':root', values: ['#16a34a'] },
+        { name: '--primary-hover', scope: ':root', values: [] },
+        { name: '--primary-foreground', scope: ':root', values: ['#ffffff'] },
+      ],
+    });
+    const findings = findDrift(map(), [checked('http://a/', probe)]);
+    expect(codes(findings)).toEqual(['error:variable-missing', 'error:variable-changed']);
+    expect(findings[1]?.message).toContain('was #2563eb, now #16a34a');
+  });
+
+  it('counts a variable present on any checked page', () => {
+    const missing = cleanProbe({ variables: [] });
+    expect(findDrift(map(), [checked('http://a/login', missing), checked('http://a/')])).toEqual([]);
+  });
+
+  it('flags a source colour that left the page, with what detect reads now', () => {
+    const probe = cleanProbe({ colors: ['#1d4ed8', '#1e40af', '#ffffff'] });
+    const detected = map({ roles: { primary: { ...PRIMARY, source: '#7c3aed', literals: [] }, surface: { source: '#ffffff', variables: [], literals: [] } } });
+    const findings = findDrift(map(), [checked('http://a/', probe, detected)]);
+    expect(codes(findings)).toEqual(['error:source-changed']);
+    expect(findings[0]?.message).toContain('detect now reads primary as #7c3aed');
+  });
+
+  it('accepts a source detect still reads, even when nothing declares it (the default white canvas)', () => {
+    const probe = cleanProbe({ colors: ['#1d4ed8', '#1e40af', '#2563eb'] });
+    expect(findDrift(map(), [checked('http://a/', probe)])).toEqual([]);
+  });
+
+  it('flags logo slots that match nothing, several elements, or an invalid selector', () => {
+    const none = cleanProbe({ slots: [{ selector: 'img.logo', matches: 0, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 2, width: null, height: null }] });
+    expect(codes(findDrift(map(), [checked('http://a/', none)]))).toEqual(['error:logo-missing', 'warning:logo-ambiguous']);
+    const many = cleanProbe({ slots: [{ selector: 'img.logo', matches: 3, width: null, height: null }] });
+    expect(codes(findDrift(map(), [checked('http://a/', many)]))).toEqual(['error:logo-missing', 'error:logo-ambiguous']);
+    const bad = cleanProbe({ slots: [{ selector: 'img.logo', matches: -1, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 1, width: null, height: null }] });
+    expect(codes(findDrift(map(), [checked('http://a/', bad)]))).toEqual(['error:logo-invalid']);
+  });
+
+  it('warns when a logo box changed size', () => {
+    const probe = cleanProbe({ slots: [{ selector: 'img.logo', matches: 1, width: 160, height: 32 }, { selector: 'link[rel="icon"]', matches: 1, width: null, height: null }] });
+    expect(codes(findDrift(map(), [checked('http://a/', probe)]))).toEqual(['warning:logo-resized']);
+  });
+
+  it('flags new brand literals unless ignored, and warns on stale ones', () => {
+    const detected = map({ roles: { primary: { ...PRIMARY, literals: ['#1e40af', '#3b82f6'] } } });
+    const page = checked('http://a/', cleanProbe({ colors: ['#2563eb', '#3b82f6', '#ffffff'] }), detected);
+    expect(codes(findDrift(map(), [page]))).toEqual(['error:new-literals', 'warning:stale-literals']);
+    expect(codes(findDrift(map(), [page], { ignoreLiterals: ['rgb(59, 130, 246)'] }))).toEqual(['warning:stale-literals']);
+  });
+
+  it('matches detected roles by source, not by name', () => {
+    const renamed = map({ roles: { accent: { ...PRIMARY, literals: ['#3b82f6'] } } });
+    expect(codes(findDrift(map(), [checked('http://a/', cleanProbe(), renamed)]))).toEqual(['error:new-literals']);
+  });
+
+  it('warns about unreadable stylesheets per page', () => {
+    const findings = findDrift(map(), [checked('http://a/', cleanProbe({ unreadableStylesheets: 2 }))]);
+    expect(codes(findings)).toEqual(['warning:unreadable-stylesheets']);
+    expect(findings[0]?.urls).toEqual(['http://a/']);
+  });
+});
