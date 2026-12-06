@@ -1,0 +1,21 @@
+body { margin: 0; font-family: Georgia, "Times New Roman", serif; color: #111827; background: #ffffff; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 2px solid #2563eb; }
+.logo { height: 32px; padding: 2px; }
+.mark { width: 40px; height: 40px; }
+main > * { margin: 12px; padding: 8px; }
+.plain { color: #6b7280; }
+@layer base { .layered, .layered-only { color: #2563eb; } }
+.btn {
+  font: 600 14px/1.2 Arial, sans-serif;
+  border: 1px solid #1d4ed8;
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+.btn-danger { background-color: #dc2626; border-color: #b91c1c; }
+.link { color: #2563eb !important; text-decoration-color: #1d4ed8; }
+.muted { color: #6b7280; }
+.error { color: #dc2626; }
+.hero { height: 40px; background-image: linear-gradient(90deg, #2563eb 0%, #1d4ed8 60%, #dc2626 100%), url(../logo.svg); }
+@media (min-width: 600px) { .banner { background-color: #2563eb; } }
+@media (max-width: 100px) { .banner { background-color: #dc2626; } }

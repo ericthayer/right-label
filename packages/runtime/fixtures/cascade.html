@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'">
+<title>Cascade order with unreadable var() shorthands</title>
+<link rel="stylesheet" href="css/cascade.css">
+<script src="/runtime.js"></script>
+</head>
+<body>
+<a class="brand">brand</a>
+<div id="t" class="border-0 border-top">corpus repro</div>
+<a class="brand-i">brand !important</a>
+<div id="t-i" class="brand-i border-0 border-top">corpus repro, !important brand</div>
+<div class="cell bt-plain-n-brand bt-plain-n-reset bt-plain-n-var" data-cell="bt-plain-n" data-prop="border-top-color" data-want="var">x</div>
+<div class="cell bt-plain-n-brand bt-plain-n-reset" data-cell="bt-plain-n" data-prop="border-top-color" data-want="reset">x</div>
+<div class="cell bt-plain-n-brand" data-cell="bt-plain-n" data-prop="border-top-color" data-want="brand">x</div>
+<div class="cell bt-plain-i-brand bt-plain-i-reset bt-plain-i-var" data-cell="bt-plain-i" data-prop="border-top-color" data-want="var">x</div>
+<div class="cell bt-plain-i-brand bt-plain-i-reset" data-cell="bt-plain-i" data-prop="border-top-color" data-want="reset">x</div>
+<div class="cell bt-plain-i-brand" data-cell="bt-plain-i" data-prop="border-top-color" data-want="brand">x</div>
+<div class="cell b-plain-n-brand b-plain-n-reset b-plain-n-var" data-cell="b-plain-n" data-prop="border-left-color" data-want="var">x</div>
+<div class="cell b-plain-n-brand b-plain-n-reset" data-cell="b-plain-n" data-prop="border-left-color" data-want="reset">x</div>
+<div class="cell b-plain-n-brand" data-cell="b-plain-n" data-prop="border-left-color" data-want="brand">x</div>
+<div class="cell b-plain-i-brand b-plain-i-reset b-plain-i-var" data-cell="b-plain-i" data-prop="border-left-color" data-want="var">x</div>
+<div class="cell b-plain-i-brand b-plain-i-reset" data-cell="b-plain-i" data-prop="border-left-color" data-want="reset">x</div>
+<div class="cell b-plain-i-brand" data-cell="b-plain-i" data-prop="border-left-color" data-want="brand">x</div>
+<div class="cell bbe-plain-n-brand bbe-plain-n-reset bbe-plain-n-var" data-cell="bbe-plain-n" data-prop="border-bottom-color" data-want="var">x</div>
+<div class="cell bbe-plain-n-brand bbe-plain-n-reset" data-cell="bbe-plain-n" data-prop="border-bottom-color" data-want="reset">x</div>
+<div class="cell bbe-plain-n-brand" data-cell="bbe-plain-n" data-prop="border-bottom-color" data-want="brand">x</div>
+<div class="cell bbe-plain-i-brand bbe-plain-i-reset bbe-plain-i-var" data-cell="bbe-plain-i" data-prop="border-bottom-color" data-want="var">x</div>
+<div class="cell bbe-plain-i-brand bbe-plain-i-reset" data-cell="bbe-plain-i" data-prop="border-bottom-color" data-want="reset">x</div>
+<div class="cell bbe-plain-i-brand" data-cell="bbe-plain-i" data-prop="border-bottom-color" data-want="brand">x</div>
+<div class="cell o-plain-n-brand o-plain-n-reset o-plain-n-var" data-cell="o-plain-n" data-prop="outline-color" data-want="var">x</div>
+<div class="cell o-plain-n-brand o-plain-n-reset" data-cell="o-plain-n" data-prop="outline-color" data-want="reset">x</div>
+<div class="cell o-plain-n-brand" data-cell="o-plain-n" data-prop="outline-color" data-want="brand">x</div>
+<div class="cell o-plain-i-brand o-plain-i-reset o-plain-i-var" data-cell="o-plain-i" data-prop="outline-color" data-want="var">x</div>
+<div class="cell o-plain-i-brand o-plain-i-reset" data-cell="o-plain-i" data-prop="outline-color" data-want="reset">x</div>
+<div class="cell o-plain-i-brand" data-cell="o-plain-i" data-prop="outline-color" data-want="brand">x</div>
+<div class="cell bg-plain-n-brand bg-plain-n-reset bg-plain-n-var" data-cell="bg-plain-n" data-prop="background-color" data-want="var">x</div>
+<div class="cell bg-plain-n-brand bg-plain-n-reset" data-cell="bg-plain-n" data-prop="background-color" data-want="reset">x</div>
+<div class="cell bg-plain-n-brand" data-cell="bg-plain-n" data-prop="background-color" data-want="brand">x</div>
+<div class="cell bg-plain-i-brand bg-plain-i-reset bg-plain-i-var" data-cell="bg-plain-i" data-prop="background-color" data-want="var">x</div>
+<div class="cell bg-plain-i-brand bg-plain-i-reset" data-cell="bg-plain-i" data-prop="background-color" data-want="reset">x</div>
+<div class="cell bg-plain-i-brand" data-cell="bg-plain-i" data-prop="background-color" data-want="brand">x</div>
+<div class="cell cr-plain-n-brand cr-plain-n-reset cr-plain-n-var" data-cell="cr-plain-n" data-prop="column-rule-color" data-want="var">x</div>
+<div class="cell cr-plain-n-brand cr-plain-n-reset" data-cell="cr-plain-n" data-prop="column-rule-color" data-want="reset">x</div>
+<div class="cell cr-plain-n-brand" data-cell="cr-plain-n" data-prop="column-rule-color" data-want="brand">x</div>
+<div class="cell cr-plain-i-brand cr-plain-i-reset cr-plain-i-var" data-cell="cr-plain-i" data-prop="column-rule-color" data-want="var">x</div>
+<div class="cell cr-plain-i-brand cr-plain-i-reset" data-cell="cr-plain-i" data-prop="column-rule-color" data-want="reset">x</div>
+<div class="cell cr-plain-i-brand" data-cell="cr-plain-i" data-prop="column-rule-color" data-want="brand">x</div>
+<div class="cell td-plain-n-brand td-plain-n-reset td-plain-n-var" data-cell="td-plain-n" data-prop="text-decoration-color" data-want="var">x</div>
+<div class="cell td-plain-n-brand td-plain-n-reset" data-cell="td-plain-n" data-prop="text-decoration-color" data-want="reset">x</div>
+<div class="cell td-plain-n-brand" data-cell="td-plain-n" data-prop="text-decoration-color" data-want="brand">x</div>
+<div class="cell td-plain-i-brand td-plain-i-reset td-plain-i-var" data-cell="td-plain-i" data-prop="text-decoration-color" data-want="var">x</div>
+<div class="cell td-plain-i-brand td-plain-i-reset" data-cell="td-plain-i" data-prop="text-decoration-color" data-want="reset">x</div>
+<div class="cell td-plain-i-brand" data-cell="td-plain-i" data-prop="text-decoration-color" data-want="brand">x</div>
+<div class="cell bt-media-n-brand bt-media-n-reset bt-media-n-var" data-cell="bt-media-n" data-prop="border-top-color" data-want="var">x</div>
+<div class="cell bt-media-n-brand bt-media-n-reset" data-cell="bt-media-n" data-prop="border-top-color" data-want="reset">x</div>
+<div class="cell bt-media-n-brand" data-cell="bt-media-n" data-prop="border-top-color" data-want="brand">x</div>
+<div class="cell bt-media-i-brand bt-media-i-reset bt-media-i-var" data-cell="bt-media-i" data-prop="border-top-color" data-want="var">x</div>
+<div class="cell bt-media-i-brand bt-media-i-reset" data-cell="bt-media-i" data-prop="border-top-color" data-want="reset">x</div>
+<div class="cell bt-media-i-brand" data-cell="bt-media-i" data-prop="border-top-color" data-want="brand">x</div>
+<div class="cell b-media-n-brand b-media-n-reset b-media-n-var" data-cell="b-media-n" data-prop="border-left-color" data-want="var">x</div>
+<div class="cell b-media-n-brand b-media-n-reset" data-cell="b-media-n" data-prop="border-left-color" data-want="reset">x</div>
+<div class="cell b-media-n-brand" data-cell="b-media-n" data-prop="border-left-color" data-want="brand">x</div>
+<div class="cell b-media-i-brand b-media-i-reset b-media-i-var" data-cell="b-media-i" data-prop="border-left-color" data-want="var">x</div>
+<div class="cell b-media-i-brand b-media-i-reset" data-cell="b-media-i" data-prop="border-left-color" data-want="reset">x</div>
+<div class="cell b-media-i-brand" data-cell="b-media-i" data-prop="border-left-color" data-want="brand">x</div>
+<div class="cell bbe-media-n-brand bbe-media-n-reset bbe-media-n-var" data-cell="bbe-media-n" data-prop="border-bottom-color" data-want="var">x</div>
+<div class="cell bbe-media-n-brand bbe-media-n-reset" data-cell="bbe-media-n" data-prop="border-bottom-color" data-want="reset">x</div>
+<div class="cell bbe-media-n-brand" data-cell="bbe-media-n" data-prop="border-bottom-color" data-want="brand">x</div>
+<div class="cell bbe-media-i-brand bbe-media-i-reset bbe-media-i-var" data-cell="bbe-media-i" data-prop="border-bottom-color" data-want="var">x</div>
+<div class="cell bbe-media-i-brand bbe-media-i-reset" data-cell="bbe-media-i" data-prop="border-bottom-color" data-want="reset">x</div>
+<div class="cell bbe-media-i-brand" data-cell="bbe-media-i" data-prop="border-bottom-color" data-want="brand">x</div>
+<div class="cell o-media-n-brand o-media-n-reset o-media-n-var" data-cell="o-media-n" data-prop="outline-color" data-want="var">x</div>
+<div class="cell o-media-n-brand o-media-n-reset" data-cell="o-media-n" data-prop="outline-color" data-want="reset">x</div>
+<div class="cell o-media-n-brand" data-cell="o-media-n" data-prop="outline-color" data-want="brand">x</div>
+<div class="cell o-media-i-brand o-media-i-reset o-media-i-var" data-cell="o-media-i" data-prop="outline-color" data-want="var">x</div>
+<div class="cell o-media-i-brand o-media-i-reset" data-cell="o-media-i" data-prop="outline-color" data-want="reset">x</div>
+<div class="cell o-media-i-brand" data-cell="o-media-i" data-prop="outline-color" data-want="brand">x</div>
+<div class="cell bg-media-n-brand bg-media-n-reset bg-media-n-var" data-cell="bg-media-n" data-prop="background-color" data-want="var">x</div>
+<div class="cell bg-media-n-brand bg-media-n-reset" data-cell="bg-media-n" data-prop="background-color" data-want="reset">x</div>
+<div class="cell bg-media-n-brand" data-cell="bg-media-n" data-prop="background-color" data-want="brand">x</div>
+<div class="cell bg-media-i-brand bg-media-i-reset bg-media-i-var" data-cell="bg-media-i" data-prop="background-color" data-want="var">x</div>
+<div class="cell bg-media-i-brand bg-media-i-reset" data-cell="bg-media-i" data-prop="background-color" data-want="reset">x</div>
+<div class="cell bg-media-i-brand" data-cell="bg-media-i" data-prop="background-color" data-want="brand">x</div>
+<div class="cell cr-media-n-brand cr-media-n-reset cr-media-n-var" data-cell="cr-media-n" data-prop="column-rule-color" data-want="var">x</div>
+<div class="cell cr-media-n-brand cr-media-n-reset" data-cell="cr-media-n" data-prop="column-rule-color" data-want="reset">x</div>
+<div class="cell cr-media-n-brand" data-cell="cr-media-n" data-prop="column-rule-color" data-want="brand">x</div>
+<div class="cell cr-media-i-brand cr-media-i-reset cr-media-i-var" data-cell="cr-media-i" data-prop="column-rule-color" data-want="var">x</div>
+<div class="cell cr-media-i-brand cr-media-i-reset" data-cell="cr-media-i" data-prop="column-rule-color" data-want="reset">x</div>
+<div class="cell cr-media-i-brand" data-cell="cr-media-i" data-prop="column-rule-color" data-want="brand">x</div>
+<div class="cell td-media-n-brand td-media-n-reset td-media-n-var" data-cell="td-media-n" data-prop="text-decoration-color" data-want="var">x</div>
+<div class="cell td-media-n-brand td-media-n-reset" data-cell="td-media-n" data-prop="text-decoration-color" data-want="reset">x</div>
+<div class="cell td-media-n-brand" data-cell="td-media-n" data-prop="text-decoration-color" data-want="brand">x</div>
+<div class="cell td-media-i-brand td-media-i-reset td-media-i-var" data-cell="td-media-i" data-prop="text-decoration-color" data-want="var">x</div>
+<div class="cell td-media-i-brand td-media-i-reset" data-cell="td-media-i" data-prop="text-decoration-color" data-want="reset">x</div>
+<div class="cell td-media-i-brand" data-cell="td-media-i" data-prop="text-decoration-color" data-want="brand">x</div>
+<div class="cell bt-layer-n-brand bt-layer-n-reset bt-layer-n-var" data-cell="bt-layer-n" data-prop="border-top-color" data-want="var">x</div>
+<div class="cell bt-layer-n-brand bt-layer-n-reset" data-cell="bt-layer-n" data-prop="border-top-color" data-want="reset">x</div>
+<div class="cell bt-layer-n-brand" data-cell="bt-layer-n" data-prop="border-top-color" data-want="brand">x</div>
+<div class="cell bt-layer-i-brand bt-layer-i-reset bt-layer-i-var" data-cell="bt-layer-i" data-prop="border-top-color" data-want="var">x</div>
+<div class="cell bt-layer-i-brand bt-layer-i-reset" data-cell="bt-layer-i" data-prop="border-top-color" data-want="reset">x</div>
+<div class="cell bt-layer-i-brand" data-cell="bt-layer-i" data-prop="border-top-color" data-want="brand">x</div>
+<div class="cell b-layer-n-brand b-layer-n-reset b-layer-n-var" data-cell="b-layer-n" data-prop="border-left-color" data-want="var">x</div>
+<div class="cell b-layer-n-brand b-layer-n-reset" data-cell="b-layer-n" data-prop="border-left-color" data-want="reset">x</div>
+<div class="cell b-layer-n-brand" data-cell="b-layer-n" data-prop="border-left-color" data-want="brand">x</div>
+<div class="cell b-layer-i-brand b-layer-i-reset b-layer-i-var" data-cell="b-layer-i" data-prop="border-left-color" data-want="var">x</div>
+<div class="cell b-layer-i-brand b-layer-i-reset" data-cell="b-layer-i" data-prop="border-left-color" data-want="reset">x</div>
+<div class="cell b-layer-i-brand" data-cell="b-layer-i" data-prop="border-left-color" data-want="brand">x</div>
+<div class="cell bbe-layer-n-brand bbe-layer-n-reset bbe-layer-n-var" data-cell="bbe-layer-n" data-prop="border-bottom-color" data-want="var">x</div>
+<div class="cell bbe-layer-n-brand bbe-layer-n-reset" data-cell="bbe-layer-n" data-prop="border-bottom-color" data-want="reset">x</div>
+<div class="cell bbe-layer-n-brand" data-cell="bbe-layer-n" data-prop="border-bottom-color" data-want="brand">x</div>
+<div class="cell bbe-layer-i-brand bbe-layer-i-reset bbe-layer-i-var" data-cell="bbe-layer-i" data-prop="border-bottom-color" data-want="var">x</div>
+<div class="cell bbe-layer-i-brand bbe-layer-i-reset" data-cell="bbe-layer-i" data-prop="border-bottom-color" data-want="reset">x</div>
+<div class="cell bbe-layer-i-brand" data-cell="bbe-layer-i" data-prop="border-bottom-color" data-want="brand">x</div>
+<div class="cell o-layer-n-brand o-layer-n-reset o-layer-n-var" data-cell="o-layer-n" data-prop="outline-color" data-want="var">x</div>
+<div class="cell o-layer-n-brand o-layer-n-reset" data-cell="o-layer-n" data-prop="outline-color" data-want="reset">x</div>
+<div class="cell o-layer-n-brand" data-cell="o-layer-n" data-prop="outline-color" data-want="brand">x</div>
+<div class="cell o-layer-i-brand o-layer-i-reset o-layer-i-var" data-cell="o-layer-i" data-prop="outline-color" data-want="var">x</div>
+<div class="cell o-layer-i-brand o-layer-i-reset" data-cell="o-layer-i" data-prop="outline-color" data-want="reset">x</div>
+<div class="cell o-layer-i-brand" data-cell="o-layer-i" data-prop="outline-color" data-want="brand">x</div>
+<div class="cell bg-layer-n-brand bg-layer-n-reset bg-layer-n-var" data-cell="bg-layer-n" data-prop="background-color" data-want="var">x</div>
+<div class="cell bg-layer-n-brand bg-layer-n-reset" data-cell="bg-layer-n" data-prop="background-color" data-want="reset">x</div>
+<div class="cell bg-layer-n-brand" data-cell="bg-layer-n" data-prop="background-color" data-want="brand">x</div>
+<div class="cell bg-layer-i-brand bg-layer-i-reset bg-layer-i-var" data-cell="bg-layer-i" data-prop="background-color" data-want="var">x</div>
+<div class="cell bg-layer-i-brand bg-layer-i-reset" data-cell="bg-layer-i" data-prop="background-color" data-want="reset">x</div>
+<div class="cell bg-layer-i-brand" data-cell="bg-layer-i" data-prop="background-color" data-want="brand">x</div>
+<div class="cell cr-layer-n-brand cr-layer-n-reset cr-layer-n-var" data-cell="cr-layer-n" data-prop="column-rule-color" data-want="var">x</div>
+<div class="cell cr-layer-n-brand cr-layer-n-reset" data-cell="cr-layer-n" data-prop="column-rule-color" data-want="reset">x</div>
+<div class="cell cr-layer-n-brand" data-cell="cr-layer-n" data-prop="column-rule-color" data-want="brand">x</div>
+<div class="cell cr-layer-i-brand cr-layer-i-reset cr-layer-i-var" data-cell="cr-layer-i" data-prop="column-rule-color" data-want="var">x</div>
+<div class="cell cr-layer-i-brand cr-layer-i-reset" data-cell="cr-layer-i" data-prop="column-rule-color" data-want="reset">x</div>
+<div class="cell cr-layer-i-brand" data-cell="cr-layer-i" data-prop="column-rule-color" data-want="brand">x</div>
+<div class="cell td-layer-n-brand td-layer-n-reset td-layer-n-var" data-cell="td-layer-n" data-prop="text-decoration-color" data-want="var">x</div>
+<div class="cell td-layer-n-brand td-layer-n-reset" data-cell="td-layer-n" data-prop="text-decoration-color" data-want="reset">x</div>
+<div class="cell td-layer-n-brand" data-cell="td-layer-n" data-prop="text-decoration-color" data-want="brand">x</div>
+<div class="cell td-layer-i-brand td-layer-i-reset td-layer-i-var" data-cell="td-layer-i" data-prop="text-decoration-color" data-want="var">x</div>
+<div class="cell td-layer-i-brand td-layer-i-reset" data-cell="td-layer-i" data-prop="text-decoration-color" data-want="reset">x</div>
+<div class="cell td-layer-i-brand" data-cell="td-layer-i" data-prop="text-decoration-color" data-want="brand">x</div>
+</body>
+</html>

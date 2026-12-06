@@ -1,0 +1,13 @@
+{
+  "name": "@right-label/extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node scripts/build.mjs" },
+  "dependencies": {
+    "@right-label/core": "workspace:*",
+    "@right-label/detect": "workspace:*",
+    "@right-label/runtime": "workspace:*",
+    "@right-label/studio": "workspace:*"
+  }
+}
