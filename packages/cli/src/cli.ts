@@ -1,14 +1,12 @@
 /** The two commands, with I/O injected so they can be tested without a browser. */
-import { USAGE, parseCommand, type Command } from './args.js';
+import { USAGE, parseCommand, type Command, type PageOptions } from './args.js';
 import { openSession, type Session } from './browser.js';
-import { findDrift } from './drift.js';
-import { probeRequest } from './drift.js';
+import { findDrift, probeRequest } from './drift.js';
 import { CliError } from './errors.js';
 import { readMapFile, serializeMap, writeMapFile } from './map-file.js';
 import { mergeScans } from './merge.js';
 import { formatCheck, formatCheckJson, summarize } from './report.js';
 import { formatReview } from './review.js';
-import type { PageOptions } from './args.js';
 
 export interface Io {
   readonly stdout: (text: string) => void;
