@@ -19,6 +19,12 @@ export interface CompileOptions {
   readonly minContrast?: number;
   /** `warn` reports failing pairs; `fix` also corrects them. Default `fix`. */
   readonly contrastMode?: 'warn' | 'fix';
+  /**
+   * Marks every declaration `!important`. For stylesheets that cannot be
+   * placed after the host's own (a server-rendered `<style>` in `<head>`):
+   * the overrides then win regardless of source order. Default false.
+   */
+  readonly important?: boolean;
 }
 
 const DEFAULT_MIN_CONTRAST = 4.5;
@@ -104,10 +110,11 @@ function declareAll(
   return written;
 }
 
-function renderCss(declarations: Declarations): string {
+function renderCss(declarations: Declarations, important: boolean): string {
+  const priority = important ? ' !important' : '';
   const rules: string[] = [];
   for (const [scope, block] of declarations) {
-    const lines = [...block].map(([name, value]) => `  ${name}: ${value};`);
+    const lines = [...block].map(([name, value]) => `  ${name}: ${value}${priority};`);
     rules.push(`${scope} {\n${lines.join('\n')}\n}`);
   }
   return rules.length > 0 ? `${rules.join('\n\n')}\n` : '';
@@ -266,5 +273,5 @@ export function compileTheme(
   }
   if (textWarning) warnings.push(textWarning);
 
-  return { css: renderCss(declarations), literals, logos: compileLogos(spec, tokenMap), warnings };
+  return { css: renderCss(declarations, options.important === true), literals, logos: compileLogos(spec, tokenMap), warnings };
 }
