@@ -6,9 +6,9 @@ export interface ObserveCallbacks {
   /** A stylesheet was added, removed, loaded or edited. Coalesced. */
   readonly onStyles: () => void;
   /**
-   * A `<link>` or `<img>` was added, changed or loaded: a favicon or logo may
-   * need re-asserting or re-measuring. Immediate, so a re-rendered logo is
-   * fixed before the next paint.
+   * A `<link>` or `<img>` was added or changed: a favicon or logo may need
+   * its attributes re-asserted. Immediate, so a re-rendered logo is fixed
+   * before the next paint.
    */
   readonly onLogos: () => void;
 }
@@ -77,12 +77,9 @@ export function observeHost(root: Document, callbacks: ObserveCallbacks): Cancel
     attributeFilter: ['href', 'rel', 'media', 'disabled'],
   });
 
-  // A new <link rel=stylesheet> has no rules until it loads, and a logo has no
-  // natural size until it loads; `load` does not bubble.
+  // A new <link rel=stylesheet> has no rules until it loads; `load` does not bubble.
   const onLoad = (event: Event): void => {
-    const name = (event.target as Node | null)?.nodeName;
-    if (name === 'LINK') schedule();
-    else if (name === 'IMG') guarded(callbacks.onLogos);
+    if ((event.target as Node | null)?.nodeName === 'LINK') schedule();
   };
   root.addEventListener('load', onLoad, true);
 

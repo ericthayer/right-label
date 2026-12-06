@@ -8,3 +8,8 @@ header, footer { display: flex; align-items: center; gap: 8px; padding: 8px; }
 /* Loads after the theme is applied; .twin is the same image outside any slot. */
 .lazy { width: 300px; }
 .lazy img { max-width: 100%; height: auto; display: block; }
+/* Shoelace / Element Plus: a viewBox-only SVG sized by one side; the other follows its exact ratio. */
+.vbox { display: block; }
+.vb-w { display: block; width: 255px; height: auto; }
+.vb-h { display: block; height: 28px; width: auto; }
+.vb-n { display: block; }

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { AttributePatches, applyLogoAttributes, logoCss, safeLogoUrl } from './logo.js';
 
 const BASE = 'https://app.test/dash/';
-const noBox = (): null => null;
 
 function slot(technique: LogoSlot['technique'], selector = '.logo', kind: LogoSlot['kind'] = 'header'): LogoSlot {
   return { kind, selector, technique, width: 120, height: 32 };
@@ -62,41 +61,36 @@ describe('safeLogoUrl', () => {
 });
 
 describe('logoCss', () => {
-  it('replaces an img through content and keeps its natural size through size containment', () => {
-    const css = logoCss([logo('img', 'https://cdn.test/a.png')], BASE, () => ({ width: 600, height: 60 }));
-    expect(css.split('\n')).toEqual([
-      '.logo{content:url("https://cdn.test/a.png")!important;object-fit:contain!important;contain:size!important;contain-intrinsic-size:600px 60px!important}',
-      ':where(.logo){aspect-ratio:auto 600/60}',
-    ]);
-    // Never a fixed box: the host's own (responsive) width and height rules keep sizing it.
-    expect(css).not.toMatch(/(^|[;{])(width|height):/);
-  });
-
-  it('falls back to the slot size when the natural size is unknown, and to no sizing at all', () => {
-    for (const box of [null, { width: 0, height: 0 }, { width: Number.NaN, height: 5 }]) {
-      expect(logoCss([logo('img', '/a.png')], BASE, () => box)).toContain('contain-intrinsic-size:120px 32px!important}');
-    }
-    const unsized = { slot: { ...slot('img'), width: 0, height: Number.POSITIVE_INFINITY }, asset: { src: '/a.png' } };
-    expect(logoCss([unsized], BASE, noBox)).toBe('.logo{content:url("https://app.test/a.png")!important;object-fit:contain!important}');
+  it('paints the logo over an img, keeping the host image as its content so its size is never touched', () => {
+    const css = logoCss([logo('img', 'https://cdn.test/a.png')], BASE);
+    expect(css).toBe(
+      '.logo{background-image:url("https://cdn.test/a.png")!important;background-size:contain!important;' +
+        'background-repeat:no-repeat!important;background-position:center!important;' +
+        'background-origin:content-box!important;object-position:-99999px 0!important}',
+    );
+    // Regression (corpus: Shoelace, Element Plus): no replaced content and no measured size or ratio.
+    // naturalWidth/Height round a viewBox-only SVG's fractional size (516x154 -> 300x90), so any
+    // size rebuilt from them moves the box; keeping the host image as the content cannot.
+    expect(css).not.toMatch(/content:|contain:|intrinsic|aspect-ratio|(^|[;{])(width|height):/);
   });
 
   it('paints background-image and inline-svg slots, hiding the svg children', () => {
     const background =
       'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
-    expect(logoCss([logo('background-image', '/a.png', '.brand')], BASE, noBox)).toBe(
+    expect(logoCss([logo('background-image', '/a.png', '.brand')], BASE)).toBe(
       `.brand{background-image:url("https://app.test/a.png")!important;${background}}`,
     );
-    expect(logoCss([logo('inline-svg', '/a.svg', 'header svg')], BASE, noBox)).toBe(
+    expect(logoCss([logo('inline-svg', '/a.svg', 'header svg')], BASE)).toBe(
       `header svg{background-image:url("https://app.test/a.svg")!important;${background}}\nheader svg>*{opacity:0!important}`,
     );
   });
 
   it('emits no CSS for favicons, unsafe sources or unsafe selectors', () => {
-    expect(logoCss([logo('link-icon', '/a.png', 'link[rel="icon"]')], BASE, noBox)).toBe('');
-    expect(logoCss([logo('img', 'javascript:alert(1)')], BASE, noBox)).toBe('');
-    expect(logoCss([logo('img', 'data:text/html,<script>1</script>')], BASE, noBox)).toBe('');
-    expect(logoCss([logo('img', '/a.png', '.logo{} body{display:none} x')], BASE, noBox)).toBe('');
-    expect(logoCss([logo('img', '/a.png', '.a /* ')], BASE, noBox)).toBe('');
+    expect(logoCss([logo('link-icon', '/a.png', 'link[rel="icon"]')], BASE)).toBe('');
+    expect(logoCss([logo('img', 'javascript:alert(1)')], BASE)).toBe('');
+    expect(logoCss([logo('img', 'data:text/html,<script>1</script>')], BASE)).toBe('');
+    expect(logoCss([logo('img', '/a.png', '.logo{} body{display:none} x')], BASE)).toBe('');
+    expect(logoCss([logo('img', '/a.png', '.a /* ')], BASE)).toBe('');
   });
 
   it('cannot be broken out of through the URL', () => {
@@ -106,7 +100,7 @@ describe('logoCss', () => {
       'https://x.test/\\"); background: red; (',
     ];
     for (const src of hostile) {
-      const css = logoCss([logo('background-image', src)], BASE, noBox);
+      const css = logoCss([logo('background-image', src)], BASE);
       const background =
         'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
       const match = /^\.logo\{background-image:url\("(.*)"\)!important;(.*)\}$/s.exec(css);
@@ -143,7 +137,7 @@ describe('applyLogoAttributes', () => {
       const slot = { kind: 'favicon', selector: 'link[rel="icon"]', technique: 'link-icon', width: side, height: side } as const;
       applyLogoAttributes(doc, [{ slot, asset: { src: 'https://cdn.test/fav.png' } }], new AttributePatches());
       expect(doc.querySelector('link')?.getAttribute('href')).toBe('https://cdn.test/fav.png');
-      expect(logoCss([{ slot, asset: { src: 'https://cdn.test/fav.png' } }], BASE, () => null)).toBe('');
+      expect(logoCss([{ slot, asset: { src: 'https://cdn.test/fav.png' } }], BASE)).toBe('');
     }
   });
 

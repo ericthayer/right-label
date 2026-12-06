@@ -1,6 +1,6 @@
 import { compileTheme, type CompiledTheme, type ContrastWarning, type ThemeSpec, type TokenMap } from '@right-label/core';
 import type { DetectOptions } from '@right-label/detect';
-import { AttributePatches, applyLogoAttributes, logoCss, type Measure } from './logo.js';
+import { AttributePatches, applyLogoAttributes, logoCss } from './logo.js';
 import { observeHost } from './observe.js';
 import { buildOverrides, type SheetLike } from './overrides.js';
 import { createThemeSheet } from './sheet.js';
@@ -36,37 +36,23 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
     options.tokenMap ?? (await (await import('@right-label/detect')).detectTokenMap(root, options));
 
   const view = root.defaultView;
-  const measure: Measure = (selector) => {
-    try {
-      const image = root.querySelector(selector);
-      if (image?.localName !== 'img') return null;
-      const { naturalWidth: width, naturalHeight: height } = image as HTMLImageElement;
-      return { width, height };
-    } catch {
-      return null;
-    }
-  };
-
   let compiled: CompiledTheme = compileTheme(spec, tokenMap);
-  let overrides = '';
   let removed = false;
   const sheet = createThemeSheet(root);
   const patches = new AttributePatches();
   /** Parsed copies of stylesheets the CSSOM will not expose, by href. Null: unavailable. */
   const fetched = new Map<string, SheetLike | null>();
 
-  /** Re-measures and re-asserts the logos; cheap, so it runs on every host re-render. */
-  const renderLogos = (): void => {
-    sheet.set([compiled.css, overrides, logoCss(compiled.logos, root.baseURI, measure)].filter(Boolean).join('\n'));
-    applyLogoAttributes(root, compiled.logos, patches);
-  };
+  /** Re-asserts the logos' attributes; cheap, so it runs on every host re-render. */
+  const renderLogos = (): void => applyLogoAttributes(root, compiled.logos, patches);
 
   const render = (): void => {
-    overrides = buildOverrides(hostSheets(root), compiled.literals, {
+    const overrides = buildOverrides(hostSheets(root), compiled.literals, {
       baseUrl: root.baseURI,
       skip: sheet.owns,
       fallback: (href) => fetched.get(href),
     });
+    sheet.set([compiled.css, overrides, logoCss(compiled.logos, root.baseURI)].filter(Boolean).join('\n'));
     renderLogos();
   };
 

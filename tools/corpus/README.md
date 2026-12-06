@@ -20,10 +20,18 @@ node tools/corpus/run.mjs                      # live: hit the real sites
 node tools/corpus/run.mjs --record             # live, and save each site's network to out/har/<id>.har
 node tools/corpus/run.mjs --replay             # offline: serve every request from the HARs
 node tools/corpus/run.mjs --only hackernews,bootstrap-buttons
+node tools/corpus/run.mjs --sites tools/corpus/sites-holdout.json --replay   # another site list
 node tools/corpus/run.mjs --headful            # watch it
 node tools/corpus/run.mjs --rescore [--replay]  # recompute metrics from saved snapshots (no browser, no network)
 node tools/corpus/shots.mjs <dir> id[:label] ...   # side-by-side before/after PNGs
 ```
+
+`--sites <path>` takes another site list (same shape as `sites.json`, the
+default). `sites-holdout.json` is a held-out list: sites not used while tuning
+detect or runtime, run to check the results generalise. A list other than the
+default writes everything (HARs, results, report) under `out/<list name>/`,
+e.g. `out/sites-holdout/har/` and `out/sites-holdout/replay/report.md`, so it
+never mixes with the main corpus; every flag below works the same with it.
 
 Output (git-ignored) in `tools/corpus/out/`:
 

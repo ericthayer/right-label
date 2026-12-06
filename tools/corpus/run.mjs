@@ -2,9 +2,9 @@
 /**
  * Real-app corpus runner for auto mode. Not part of `pnpm test`.
  *
- *   node tools/corpus/run.mjs [--only id,id] [--record | --replay] [--headful]
+ *   node tools/corpus/run.mjs [--sites list.json] [--only id,id] [--record | --replay] [--headful]
  *
- * For each site in sites.json: load once, measure, inject detect+runtime,
+ * For each site in the site list (default sites.json): load once, measure, inject detect+runtime,
  * detect, apply a fixed test theme with the detected map, measure, remove,
  * measure. Writes out/<id>/result.json, before/after screenshots and
  * out/report.md. See README.md for what each metric means.
@@ -23,7 +23,11 @@ import { writeReport } from './lib/report.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
-const outDir = path.join(here, 'out');
+const sitesIdx = process.argv.indexOf('--sites');
+/** Site list (default sites.json). Any other list writes under out/<list name>/ so it never mixes with the main corpus. */
+const sitesPath = sitesIdx > 0 && process.argv[sitesIdx + 1] ? path.resolve(process.argv[sitesIdx + 1]) : path.join(here, 'sites.json');
+const listName = path.basename(sitesPath, '.json');
+const outDir = listName === 'sites' && path.dirname(sitesPath) === here ? path.join(here, 'out') : path.join(here, 'out', listName);
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const argv = process.argv.slice(2);
@@ -35,7 +39,7 @@ const mode = flag('--replay') ? 'replay' : flag('--record') ? 'record' : 'live';
 const rescore = flag('--rescore');
 
 /** @type {{ id: string, url: string, library: string, kind: string, notes: string }[]} */
-const sites = JSON.parse(readFileSync(path.join(here, 'sites.json'), 'utf8')).filter((/** @type {any} */ s) => !only || only.has(s.id));
+const sites = JSON.parse(readFileSync(sitesPath, 'utf8')).filter((/** @type {any} */ s) => !only || only.has(s.id));
 const THEME_COLORS = { primary: '#E8590C', secondary: '#1F3A5F', accent: '#0F766E' };
 const SAMPLE = 1500;
 /** Replays write next to, not over, the live results they are compared with. */

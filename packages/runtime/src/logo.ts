@@ -32,17 +32,11 @@ export function safeLogoUrl(src: unknown, base: string): string | null {
   }
 }
 
-/** Reads the natural size of a slot's image from the live page; null when unknown. */
-export type Measure = (selector: string) => { readonly width: number; readonly height: number } | null;
-
-const positive = (box: { readonly width: number; readonly height: number } | null): boolean =>
-  !!box && box.width > 0 && box.height > 0 && box.width * box.height < 1e12;
-
 const BACKGROUND =
   'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
 
 /** Stylesheet text for every CSS-rendered logo. Unsafe slots and assets are dropped. */
-export function logoCss(logos: readonly LogoReplacement[], base: string, measure: Measure): string {
+export function logoCss(logos: readonly LogoReplacement[], base: string): string {
   const rules: string[] = [];
   for (const { slot, asset } of logos) {
     const url = safeLogoUrl(asset.src, base);
@@ -50,16 +44,16 @@ export function logoCss(logos: readonly LogoReplacement[], base: string, measure
     const selector = slot.selector.trim();
     const image = `url(${cssString(url)})`;
     if (slot.technique === 'img') {
-      // The new image must not move anything, at any viewport width. Instead of
-      // locking the box in px, size containment makes the element keep the old
-      // image's natural size and ratio, so the host's own width/height/max-width
-      // rules size it exactly as before; the new image is fitted inside.
-      // The ratio rule has no specificity, so a host `aspect-ratio` still wins.
-      const measured = measure(selector);
-      const box = positive(measured) ? measured : positive(slot) ? slot : null;
-      const fit = box ? `;contain:size!important;contain-intrinsic-size:${box.width}px ${box.height}px!important` : '';
-      rules.push(`${selector}{content:${image}!important;object-fit:contain!important${fit}}`);
-      if (box) rules.push(`:where(${selector}){aspect-ratio:auto ${box.width}/${box.height}}`);
+      // The new image must not move anything, at any viewport width. The host
+      // image stays the element's content, so its natural size and ratio, and
+      // the box the host's rules derive from them, are untouched by
+      // construction: nothing is measured or rebuilt (naturalWidth/Height
+      // round a viewBox-only SVG's fractional size, 516x154 reads 300x90). It
+      // is shifted out of its content box, which clips it, and the new image
+      // is painted as a background fitted to that content box.
+      rules.push(
+        `${selector}{background-image:${image}!important;${BACKGROUND};background-origin:content-box!important;object-position:-99999px 0!important}`,
+      );
     } else if (slot.technique === 'background-image') {
       rules.push(`${selector}{background-image:${image}!important;${BACKGROUND}}`);
     } else if (slot.technique === 'inline-svg') {

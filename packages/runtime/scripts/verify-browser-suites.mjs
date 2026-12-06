@@ -24,6 +24,7 @@ export const LOGO_MAP = {
     { kind: 'header', selector: '#logo img[alt="Debian"]', technique: 'img', width: 120, height: 32 },
     { kind: 'other', selector: 'img[alt="logo"]', technique: 'img', width: 120, height: 32 },
     { kind: 'other', selector: '.responsive img', technique: 'img', width: 999, height: 9 },
+    { kind: 'other', selector: '.vbox img', technique: 'img', width: 255, height: 76 },
     { kind: 'other', selector: '.lazy img.late', technique: 'img', width: 50, height: 50 },
   ],
 };
@@ -73,12 +74,28 @@ export async function cascadeSuite({ open, same, check, css, paintOf }) {
 
 const boxes = (page) =>
   page.evaluate(() =>
-    JSON.stringify(Array.from(document.querySelectorAll('header img, footer img'), (img) => {
+    JSON.stringify(Array.from(document.querySelectorAll('header img, footer img, .below'), (img) => {
       const { width, height, x, y } = img.getBoundingClientRect();
       return [img.className || img.alt, x, y, width, height];
     })),
   );
-const content = (page, selector) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).content, selector);
+const vboxes = (page) => page.evaluate(() => JSON.stringify(Array.from(document.querySelectorAll('.vbox img, .below'), (e) => e.getBoundingClientRect().toJSON())));
+/** Pixels within 8 per channel of `rgb` in a base64 PNG screenshot, decoded by the page itself. */
+const countPixels = (page, png, rgb) =>
+  page.evaluate(async ([data, [r, g, b]]) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let n = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (Math.abs(pixels[i] - r) < 8 && Math.abs(pixels[i + 1] - g) < 8 && Math.abs(pixels[i + 2] - b) < 8) n++;
+    return n;
+  }, [png, rgb]);
+/** The swapped logo an img slot paints: the tenant logo is a background over the hidden host image. */
+const content = (page, selector) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundImage, selector);
 const loaded = (page) => page.waitForFunction(() => Array.from(document.images).every((img) => !img.src || img.complete));
 
 export async function logoSuite({ open, same, check, paintOf, layoutOf }) {
@@ -92,6 +109,7 @@ export async function logoSuite({ open, same, check, paintOf, layoutOf }) {
   const html0 = await page.content();
   const paint0 = await paintOf(page);
   const layout0 = await layoutOf(page);
+  const vbox0 = await vboxes(page);
   const shots0 = await Promise.all(['#logo img', 'footer img', '.rlogo'].map(async (s) => (await page.locator(s).screenshot()).toString('base64')));
   check('fixture sanity: responsive logo differs between the two widths', narrow0 !== wide0);
 
@@ -99,21 +117,25 @@ export async function logoSuite({ open, same, check, paintOf, layoutOf }) {
     window.theme = await RightLabel.applyTheme(spec, { tokenMap });
   }, [THEME(TENANT_LOGO), LOGO_MAP]);
   const url = (await content(page, '#logo img')) ?? '';
-  check('img[alt="Debian"] slot: logo swapped (content is the tenant logo)', url.includes(TENANT_LOGO), url);
+  check('img[alt="Debian"] slot: logo swapped (paints the tenant logo)', url.includes(TENANT_LOGO), url);
   check('img[alt="logo"] slot: logo swapped', ((await content(page, 'footer img')) ?? '').includes(TENANT_LOGO));
   same('alt-based selectors still match after apply', await page.evaluate(() => [document.querySelectorAll('#logo img[alt="Debian"]').length, document.querySelectorAll('img[alt="logo"]').length].join()), '1,1');
   same('alt-based slots are named through aria-label', await page.evaluate(() => [document.querySelector('#logo img').getAttribute('aria-label'), document.querySelector('footer img').getAttribute('aria-label')].join()), 'Tenant,Tenant');
   same('other slots get alt as before', await page.getAttribute('.rlogo', 'alt'), 'Tenant');
   const shots = await Promise.all(['#logo img', 'footer img', '.rlogo'].map(async (s) => (await page.locator(s).screenshot()).toString('base64')));
   check('every swapped logo shows new pixels', shots.every((shot, at) => shot !== shots0[at]));
+  same('the host image is hidden, not painted under the new logo (no #2563eb pixel left)', await countPixels(page, shots[2], [37, 99, 235]), 0);
+  check('fixture sanity: the unthemed logo is #2563eb', (await countPixels(page, shots0[2], [37, 99, 235])) > 1000);
   same('every logo box unchanged at 1400px', await boxes(page), wide0);
+  // Corpus repro (Shoelace, Element Plus): naturalWidth/Height round a viewBox-only SVG's fractional size.
+  same('viewBox-only SVG logos keep their exact box, and nothing below moves', await vboxes(page), vbox0);
   same('fonts and boxes byte-identical at 1400px', await layoutOf(page), layout0);
   await page.setViewportSize({ width: 500, height: 700 });
   same('responsive logos keep resizing: every box as unthemed at 500px', await boxes(page), narrow0);
   await page.setViewportSize({ width: 1400, height: 700 });
   same('and back at 1400px', await boxes(page), wide0);
 
-  // An image that only gets its source after the theme is applied is re-measured on load.
+  // An image that only gets its source after the theme is applied keeps the box it would have had.
   await page.evaluate(() => {
     document.getElementById('lazy').hidden = false;
     for (const img of document.querySelectorAll('.lazy img')) img.src = 'wide-logo.svg';

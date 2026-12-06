@@ -98,8 +98,8 @@ describe('applyTheme', () => {
     handle = await applyTheme(spec(RED, { header: { src: LOGO, alt: 'Tenant' }, favicon: { src: LOGO } }), {
       tokenMap: TOKEN_MAP,
     });
-    expect(themeCss()).toContain(`content: url("${LOGO}") !important`);
-    expect(themeCss()).toContain('contain-intrinsic-size: 120px 32px !important');
+    expect(themeCss()).toContain(`background-image: url("${LOGO}") !important`);
+    expect(themeCss()).toMatch(/object-position: -99999px 0(px)? !important/);
     expect(document.querySelector('img')?.getAttribute('alt')).toBe('Tenant');
     expect(document.querySelector('img')?.hasAttribute('src')).toBe(false);
     expect(document.querySelector('link')?.getAttribute('href')).toBe(LOGO);
@@ -107,7 +107,7 @@ describe('applyTheme', () => {
     handle.update(spec(RED, { favicon: { src: `${LOGO}?v=2` } }));
     expect(document.querySelector('img')?.getAttribute('alt')).toBe('Acme');
     expect(document.querySelector('link')?.getAttribute('href')).toBe(`${LOGO}?v=2`);
-    expect(themeCss()).not.toContain('content:');
+    expect(themeCss()).not.toContain('img.logo {');
 
     handle.remove();
     expect(document.adoptedStyleSheets).toHaveLength(0);
@@ -120,7 +120,7 @@ describe('applyTheme', () => {
       spec(RED, { header: { src: 'javascript:alert(1)' }, favicon: { src: 'data:text/html,<script>alert(1)</script>' } }),
       { tokenMap: TOKEN_MAP },
     );
-    expect(themeCss()).not.toMatch(/javascript|text\/html|content:/);
+    expect(themeCss()).not.toMatch(/javascript|text\/html|img\.logo \{/);
     expect(document.documentElement.outerHTML).toBe(before);
   });
 
@@ -156,7 +156,7 @@ describe('applyTheme', () => {
     const selector = '#logo img[alt="Debian"]';
     const tokenMap = { ...TOKEN_MAP, logoSlots: [{ kind: 'header', selector, technique: 'img', width: 120, height: 32 }] } as const;
     handle = await applyTheme(spec(RED, { header: { src: LOGO, alt: 'Tenant' } }), { tokenMap });
-    expect(themeCss()).toContain(`${selector} { content: url("${LOGO}") !important;`);
+    expect(themeCss()).toContain(`${selector} { background-image: url("${LOGO}") !important;`);
     expect(document.querySelector(selector)?.getAttribute('aria-label')).toBe('Tenant');
 
     // A framework replaces the element with a fresh one carrying the host's attributes.
