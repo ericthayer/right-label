@@ -40,8 +40,10 @@ const gz = (buffer) => `${gzipSync(buffer, { level: 9 }).length} B gzip (${buffe
 
 // ---- bundles -------------------------------------------------------------
 esbuild(join(out, 'runtime.js'), ['core', 'detect'], '--format=iife', '--global-name=RightLabel');
+const RUNTIME_BUDGET = 5120;
+const runtimeOnly = gzipSync(esbuild(join(out, 'a.js'), [], '--format=esm', '--minify'), { level: 9 }).length;
 const sizes = {
-  'runtime only (core + detect external)': gz(esbuild(join(out, 'a.js'), [], '--format=esm', '--minify')),
+  'runtime only (core + detect external)': `${gz(readFileSync(join(out, 'a.js')))}, budget ${RUNTIME_BUDGET} B`,
   'runtime + core (pinned mode, detect external)': gz(esbuild(join(out, 'b.js'), ['core'], '--format=esm', '--minify')),
   'runtime + core + detect (auto mode)': gz(esbuild(join(out, 'c.js'), ['core', 'detect'], '--format=esm', '--minify')),
 };
@@ -376,6 +378,7 @@ try {
 
 console.log('\n# bundle sizes (esbuild --minify, gzip -9)');
 for (const [name, size] of Object.entries(sizes)) console.log(`${name}: ${size}`);
+check(`runtime-only bundle within its ${RUNTIME_BUDGET} B gzip budget`, runtimeOnly <= RUNTIME_BUDGET, `${runtimeOnly} B`);
 const failed = results.filter((result) => !result.ok);
 console.log(`\n${results.length - failed.length}/${results.length} assertions passed`);
 process.exit(failed.length > 0 ? 1 : 0);
