@@ -29,9 +29,6 @@
     "@right-label/detect": "workspace:*",
     "@types/node": "^22.20.7"
   },
-  "peerDependencies": {
-    "playwright": ">=1.40.0"
-  },
   "peerDependenciesMeta": {
     "playwright": {
       "optional": true
