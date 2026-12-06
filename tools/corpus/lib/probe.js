@@ -7,6 +7,8 @@
  *   select(max)        picks the element sample once and keeps the references
  *   snapshot()         per sampled element: box, font, visible colour paint
  *   logo(selector)     box and image of the logo slot
+ *   intend(selectors)  pins the elements the logo rules match before apply
+ *   logoPaint(marker)  every element painted with the tenant logo after apply
  *
  * The probe only reads. It never writes attributes or styles to the page.
  */
@@ -185,6 +187,60 @@ export function installProbe() {
           cols,
         };
       });
+    },
+    /**
+     * Pins the elements each logo rule's selector matches before apply: what
+     * the theme intends to paint. Returns the match count per selector.
+     * @param {string[]} selectors
+     */
+    intend(selectors) {
+      /** @type {Set<Element>} */
+      const set = (this.intended = new Set());
+      return selectors.map((sel) => {
+        try {
+          const found = Array.from(document.querySelectorAll(sel));
+          found.forEach((el) => set.add(el));
+          return found.length;
+        } catch {
+          return 0;
+        }
+      });
+    },
+    /**
+     * Every element (light DOM and open shadow roots) whose computed
+     * background-image paints the tenant logo, with the facts that say
+     * whether it is the host's own header logo. `marker` is a substring of the
+     * tenant logo's URL.
+     * @param {string} marker
+     */
+    logoPaint(marker) {
+      const site = (/** @type {string} */ host) => host.split('.').slice(/\.(co|com|org|gov|ac|net)\.[a-z]{2}$/.test(host) ? -3 : -2).join('.');
+      const own = site(location.hostname);
+      const out = [];
+      const visit = (/** @type {ParentNode} */ root, /** @type {number} */ depth) => {
+        for (const el of Array.from(root.querySelectorAll('*'))) {
+          if (el.shadowRoot && depth < 3) visit(el.shadowRoot, depth + 1);
+          if (SKIP.has(el.localName) || !getComputedStyle(el).backgroundImage.includes(marker)) continue;
+          const r = el.getBoundingClientRect();
+          const link = /** @type {HTMLAnchorElement | null} */ (el.closest('a[href]'));
+          let offSite = false;
+          try {
+            const url = link ? new URL(link.getAttribute('href') ?? '', document.baseURI) : null;
+            offSite = !!url && /^https?:$/.test(url.protocol) && site(url.hostname) !== own;
+          } catch {}
+          out.push({
+            sel: describe(el),
+            intended: !!this.intended?.has(el),
+            top: Math.round(r.top + scrollY),
+            inHeader: !!el.closest('header, [role="banner"]'),
+            inFooter: !!el.closest('footer, [role="contentinfo"]'),
+            offSite,
+            href: link ? (link.getAttribute('href') ?? '').slice(0, 80) : null,
+          });
+        }
+      };
+      visit(document, 0);
+      return out;
     },
     /** @param {string} selector */
     logo(selector) {

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'">
+<title>Look-alike logos</title>
+<link rel="stylesheet" href="css/logos.css">
+<script src="/runtime.js"></script>
+</head>
+<body>
+<!-- The host's logo, and other companies' logos that a naive `img.logo` also matches. -->
+<header class="site"><a href="/"><img class="logo" src="logo.svg" alt="Acme"></a></header>
+<main>
+<aside class="toc"><nav><a href="https://sponsor.example/"><img class="logo" id="sponsor" src="logo.svg" alt="Sponsor"></a></nav></aside>
+<section class="partners"><img class="logo" id="partner" src="logo.svg" alt="Partner"></section>
+</main>
+<footer><img class="logo" id="footer-partner" src="logo.svg" alt="Partner"></footer>
+<section id="later"></section>
+</body>
+</html>

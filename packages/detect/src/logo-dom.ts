@@ -70,9 +70,28 @@ function ancestorHasLogoName(element: Element): boolean {
   return false;
 }
 
-function isHomeLink(root: Document, link: Element | null): boolean {
+/** `docs.acme.com` → `acme.com`, `www.gov.uk` → `www.gov.uk`: the registrable part, approximately. */
+function siteOf(hostname: string): string {
+  return hostname.split('.').slice(/\.(co|com|org|gov|ac|net)\.[a-z]{2}$/.test(hostname) ? -3 : -2).join('.');
+}
+
+/** True when the link leads to another site (http(s) on another registrable domain than the page). */
+function linksOffSite(root: Document, link: Element | null): boolean {
   const href = link?.getAttribute('href');
   if (href === null || href === undefined) return false;
+  try {
+    const base = new URL(root.baseURI || root.URL);
+    const url = new URL(href, base);
+    return /^https?:$/.test(base.protocol) && /^https?:$/.test(url.protocol) && siteOf(url.hostname) !== siteOf(base.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function isHomeLink(root: Document, link: Element | null): boolean {
+  const href = link?.getAttribute('href');
+  // `#…` stays on the current page: a placeholder or in-page link, not a link home.
+  if (href === null || href === undefined || href.startsWith('#')) return false;
   if (href === '/' || href === './') return true;
   try {
     const base = new URL(root.baseURI || root.URL);
@@ -165,9 +184,11 @@ function featuresOf(
     ` ${link?.getAttribute('aria-label') ?? ''}`;
   const partial = {
     inBanner: banner !== null,
+    inHeader: closest(element, 'header, [role="banner"]') !== null,
     firstInBanner,
     inFooter: closest(element, 'footer, [role="contentinfo"]') !== null,
     inHomeLink: isHomeLink(root, link),
+    linksOffSite: linksOffSite(root, link),
     ownLogoName: hasLogoName(element),
     ancestorLogoName: ancestorHasLogoName(element),
     labelSaysLogo: /logo/i.test(label),
@@ -209,7 +230,7 @@ function faviconSlots(root: Document): LogoSlot[] {
     if (selector === null) continue;
     const touch = /apple-touch-icon/i.test(link.getAttribute('rel') ?? '');
     const size = parseIconSize(link.getAttribute('sizes'), touch ? DEFAULT_TOUCH_ICON_SIZE : DEFAULT_ICON_SIZE);
-    slots.push({ kind: 'favicon', selector, technique: 'link-icon', ...size });
+    slots.push({ kind: 'favicon', selector, technique: 'link-icon', ...size, matches: 1 });
   }
   return slots;
 }

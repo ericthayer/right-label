@@ -91,6 +91,13 @@ export interface LogoSlot {
   /** Rendered box in CSS pixels, kept so a swap cannot shift layout. */
   readonly width: number;
   readonly height: number;
+  /**
+   * How many elements `selector` matched when the slot was detected (detect
+   * always records 1). The runtime refuses to paint a slot whose selector
+   * now matches more, so a map gone stale cannot put the logo on someone
+   * else's content. Optional: maps without it are not count-checked.
+   */
+  readonly matches?: number;
 }
 
 /**

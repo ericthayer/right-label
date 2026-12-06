@@ -83,11 +83,11 @@ describe('detectLogoSlots', () => {
     );
     const slots = detectLogoSlots(doc);
     expect(slots).toEqual([
-      { kind: 'header', selector: 'a[href="/"] > img', technique: 'img', width: 120, height: 32 },
-      { kind: 'other', selector: '#footer-logo', technique: 'inline-svg', width: 100, height: 24 },
-      { kind: 'favicon', selector: 'link[rel="icon"][sizes="32x32"]', technique: 'link-icon', width: 32, height: 32 },
-      { kind: 'favicon', selector: 'link[rel="icon"][sizes="16x16"]', technique: 'link-icon', width: 16, height: 16 },
-      { kind: 'favicon', selector: 'link[rel="apple-touch-icon"]', technique: 'link-icon', width: 180, height: 180 },
+      { kind: 'header', selector: 'a[href="/"] > img', technique: 'img', width: 120, height: 32, matches: 1 },
+      { kind: 'other', selector: '#footer-logo', technique: 'inline-svg', width: 100, height: 24, matches: 1 },
+      { kind: 'favicon', selector: 'link[rel="icon"][sizes="32x32"]', technique: 'link-icon', width: 32, height: 32, matches: 1 },
+      { kind: 'favicon', selector: 'link[rel="icon"][sizes="16x16"]', technique: 'link-icon', width: 16, height: 16, matches: 1 },
+      { kind: 'favicon', selector: 'link[rel="apple-touch-icon"]', technique: 'link-icon', width: 180, height: 180, matches: 1 },
     ]);
     for (const slot of slots) expect(doc.querySelectorAll(slot.selector)).toHaveLength(1);
   });
@@ -95,7 +95,7 @@ describe('detectLogoSlots', () => {
   it('anchors an unlabelled logo on the home link instead of a hashed class', () => {
     const doc = page('', '<nav><a href="/"><svg class="css-9x8y7z" width="90" height="20"></svg></a><a href="/docs"><svg width="20" height="20"></svg></a></nav>');
     expect(detectLogoSlots(doc)).toEqual([
-      { kind: 'header', selector: 'a[href="/"] > svg', technique: 'inline-svg', width: 90, height: 20 },
+      { kind: 'header', selector: 'a[href="/"] > svg', technique: 'inline-svg', width: 90, height: 20, matches: 1 },
     ]);
   });
 
@@ -111,9 +111,9 @@ describe('detectLogoSlots', () => {
        </header>`,
     );
     expect(detectLogoSlots(doc)).toEqual([
-      { kind: 'header', selector: 'img.logo', technique: 'img', width: 0, height: 0 },
-      { kind: 'header', selector: 'svg[aria-label="Acme mark"]', technique: 'inline-svg', width: 0, height: 0 },
-      { kind: 'favicon', selector: 'link[rel="icon"]', technique: 'link-icon', width: 32, height: 32 },
+      { kind: 'header', selector: 'img.logo', technique: 'img', width: 0, height: 0, matches: 1 },
+      { kind: 'header', selector: 'svg[aria-label="Acme mark"]', technique: 'inline-svg', width: 0, height: 0, matches: 1 },
+      { kind: 'favicon', selector: 'link[rel="icon"]', technique: 'link-icon', width: 32, height: 32, matches: 1 },
     ]);
   });
 
@@ -129,6 +129,26 @@ describe('detectLogoSlots', () => {
 
   it('does not treat a generic logo label as the site name', () => {
     const doc = page('', '<nav><img class="logo" src="/l.svg" alt="Home"><svg role="img" aria-label="Home feed"></svg></nav>');
+    expect(detectLogoSlots(doc).map((slot) => slot.selector)).toEqual(['img.logo']);
+  });
+
+  it('skips marks that link to another site, and fragment-only links (corpus: Element Plus, Vuetify, Chakra, Catalyst)', () => {
+    const doc = page(
+      '<base href="https://acme.test/docs/">',
+      `<header>
+         <a href="/"><img class="logo" src="/l.svg" alt="Acme"></a>
+         <a href="https://opencollective.com/acme" aria-label="Sponsor Acme"><svg class="logo-oc" width="16" height="16"></svg></a>
+       </header>
+       <main><aside><nav>
+         <a href="https://sponsor.example/"><img src="/s.png" alt="Sponsor" width="95" height="42"></a>
+         <a href="#"><svg width="20" height="20"></svg></a>
+       </nav></aside></main>`,
+    );
+    expect(detectLogoSlots(doc)).toEqual([{ kind: 'header', selector: 'img.logo', technique: 'img', width: 0, height: 0, matches: 1 }]);
+  });
+
+  it('keeps a logo that links to another host of the same site', () => {
+    const doc = page('<base href="https://docs.acme.test/guide/">', '<header><a href="https://www.acme.test/"><img class="logo" src="/l.svg"></a></header>');
     expect(detectLogoSlots(doc).map((slot) => slot.selector)).toEqual(['img.logo']);
   });
 

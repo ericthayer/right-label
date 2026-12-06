@@ -1,8 +1,15 @@
 import type { LogoReplacement, LogoSlot } from '@right-label/core';
 import { describe, expect, it } from 'vitest';
-import { AttributePatches, applyLogoAttributes, logoCss, safeLogoUrl } from './logo.js';
+import { AttributePatches, applyLogoAttributes, guardLogos, logoCss, safeLogoUrl } from './logo.js';
 
 const BASE = 'https://app.test/dash/';
+
+/** An empty document whose base URL is BASE: what relative logo URLs resolve against. */
+function baseDoc(): Document {
+  const doc = document.implementation.createHTMLDocument('t');
+  doc.head.innerHTML = `<base href="${BASE}">`;
+  return doc;
+}
 
 function slot(technique: LogoSlot['technique'], selector = '.logo', kind: LogoSlot['kind'] = 'header'): LogoSlot {
   return { kind, selector, technique, width: 120, height: 32 };
@@ -62,7 +69,7 @@ describe('safeLogoUrl', () => {
 
 describe('logoCss', () => {
   it('paints the logo over an img, keeping the host image as its content so its size is never touched', () => {
-    const css = logoCss([logo('img', 'https://cdn.test/a.png')], BASE);
+    const css = logoCss([logo('img', 'https://cdn.test/a.png')], baseDoc());
     expect(css).toBe(
       '.logo{background-image:url("https://cdn.test/a.png")!important;background-size:contain!important;' +
         'background-repeat:no-repeat!important;background-position:center!important;' +
@@ -77,20 +84,20 @@ describe('logoCss', () => {
   it('paints background-image and inline-svg slots, hiding the svg children', () => {
     const background =
       'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
-    expect(logoCss([logo('background-image', '/a.png', '.brand')], BASE)).toBe(
+    expect(logoCss([logo('background-image', '/a.png', '.brand')], baseDoc())).toBe(
       `.brand{background-image:url("https://app.test/a.png")!important;${background}}`,
     );
-    expect(logoCss([logo('inline-svg', '/a.svg', 'header svg')], BASE)).toBe(
+    expect(logoCss([logo('inline-svg', '/a.svg', 'header svg')], baseDoc())).toBe(
       `header svg{background-image:url("https://app.test/a.svg")!important;${background}}\nheader svg>*{opacity:0!important}`,
     );
   });
 
   it('emits no CSS for favicons, unsafe sources or unsafe selectors', () => {
-    expect(logoCss([logo('link-icon', '/a.png', 'link[rel="icon"]')], BASE)).toBe('');
-    expect(logoCss([logo('img', 'javascript:alert(1)')], BASE)).toBe('');
-    expect(logoCss([logo('img', 'data:text/html,<script>1</script>')], BASE)).toBe('');
-    expect(logoCss([logo('img', '/a.png', '.logo{} body{display:none} x')], BASE)).toBe('');
-    expect(logoCss([logo('img', '/a.png', '.a /* ')], BASE)).toBe('');
+    expect(logoCss([logo('link-icon', '/a.png', 'link[rel="icon"]')], baseDoc())).toBe('');
+    expect(logoCss([logo('img', 'javascript:alert(1)')], baseDoc())).toBe('');
+    expect(logoCss([logo('img', 'data:text/html,<script>1</script>')], baseDoc())).toBe('');
+    expect(logoCss([logo('img', '/a.png', '.logo{} body{display:none} x')], baseDoc())).toBe('');
+    expect(logoCss([logo('img', '/a.png', '.a /* ')], baseDoc())).toBe('');
   });
 
   it('cannot be broken out of through the URL', () => {
@@ -100,7 +107,7 @@ describe('logoCss', () => {
       'https://x.test/\\"); background: red; (',
     ];
     for (const src of hostile) {
-      const css = logoCss([logo('background-image', src)], BASE);
+      const css = logoCss([logo('background-image', src)], baseDoc());
       const background =
         'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
       const match = /^\.logo\{background-image:url\("(.*)"\)!important;(.*)\}$/s.exec(css);
@@ -108,6 +115,63 @@ describe('logoCss', () => {
       // Inside the string every quote, backslash and newline is a hex escape.
       expect(match?.[1]).toMatch(/^(?:[^"\\\n]|\\[0-9a-f]+ )*$/);
     }
+  });
+});
+
+describe('guardLogos', () => {
+  const LOOKALIKES = `<header><a href="/"><img class="logo" id="own" src="/l.png" alt="Acme"></a></header>
+    <main><aside><nav><a href="https://sponsor.test/"><img class="logo" id="sponsor" src="/s.png"></a></nav></aside>
+    <section><img class="logo" id="partner" src="/p.png"></section></main>
+    <footer><img class="logo" id="footer" src="/f.png"></footer>`;
+
+  function host(html = LOOKALIKES): Document {
+    const doc = document.implementation.createHTMLDocument('t');
+    doc.body.innerHTML = html;
+    return doc;
+  }
+  function painted(doc: Document, logos: readonly LogoReplacement[]): string[] {
+    return guardLogos(doc, logos).flatMap(({ slot }) => Array.from(doc.querySelectorAll(slot.selector), (e) => e.id));
+  }
+
+  function guarded(selector: string, kind: LogoSlot['kind'], matches?: number): LogoReplacement {
+    const base = slot('img', selector, kind);
+    return { slot: matches === undefined ? base : { ...base, matches }, asset: { src: '/new.png', alt: 'Tenant' } };
+  }
+
+  it('confines a header slot that matches inside a header landmark to header landmarks', () => {
+    // A naive pinned selector without a recorded count: only the host's own logo is painted.
+    expect(painted(host(), [guarded('img.logo', 'header')])).toEqual(['own']);
+    const [scoped] = guardLogos(host(), [guarded('img.logo', 'header')]);
+    expect(scoped?.slot.selector).toBe(':where(header,[role="banner"]) :is(img.logo)');
+  });
+
+  it('refuses a slot whose selector matches more elements than detect recorded', () => {
+    expect(guardLogos(host(), [guarded('main img.logo', 'header', 1)])).toEqual([]);
+    expect(guardLogos(host(), [guarded('img.logo', 'other', 1)])).toEqual([]);
+    expect(painted(host(), [guarded('img.logo', 'other', 4)])).toEqual(['own', 'sponsor', 'partner', 'footer']);
+    // Counted inside the landmark: another mark in the header itself is still too many.
+    const twice = host(LOOKALIKES.replace('</header>', '<img class="logo" id="second"></header>'));
+    expect(guardLogos(twice, [guarded('img.logo', 'header', 1)])).toEqual([]);
+    expect(painted(host(), [guarded('img.logo', 'header', 1)])).toEqual(['own']);
+  });
+
+  it('leaves landmark-less hosts, unmatched slots and favicons as they are', () => {
+    const plain = host('<table><tr><td><a href="/"><img class="logo" id="own"></a></td></tr></table>');
+    const logos = [guarded('img.logo', 'header', 1), guarded('.missing', 'header', 1), logo('link-icon', '/f.png', 'link[rel="icon"]')];
+    expect(guardLogos(plain, logos)).toEqual(logos);
+  });
+
+  it('drops unsafe and unparsable selectors', () => {
+    expect(guardLogos(host(), [guarded('img.logo{}', 'header'), guarded('img:has(', 'header')])).toEqual([]);
+  });
+
+  it('logoCss and applyLogoAttributes paint only what the guard keeps', () => {
+    const doc = host();
+    const logos = [guarded('img.logo', 'header')];
+    expect(logoCss(logos, doc)).toMatch(/^:where\(header,\[role="banner"\]\) :is\(img\.logo\)\{background-image/);
+    expect(logoCss([guarded('img.logo', 'other', 1)], doc)).toBe('');
+    applyLogoAttributes(doc, logos, new AttributePatches());
+    expect(Array.from(doc.querySelectorAll('img'), (img) => img.getAttribute('alt'))).toEqual(['Tenant', null, null, null]);
   });
 });
 
@@ -137,7 +201,7 @@ describe('applyLogoAttributes', () => {
       const slot = { kind: 'favicon', selector: 'link[rel="icon"]', technique: 'link-icon', width: side, height: side } as const;
       applyLogoAttributes(doc, [{ slot, asset: { src: 'https://cdn.test/fav.png' } }], new AttributePatches());
       expect(doc.querySelector('link')?.getAttribute('href')).toBe('https://cdn.test/fav.png');
-      expect(logoCss([{ slot, asset: { src: 'https://cdn.test/fav.png' } }], BASE)).toBe('');
+      expect(logoCss([{ slot, asset: { src: 'https://cdn.test/fav.png' } }], baseDoc())).toBe('');
     }
   });
 

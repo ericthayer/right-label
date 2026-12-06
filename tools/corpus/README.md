@@ -73,12 +73,14 @@ the page may then differ from the recording.
    screenshot `before`.
 4. Inject the IIFE bundle (`detect` + `core` + `runtime` built from source with
    `pnpm exec esbuild`). `detectWithReport(document, { fetchStylesheet })`,
-   then `applyTheme(testTheme, { tokenMap: detected, fetchStylesheet })`.
+   Before applying, pin the elements the page-logo rules match (see foreign
+   logo swaps), then `applyTheme(testTheme, { tokenMap: detected, fetchStylesheet })`.
    `fetchStylesheet` is a `page.exposeFunction` bridge that fetches from Node,
    like the extension's service worker: http(s) only, no credentials, 15 s
    timeout, 5 MB cap, `text/css` (or a `.css` URL with a generic type).
 5. Wait until two consecutive snapshots agree (transitions finished, max 4 s):
-   snapshot C, screenshot `after`. `remove()`, wait stable: snapshot D. Apply
+   snapshot C, the list of elements painted with the tenant logo, screenshot
+   `after`. `remove()`, wait stable: snapshot D. Apply
    again (same map), snapshot C2, remove: a layout diff counts only when it
    reproduces in C2 and is undone in D, so tickers and carousels are not
    blamed on the tool.
@@ -107,6 +109,7 @@ computed values.
 | layout diffs | stable elements whose bounding box or font-family/size/weight/line-height/letter-spacing differ after apply, reproduce in the second apply and are undone by remove(). Moves that do not are reported as `layout.notReverted` (host animation). The header logo element is excluded and checked on its own |
 | logo | header slot found, rendered image changed, box size kept; `selectorLost` when the slot selector no longer matches its element after apply |
 | remove mismatches | stable elements whose paint after `remove()` differs from before apply |
+| foreign logo swaps | elements painted with the tenant logo that are not the host's own header logo, shown as foreign/painted. Before apply the probe pins every element the painted logo rules' selectors match (`logo.rules` in `result.json` lists each selector with its count); after apply it finds every element, light DOM and open shadow roots, whose computed `background-image` paints the tenant logo. A painted element is foreign when it was not matched by a logo rule before apply (a selector that over-matches or drifted), sits in a footer, sits outside the page header (not inside `header`/`[role=banner]` and 200 px or more from the top), or is inside a link to another site (registrable domain; a logo that links away is that site's logo: sponsor, partner, social). Judged independently of detect's scoring, so a slot detect itself got wrong is caught too. Each one is listed with its reason under "Foreign logo swaps" in `report.md` |
 | errors | console errors and page errors after injection that did not occur before it |
 | detect+apply ms | wall time of `detectWithReport` and `applyTheme` in the page (apply includes fetching unreadable sheets through the bridge) |
 
@@ -114,7 +117,8 @@ computed values.
 
 - **fail** — the tool broke something it promises unconditionally: any layout or
   typography diff, any `remove()` mismatch, any page error introduced by
-  injection, or the run itself crashed. These are never acceptable on any
+  injection, any foreign logo swap (a tenant's brand on someone else's
+  content is worse than a missed logo), or the run itself crashed. These are never acceptable on any
   host, so the threshold is zero.
 - **warn** — auto mode produced a visibly wrong or weak result: coverage < 0.5
   (detect's own estimate that most coloured surface is out of reach), any false

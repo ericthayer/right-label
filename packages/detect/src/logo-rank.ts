@@ -3,6 +3,7 @@ import type { LogoSlot, LogoSlotKind, LogoTechnique } from '@right-label/core';
 
 export interface LogoFeatures {
   readonly technique: LogoTechnique;
+  /** Verified to match this element and nothing else when the features were read. */
   readonly selector: string;
   readonly width: number;
   readonly height: number;
@@ -10,11 +11,15 @@ export interface LogoFeatures {
   readonly top: number | null;
   /** Inside `header`, `nav` or `[role=banner]`. */
   readonly inBanner: boolean;
+  /** Inside `header` or `[role=banner]`: the page header proper, wherever it sits. */
+  readonly inHeader: boolean;
   /** The first image or SVG of its banner: where logos conventionally sit. */
   readonly firstInBanner: boolean;
   readonly inFooter: boolean;
   /** Inside a link to the site root. */
   readonly inHomeLink: boolean;
+  /** Inside a link to another site: a sponsor, partner or social mark, never the host's logo. */
+  readonly linksOffSite: boolean;
   /** "logo"/"brand" in the element's own class or id. */
   readonly ownLogoName: boolean;
   /** "logo"/"brand" in the class or id of a near ancestor. */
@@ -54,15 +59,29 @@ export function scoreLogo(f: LogoFeatures): number {
   return score;
 }
 
+/** Distance from the top of the document, CSS pixels, that still counts as the page header. */
+export const HEADER_BAND = 200;
+
+/**
+ * Header when it sits in the page header: inside `header`/`[role=banner]`, or
+ * near the top. A `nav` alone only counts when it cannot be measured: a nav
+ * far down the page is a sidebar or table of contents.
+ */
 export function logoKind(f: LogoFeatures): LogoSlotKind {
   if (f.inFooter) return 'other';
-  return f.inBanner || (f.top !== null && f.top < 200) ? 'header' : 'other';
+  if (f.top === null) return f.inBanner ? 'header' : 'other';
+  return f.inHeader || f.top < HEADER_BAND ? 'header' : 'other';
 }
 
-/** Page logos, best first. Ties keep document order. */
+/**
+ * Page logos, best first. Ties keep document order. Marks linking to another
+ * site are dropped. Each slot records `matches: 1`: its selector was verified
+ * to match its element alone, and the runtime refuses to paint more.
+ */
 export function rankLogos(candidates: readonly LogoFeatures[]): LogoSlot[] {
   const seen = new Set<string>();
   return candidates
+    .filter((features) => !features.linksOffSite)
     .map((features) => ({ features, score: scoreLogo(features) }))
     .filter((entry) => entry.score >= LOGO_THRESHOLD)
     .sort((a, b) => b.score - a.score || a.features.order - b.features.order)
@@ -73,6 +92,7 @@ export function rankLogos(candidates: readonly LogoFeatures[]): LogoSlot[] {
       technique: features.technique,
       width: Math.round(features.width),
       height: Math.round(features.height),
+      matches: 1,
     }));
 }
 

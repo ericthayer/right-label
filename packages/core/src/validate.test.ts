@@ -79,6 +79,15 @@ describe('isTokenMap', () => {
     expect(isTokenMap(withSlot({ ...slot, height: '32' }))).toBe(false);
   });
 
+  it('accepts an optional recorded match count, a positive integer', () => {
+    const slot = full.logoSlots[0];
+    expect(isTokenMap(withSlot({ ...slot, matches: 1 }))).toBe(true);
+    expect(isTokenMap(withSlot({ ...slot, matches: 3 }))).toBe(true);
+    for (const matches of [0, -1, 1.5, '1', null, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(isTokenMap(withSlot({ ...slot, matches })), String(matches)).toBe(false);
+    }
+  });
+
   it('rejects coverage outside 0..1', () => {
     for (const coverage of [-0.1, 1.1, Number.NaN, '0.5', null]) expect(isTokenMap({ ...full, coverage })).toBe(false);
   });
