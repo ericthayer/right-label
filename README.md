@@ -28,9 +28,11 @@ to colour properties.
 | `packages/detect` | `@right-label/detect` | Finds colour tokens and logo slots on a live page |
 | `packages/runtime` | `@right-label/runtime` | Applies a theme; `<right-label-theme>` |
 | `packages/studio` | `@right-label/studio` | Editor UI; `<right-label-studio>` |
+| `packages/cli` | `@right-label/cli` | `right-label scan` / `check`: pinned maps from a running app, drift checks in CI |
 | `apps/extension` | private | Chrome MV3 side panel for authoring on any URL |
 
-Dependencies flow one way: `core` ← `detect` ← `runtime` ← `studio` ← `extension`.
+Dependencies flow one way: `core` ← `detect` ← `runtime` ← `studio` ← `extension`;
+`cli` uses `core` and bundles `detect` into the script it injects.
 The shared contracts live in `packages/core/src/types.ts`.
 
 ## Develop
@@ -44,6 +46,18 @@ pnpm build       # packages to dist/, extension to apps/extension/dist
 ```
 
 Load `apps/extension/dist` as an unpacked extension in `chrome://extensions`.
+
+Real-browser checks (need Playwright with Chromium; not part of `pnpm test`):
+
+```sh
+node packages/detect/scripts/verify-browser.mjs
+node packages/runtime/scripts/verify-browser.mjs
+node packages/cli/scripts/verify-browser.mjs
+```
+
+## Docs
+
+- [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
 
 ## Status
 
