@@ -69,6 +69,15 @@ importers:
         specifier: workspace:*
         version: link:../detect
 
+  packages/server:
+    dependencies:
+      '@right-label/core':
+        specifier: workspace:*
+        version: link:../core
+      '@right-label/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
   packages/studio:
     dependencies:
       '@right-label/core':
