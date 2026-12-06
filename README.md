@@ -28,11 +28,13 @@ to colour properties.
 | `packages/detect` | `@right-label/detect` | Finds colour tokens and logo slots on a live page |
 | `packages/runtime` | `@right-label/runtime` | Applies a theme; `<right-label-theme>` |
 | `packages/studio` | `@right-label/studio` | Editor UI; `<right-label-studio>` |
+| `packages/server` | `@right-label/server` | `renderThemeHead`: the theme in the first HTML response (Node, edge, static) |
 | `packages/cli` | `@right-label/cli` | `right-label scan` / `check`: pinned maps from a running app, drift checks in CI |
 | `apps/extension` | private | Chrome MV3 side panel for authoring on any URL |
 
 Dependencies flow one way: `core` ← `detect` ← `runtime` ← `studio` ← `extension`;
-`cli` uses `core` and bundles `detect` into the script it injects.
+`server` uses `core` and the runtime's DOM-free logo CSS; `cli` uses `core` and bundles
+`detect` into the script it injects.
 The shared contracts live in `packages/core/src/types.ts`.
 
 ## Develop
@@ -53,11 +55,13 @@ Real-browser checks (need Playwright with Chromium; not part of `pnpm test`):
 node packages/detect/scripts/verify-browser.mjs
 node packages/runtime/scripts/verify-browser.mjs
 node packages/cli/scripts/verify-browser.mjs
+node packages/server/scripts/verify-browser.mjs
 ```
 
 ## Docs
 
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
+- [Flash-free first paint](docs/first-paint.md): render the theme on the server; what can and cannot be in the first frame.
 
 ## Status
 
