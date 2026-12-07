@@ -68,7 +68,8 @@ function isLogoSlot(value: unknown): value is LogoSlot {
     techniques.includes(value['technique']) &&
     isString(value['selector']) &&
     isSize(value['width']) &&
-    isSize(value['height'])
+    isSize(value['height']) &&
+    (value['matches'] === undefined || (Number.isInteger(value['matches']) && Number(value['matches']) >= 1))
   );
 }
 

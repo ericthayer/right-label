@@ -4,7 +4,8 @@
  *
  * `LogoAsset.src` and the token map's selectors are untrusted. A logo is only
  * ever rendered through CSS `url()` or a link `href` (both script-inert), and
- * never inserted as markup.
+ * never inserted as markup. Slots go through `guardLogos` first, so the
+ * tenant logo lands only on the element(s) the map was made for.
  */
 import { isSafeScope, type LogoReplacement } from '@right-label/core';
 import { cssString } from './overrides.js';
@@ -32,16 +33,64 @@ export function safeLogoUrl(src: unknown, base: string): string | null {
   }
 }
 
+/** Where a page keeps its header. */
+const HEADER = 'header,[role="banner"]';
+
+const inHeader = (element: Element): boolean => !!element.parentElement?.closest(HEADER);
+
+/**
+ * The page-logo slots it is safe to paint on `root` now. Detect decides which
+ * element is the logo; this only keeps a map that no longer fits the page
+ * (pinned across deploys, naive hand-written selectors, content rendered
+ * later) from painting the tenant logo on anything else:
+ *
+ * - a header slot that matches inside a `header`/`[role=banner]` is confined
+ *   to header landmarks, in the CSS itself, so look-alikes elsewhere (a
+ *   sponsor in a sidebar, a partner wall, the footer) are never painted, also
+ *   when they render later;
+ * - a slot whose selector matches more elements than detect recorded
+ *   (`matches`) is refused outright: the map is stale and nothing says which
+ *   match is the logo.
+ *
+ * Favicon slots pass through; only icon links ever get their `href`.
+ * Unsafe or unparsable selectors are dropped.
+ */
+export function guardLogos(root: Document, logos: readonly LogoReplacement[]): LogoReplacement[] {
+  const out: LogoReplacement[] = [];
+  for (const logo of logos) {
+    const { slot } = logo;
+    if (slot.technique === 'link-icon') {
+      out.push(logo);
+      continue;
+    }
+    if (!isSafeScope(slot.selector)) continue;
+    let selector = slot.selector.trim();
+    let found: Element[];
+    try {
+      found = Array.from(root.querySelectorAll(selector));
+    } catch {
+      continue;
+    }
+    if (slot.kind === 'header' && found.some(inHeader)) {
+      found = found.filter(inHeader);
+      selector = `:where(${HEADER}) :is(${selector})`;
+    }
+    if (found.length > (slot.matches ?? Infinity)) continue;
+    out.push(selector === slot.selector ? logo : { slot: { ...slot, selector }, asset: logo.asset });
+  }
+  return out;
+}
+
 const BACKGROUND =
   'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
 
-/** Stylesheet text for every CSS-rendered logo. Unsafe slots and assets are dropped. */
-export function logoCss(logos: readonly LogoReplacement[], base: string): string {
+/** Stylesheet text for every CSS-rendered logo on `root`. Unsafe or refused slots and unsafe assets are dropped. */
+export function logoCss(logos: readonly LogoReplacement[], root: Document): string {
   const rules: string[] = [];
-  for (const { slot, asset } of logos) {
-    const url = safeLogoUrl(asset.src, base);
-    if (url === null || !isSafeScope(slot.selector)) continue;
-    const selector = slot.selector.trim();
+  for (const { slot, asset } of guardLogos(root, logos)) {
+    const url = safeLogoUrl(asset.src, root.baseURI);
+    if (url === null) continue;
+    const { selector } = slot;
     const image = `url(${cssString(url)})`;
     if (slot.technique === 'img') {
       // The new image must not move anything, at any viewport width. The host
@@ -117,7 +166,7 @@ function isIconLink(element: Element): boolean {
 
 /**
  * Applies the attribute half of logo replacement: favicon `href`s and the
- * images' accessible name. Idempotent, so it doubles as the re-assert after a
+ * images' accessible name, on the slots `guardLogos` keeps. Idempotent, so it doubles as the re-assert after a
  * host re-render. Only icon links ever get an `href` and only images a name,
  * whatever the token map's selectors match.
  */
@@ -126,7 +175,7 @@ export function applyLogoAttributes(
   logos: readonly LogoReplacement[],
   patches: AttributePatches,
 ): void {
-  for (const { slot, asset } of logos) {
+  for (const { slot, asset } of guardLogos(root, logos)) {
     const favicon = slot.technique === 'link-icon';
     const alt = slot.technique === 'img' && typeof asset.alt === 'string' ? asset.alt : null;
     if (!favicon && alt === null) continue;

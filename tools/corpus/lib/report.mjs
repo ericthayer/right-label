@@ -5,7 +5,8 @@ import { chroma } from './compare.mjs';
 /**
  * Thresholds. See README.md for the reasoning.
  * fail: the tool broke a promise it makes unconditionally (layout/fonts
- *       untouched, remove() restores, no page errors) or the run crashed.
+ *       untouched, remove() restores, no page errors, the tenant logo only on
+ *       the host's own logo) or the run crashed.
  * warn: auto mode produced a visibly wrong or weak result.
  */
 export const THRESHOLDS = { minCoverage: 0.5, minBrandChanged: 0.5, minBrandSurfaces: 3 };
@@ -20,6 +21,7 @@ export function scoreSite(r) {
   if (m.remove.mismatches > 0) fail.push(`${m.remove.mismatches} colours not restored by remove()`);
   const pageErrors = r.errors.introduced.filter((/** @type {string} */ e) => e.startsWith('pageerror'));
   if (pageErrors.length) fail.push(`${pageErrors.length} page errors after injection`);
+  if (m.foreignLogo?.foreign) fail.push(`${m.foreignLogo.foreign} foreign logo swaps (tenant logo painted on an element that is not the host's header logo)`);
   if (r.detection.coverage < THRESHOLDS.minCoverage) warn.push(`coverage ${r.detection.coverage.toFixed(2)}`);
   const fr = m.falseRecolours.status + m.falseRecolours.neutral + (m.falseRecolours.offTheme ?? 0);
   if (fr > 0) warn.push(`${fr} false recolours`);
@@ -77,6 +79,7 @@ function causes(/** @type {any} */ r) {
   else if (!r.logo.sizeKept) out.push(['logo-resized', r.logo.slot.selector]);
   else if (r.logo.selectorLost) out.push(['logo-selector-lost', r.logo.slot.selector]);
   else if (!r.logo.swapped) out.push(['logo-not-swapped', r.logo.slot.selector]);
+  if (m.foreignLogo?.foreign) out.push(['foreign-logo', `${m.foreignLogo.foreign}, e.g. ${m.foreignLogo.examples[0]?.sel ?? ''}`]);
   if (r.errors.introduced.length) out.push(['tool-errors', r.errors.introduced[0]]);
   return out;
 }
@@ -102,6 +105,7 @@ const PATTERN_TEXT = {
   'logo-resized': 'Logo slot box changed size',
   'logo-selector-lost': 'Logo not swapped: the runtime rewrites the img `alt`, and the detected slot selector matches on `alt`, so the swap rule stops matching',
   'logo-not-swapped': 'Header slot found but its rendered image did not change',
+  'foreign-logo': "Tenant logo painted on someone else's content or a non-logo element (sponsor, partner, social mark, sidebar icon)",
   'tool-errors': 'Console/page errors appeared after injection that were not there before',
 };
 
@@ -114,23 +118,24 @@ export function writeReport(results, meta) {
     '',
     'Test theme: primary #E8590C, secondary #1F3A5F, accent #0F766E, header logo (data: PNG). Detected map, auto mode.',
     '',
-    '| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme) | layout diffs | remove mismatches | detect+apply ms | status |',
-    '|---|---|---|---|---|---|---|---|---|---|---|',
+    '| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme) | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   const scored = results.map((r) => ({ r, s: scoreSite(r) }));
   for (const { r, s } of scored) {
     if (!r.ok) {
-      lines.push(`| ${r.id} | ${r.library} | – | – | – | – | – | – | – | – | **fail** |`);
+      lines.push(`| ${r.id} | ${r.library} | – | – | – | – | – | – | – | – | – | **fail** |`);
       continue;
     }
     const m = r.metrics;
     const roles = Object.entries(r.detection.roles).map(([k, v]) => `${k[0]}${k === 'secondary' ? 'e' : ''}:${/** @type {any} */ (v).source}`).join(' ');
     lines.push(
-      `| ${r.id} | ${r.library} | ${r.detection.coverage.toFixed(2)} | ${roles || '–'} | ${pct(m.changed, m.stable)} | ${pct(m.brand.changed, m.brand.total)} (${m.brand.changed}/${m.brand.total}) | ${m.falseRecolours.status}/${m.falseRecolours.neutral}/${m.falseRecolours.offTheme ?? 0} | ${m.layout.diffs}${r.logo.found && !r.logo.sizeKept ? ' +logo' : ''} | ${m.remove.mismatches} | ${r.detection.ms}+${r.apply.ms} | **${s.status}** |`,
+      `| ${r.id} | ${r.library} | ${r.detection.coverage.toFixed(2)} | ${roles || '–'} | ${pct(m.changed, m.stable)} | ${pct(m.brand.changed, m.brand.total)} (${m.brand.changed}/${m.brand.total}) | ${m.falseRecolours.status}/${m.falseRecolours.neutral}/${m.falseRecolours.offTheme ?? 0} | ${m.layout.diffs}${r.logo.found && !r.logo.sizeKept ? ' +logo' : ''} | ${m.remove.mismatches} | ${m.foreignLogo ? `${m.foreignLogo.foreign}/${m.foreignLogo.painted}` : '–'} | ${r.detection.ms}+${r.apply.ms} | **${s.status}** |`,
     );
   }
   const count = (/** @type {string} */ st) => scored.filter((x) => x.s.status === st).length;
   lines.push('', `pass ${count('pass')} · warn ${count('warn')} · fail ${count('fail')}`, '');
+  lines.push('Foreign logo swaps: foreign/painted, elements painted with the tenant logo that are not the host\'s header logo / all elements painted with it.', '');
   lines.push('Roles: p primary, se secondary, a accent, s surface, t text (source colours as detected).', '');
   lines.push('## Status reasons', '');
   for (const { r, s } of scored) lines.push(`- **${r.id}** (${s.status}): ${s.reasons.join('; ') || 'all checks passed'}`);
@@ -147,6 +152,12 @@ export function writeReport(results, meta) {
   }
   for (const [tag, list] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
     lines.push(`- **${/** @type {any} */ (PATTERN_TEXT)[tag] ?? tag}** — ${list.length} site(s): ${list.join(', ')}`);
+  }
+
+  const foreign = results.filter((x) => x.ok && x.metrics.foreignLogo?.foreign);
+  if (foreign.length) {
+    lines.push('', '## Foreign logo swaps', '');
+    for (const r of foreign) for (const f of r.metrics.foreignLogo.examples) lines.push(`- **${r.id}** \`${f.sel}\` — ${f.why}`);
   }
 
   lines.push('', '## Worst false recolours per site', '');

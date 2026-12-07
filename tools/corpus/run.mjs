@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBundle } from './lib/bundle.mjs';
 import { fetchLive, harFetcher } from './lib/bridge.mjs';
-import { compare } from './lib/compare.mjs';
+import { compare, foreignLogoSwaps } from './lib/compare.mjs';
 import { sanitizeHar } from './lib/har.mjs';
 import { installProbe } from './lib/probe.js';
 import { writeReport } from './lib/report.mjs';
@@ -68,6 +68,8 @@ async function testLogo() {
   return src;
 }
 const theme = { version: 1, name: 'Corpus test', colors: THEME_COLORS, logos: { header: { src: await testLogo(), alt: 'Tenant' } } };
+/** A substring of the tenant logo's URL: an element whose computed background-image contains it paints the tenant logo. */
+const logoMarker = theme.logos.header.src.slice(30, 90);
 const themeRgb = Object.fromEntries(Object.entries(THEME_COLORS).map(([k, v]) => [k, [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16))]));
 
 /** Waits until two consecutive snapshots agree (transitions done), max ~4 s. */
@@ -86,7 +88,7 @@ async function stableSnapshot(/** @type {import('playwright').Page} */ page) {
 function score(/** @type {any} */ map, /** @type {any} */ snaps) {
   const roles = ['primary', 'secondary', 'accent'].map((r) => map.roles[r]).filter(Boolean);
   const sources = roles.map((b) => [1, 3, 5].map((i) => parseInt(b.source.slice(i, i + 2), 16)));
-  return compare({ ...snaps, theme: themeRgb, mapped: mappedHexes(map), sources });
+  return { ...compare({ ...snaps, theme: themeRgb, mapped: mappedHexes(map), sources }), foreignLogo: foreignLogoSwaps(snaps.logoPaint) };
 }
 
 /** Canonical hexes a role binding names: source, literals and plain-hex variable values. */
@@ -166,6 +168,9 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
     const map = detection.report.tokenMap;
     const header = map.logoSlots.find((/** @type {any} */ s) => s.kind === 'header') ?? null;
     const logoBefore = header ? await page.evaluate((sel) => /** @type {any} */ (window).__corpus.logo(sel), header.selector) : null;
+    // The page-logo rules the theme paints (it sets a header asset only): pin what they match now, before apply.
+    const logoRules = map.logoSlots.filter((/** @type {any} */ s) => s.kind in theme.logos && s.technique !== 'link-icon').map((/** @type {any} */ s) => s.selector);
+    const intendedCounts = await page.evaluate((sels) => /** @type {any} */ (window).__corpus.intend(sels), logoRules);
 
     const apply = await page.evaluate(async (spec) => {
       const w = /** @type {any} */ (window);
@@ -177,6 +182,7 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
     }, theme);
     const C = await stableSnapshot(page);
     const logoAfter = header ? await page.evaluate((sel) => /** @type {any} */ (window).__corpus.logo(sel), header.selector) : null;
+    const logoPaint = await page.evaluate((marker) => /** @type {any} */ (window).__corpus.logoPaint(marker), logoMarker);
     await page.screenshot({ path: path.join(dir, 'after.png') });
 
     await page.evaluate(() => /** @type {any} */ (window).__rlHandle.remove());
@@ -189,7 +195,7 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
     const C2 = await stableSnapshot(page);
     await page.evaluate(() => /** @type {any} */ (window).__rlHandle.remove());
 
-    const snaps = { A, B, C, D, C2, logoIndex: logoBefore?.index ?? -1 };
+    const snaps = { A, B, C, D, C2, logoIndex: logoBefore?.index ?? -1, logoPaint };
     writeFileSync(path.join(dir, 'snapshots.json.gz'), gzipSync(JSON.stringify(snaps)));
     const metrics = score(map, snaps);
     const baselineSet = new Set(errors.baseline);
@@ -218,6 +224,8 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
         sizeKept: !!logoBefore && !!logoAfter && logoBefore.rect[2] === logoAfter.rect[2] && logoBefore.rect[3] === logoAfter.rect[3],
         /** The slot selector no longer matches its own element once the theme is applied. */
         selectorLost: !!logoAfter && !logoAfter.matchesNow,
+        /** Per painted logo rule, the elements its selector matched before apply. */
+        rules: logoRules.map((/** @type {string} */ selector, /** @type {number} */ i) => ({ selector, matched: intendedCounts[i] })),
       },
       metrics,
       errors: { baseline: errors.baseline.length, tool: errors.tool, introduced: errors.tool.filter((e) => !baselineSet.has(e)) },

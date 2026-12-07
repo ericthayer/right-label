@@ -70,7 +70,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
       skip: (other) => sheet.owns(other) || server.some((element) => element.sheet === other),
       fallback: (href) => fetched.get(href),
     });
-    sheet.set([compiled.css, overrides, logoCss(compiled.logos, root.baseURI)].filter(Boolean).join('\n'));
+    sheet.set([compiled.css, overrides, logoCss(compiled.logos, root)].filter(Boolean).join('\n'));
     renderLogos();
   };
 

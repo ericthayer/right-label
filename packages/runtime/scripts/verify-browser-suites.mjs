@@ -172,3 +172,53 @@ export async function logoSuite({ open, same, check, paintOf, layoutOf }) {
   same('no CSP violation or page error', problems.join('; '), '');
   await page.close();
 }
+
+/** Which images paint the tenant logo, by id: `own`, `sponsor`, `partner`, `footer-partner`, `late`. */
+const tenantPainted = (page) =>
+  page.evaluate((logo) => Array.from(document.images).filter((img) => getComputedStyle(img).backgroundImage.includes(logo)).map((img) => img.id || 'own').join(), TENANT_LOGO);
+
+/**
+ * Corpus repro (Element Plus): a header logo plus look-alike sponsor and
+ * partner images that a naive selector also matches. The tenant logo may only
+ * ever land on the host's own logo.
+ */
+export async function lookalikeSuite({ open, same, check }) {
+  console.log('\n# lookalikes.html (header logo plus sponsor/partner images a naive selector matches)');
+  const { page, problems } = await open('/lookalikes.html');
+  await loaded(page);
+  const html0 = await page.content();
+  same('fixture sanity: the naive selector matches the logo and three look-alikes', await page.evaluate(() => document.querySelectorAll('img.logo').length), 4);
+  const apply = (logoSlots) =>
+    page.evaluate(async ([spec, tokenMap]) => {
+      window.theme?.remove();
+      window.theme = await RightLabel.applyTheme(spec, { tokenMap });
+    }, [THEME(TENANT_LOGO), { version: 1, pinned: true, roles: {}, logoSlots }]);
+  const slot = (selector, kind, extra = {}) => ({ kind, selector, technique: 'img', width: 120, height: 32, ...extra });
+
+  await apply([slot('img.logo', 'header')]);
+  same('naive header selector, no recorded count: only the header logo is painted', await tenantPainted(page), 'own');
+  same('naive header selector: only the header logo is renamed', await page.evaluate(() => Array.from(document.images, (img) => img.getAttribute('alt')).join()), 'Tenant,Sponsor,Partner,Partner');
+  await page.evaluate(() => {
+    const img = Object.assign(document.createElement('img'), { id: 'late', className: 'logo', src: 'logo.svg' });
+    document.getElementById('later').append(img);
+  });
+  await loaded(page);
+  await page.waitForTimeout(50);
+  same('a look-alike rendered after apply is not painted either', await tenantPainted(page), 'own');
+  await page.evaluate(() => document.getElementById('late').remove());
+
+  await apply([slot('img.logo', 'header', { matches: 1 })]);
+  same('detected header slot (matches: 1): header logo painted, look-alikes not', await tenantPainted(page), 'own');
+  await apply([slot('main img.logo', 'header', { matches: 1 })]);
+  same('header slot matching two look-alikes where detect saw one: refused, nothing painted', await tenantPainted(page), '');
+  await apply([slot('img.logo', 'other', { matches: 1 })]);
+  same('other slot matching four where detect saw one: refused, nothing painted', await tenantPainted(page), '');
+  same('refused slots leave every alt untouched', await page.evaluate(() => Array.from(document.images, (img) => img.getAttribute('alt')).join()), 'Acme,Sponsor,Partner,Partner');
+  await apply([slot('img.logo', 'other', { matches: 4 })]);
+  check('a slot within its recorded count is painted in full', (await tenantPainted(page)) === 'own,sponsor,partner,footer-partner');
+
+  await page.evaluate(() => window.theme.remove());
+  same('remove(): DOM serialisation identical to before', await page.content(), html0);
+  same('no CSP violation or page error', problems.join('; '), '');
+  await page.close();
+}

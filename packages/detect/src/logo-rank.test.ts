@@ -18,9 +18,11 @@ function features(partial: Partial<LogoFeatures>): LogoFeatures {
     height: 32,
     top: 20,
     inBanner: false,
+    inHeader: false,
     firstInBanner: false,
     inFooter: false,
     inHomeLink: false,
+    linksOffSite: false,
     ownLogoName: false,
     ancestorLogoName: false,
     labelSaysLogo: false,
@@ -70,12 +72,21 @@ describe('rankLogos', () => {
       features({ selector: '.avatar', inBanner: true, order: 4 }),
     ]);
     expect(slots.map((s) => s.selector)).toEqual(['header a > svg', '#a', '#b', 'footer img.logo']);
-    expect(slots[0]).toEqual({ kind: 'header', selector: 'header a > svg', technique: 'inline-svg', width: 160, height: 36 });
+    expect(slots[0]).toEqual({ kind: 'header', selector: 'header a > svg', technique: 'inline-svg', width: 160, height: 36, matches: 1 });
     expect(slots[3]?.kind).toBe('other');
   });
 
+  it('drops marks that link to another site, however logo-like (corpus: Element Plus, Vuetify sponsors)', () => {
+    const sponsor = features({ selector: '#sponsor', inBanner: true, firstInBanner: true, ownLogoName: true, linksOffSite: true, top: 20 });
+    expect(scoreLogo(sponsor)).toBeGreaterThanOrEqual(LOGO_THRESHOLD);
+    expect(rankLogos([sponsor])).toEqual([]);
+  });
+
   it('classifies kind by position', () => {
-    expect(logoKind(features({ inBanner: true, top: 900 }))).toBe('header');
+    expect(logoKind(features({ inBanner: true, inHeader: true, top: 900 }))).toBe('header');
+    // Corpus (Element Plus): a nav far down the page is a sidebar or table of contents, not the page header.
+    expect(logoKind(features({ inBanner: true, top: 900 }))).toBe('other');
+    expect(logoKind(features({ inBanner: true, top: null }))).toBe('header');
     expect(logoKind(features({ top: 40 }))).toBe('header');
     expect(logoKind(features({ top: 900 }))).toBe('other');
     expect(logoKind(features({ top: null }))).toBe('other');

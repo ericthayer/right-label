@@ -210,3 +210,31 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
   out.brand.missed.sort((x, y) => y.area - x.area).splice(12);
   return out;
 }
+
+/** Distance from the top of the document, CSS px, within which a logo outside any header landmark still counts as the page header. */
+export const HEADER_BAND = 200;
+
+/**
+ * Foreign logo swaps: elements painted with the tenant logo that are not the
+ * host's own header logo. Judged independently of detect, from facts the
+ * probe records per painted element: it must be one the logo rules matched
+ * before apply (`intended`), sit in the page header (inside a header/banner
+ * landmark, or within HEADER_BAND of the top), not in a footer, and not link
+ * to another site (a logo that links away is that site's logo: a sponsor,
+ * partner or social mark). Null when the run recorded no paint list.
+ * @param {{ sel: string, intended: boolean, top: number, inHeader: boolean, inFooter: boolean, offSite: boolean, href: string | null }[] | undefined} painted
+ */
+export function foreignLogoSwaps(painted) {
+  if (!painted) return null;
+  const examples = [];
+  for (const p of painted) {
+    const why = [
+      !p.intended && 'not matched by any logo rule before apply',
+      p.inFooter && 'in a footer',
+      !p.inHeader && p.top >= HEADER_BAND && `outside the header (top ${p.top}px)`,
+      p.offSite && `links to another site (${p.href})`,
+    ].filter(Boolean);
+    if (why.length) examples.push({ sel: p.sel, why: why.join('; ') });
+  }
+  return { painted: painted.length, foreign: examples.length, examples: examples.slice(0, 10) };
+}
