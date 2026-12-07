@@ -40,7 +40,7 @@ const gz = (buffer) => `${gzipSync(buffer, { level: 9 }).length} B gzip (${buffe
 
 // ---- bundles -------------------------------------------------------------
 esbuild(join(out, 'runtime.js'), ['core', 'detect'], '--format=iife', '--global-name=RightLabel');
-const RUNTIME_BUDGET = 5120;
+const RUNTIME_BUDGET = 5376; // 5.25 KB: raised from 5120 for the logo guard (#2) plus the SSR handover (#3)
 const runtimeOnly = gzipSync(esbuild(join(out, 'a.js'), [], '--format=esm', '--minify'), { level: 9 }).length;
 const sizes = {
   'runtime only (core + detect external)': `${gz(readFileSync(join(out, 'a.js')))}, budget ${RUNTIME_BUDGET} B`,

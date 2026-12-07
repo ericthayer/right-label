@@ -63,7 +63,6 @@ export function guardLogos(root: Document, logos: readonly LogoReplacement[]): L
       out.push(logo);
       continue;
     }
-    if (!isSafeScope(slot.selector)) continue;
     let selector = slot.selector.trim();
     let found: Element[];
     try {
@@ -86,30 +85,37 @@ const BACKGROUND =
 
 /** Stylesheet text for every CSS-rendered logo on `root`. Unsafe or refused slots and unsafe assets are dropped. */
 export function logoCss(logos: readonly LogoReplacement[], root: Document): string {
+  return logoRules(guardLogos(root, logos), root.baseURI);
+}
+
+/**
+ * Stylesheet text for `logos` as given, with relative sources resolved
+ * against `base`. No DOM, so no `guardLogos`: for server rendering, where the
+ * runtime replaces this sheet with its guarded one on load.
+ */
+export function logoRules(logos: readonly LogoReplacement[], base: string): string {
   const rules: string[] = [];
-  for (const { slot, asset } of guardLogos(root, logos)) {
-    const url = safeLogoUrl(asset.src, root.baseURI);
+  for (const { slot, asset } of logos) {
+    if (!isSafeScope(slot.selector)) continue;
+    const url = safeLogoUrl(asset.src, base);
     if (url === null) continue;
-    const { selector } = slot;
-    const image = `url(${cssString(url)})`;
-    if (slot.technique === 'img') {
-      // The new image must not move anything, at any viewport width. The host
-      // image stays the element's content, so its natural size and ratio, and
-      // the box the host's rules derive from them, are untouched by
-      // construction: nothing is measured or rebuilt (naturalWidth/Height
-      // round a viewBox-only SVG's fractional size, 516x154 reads 300x90). It
-      // is shifted out of its content box, which clips it, and the new image
-      // is painted as a background fitted to that content box.
-      rules.push(
-        `${selector}{background-image:${image}!important;${BACKGROUND};background-origin:content-box!important;object-position:-99999px 0!important}`,
-      );
-    } else if (slot.technique === 'background-image') {
-      rules.push(`${selector}{background-image:${image}!important;${BACKGROUND}}`);
-    } else if (slot.technique === 'inline-svg') {
-      rules.push(`${selector}{background-image:${image}!important;${BACKGROUND}}`);
-      // Opacity, not display: the children keep their geometry and hit-testing.
-      rules.push(`${selector}>*{opacity:0!important}`);
-    }
+    const { selector, technique } = slot;
+    if (technique === 'link-icon') continue;
+    const fill = `${selector}{background-image:url(${cssString(url)})!important;${BACKGROUND}`;
+    // img: the new image must not move anything, at any viewport width. The
+    // host image stays the element's content, so its natural size and ratio,
+    // and the box the host's rules derive from them, are untouched by
+    // construction: nothing is measured or rebuilt (naturalWidth/Height round
+    // a viewBox-only SVG's fractional size, 516x154 reads 300x90). It is
+    // shifted out of its content box, which clips it, and the new image is
+    // painted as a background fitted to that content box.
+    rules.push(
+      technique === 'img'
+        ? `${fill};background-origin:content-box!important;object-position:-99999px 0!important}`
+        : `${fill}}`,
+    );
+    // inline-svg: opacity, not display, so the children keep their geometry and hit-testing.
+    if (technique === 'inline-svg') rules.push(`${selector}>*{opacity:0!important}`);
   }
   return rules.join('\n');
 }
@@ -180,7 +186,7 @@ export function applyLogoAttributes(
     const alt = slot.technique === 'img' && typeof asset.alt === 'string' ? asset.alt : null;
     if (!favicon && alt === null) continue;
     const url = safeLogoUrl(asset.src, root.baseURI);
-    if (url === null || !isSafeScope(slot.selector)) continue;
+    if (url === null) continue;
     let elements: Element[];
     try {
       elements = Array.from(root.querySelectorAll(slot.selector));

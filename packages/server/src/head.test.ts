@@ -1,5 +1,5 @@
 import { compileTheme, type ThemeSpec, type TokenMap } from '@right-label/core';
-import { logoCss } from '@right-label/runtime/logo';
+import { logoRules } from '@right-label/runtime/logo';
 import { describe, expect, it } from 'vitest';
 import { renderThemeCss, renderThemeHead } from './head.js';
 
@@ -45,7 +45,7 @@ describe('renderThemeHead', () => {
 
   it('emits exactly the logo rules the runtime emits, so the handover cannot move a logo', () => {
     const tenant = spec({}, { header: { src: LOGO } });
-    const runtime = logoCss(compileTheme(tenant, MAP).logos, 'https://app.example.com/');
+    const runtime = logoRules(compileTheme(tenant, MAP).logos, 'https://app.example.com/');
     expect(renderThemeCss(tenant, MAP)).toBe(`${runtime}\n`);
   });
 
