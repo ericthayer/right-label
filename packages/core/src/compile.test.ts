@@ -293,3 +293,15 @@ describe('compileTheme: injection resistance', () => {
     expect(isSafeVariableName('--a\n')).toBe(false);
   });
 });
+
+describe('compileTheme: important', () => {
+  it('marks every declaration !important only when asked', () => {
+    const host = map({
+      primary: { source: '#2563eb', variables: [{ name: '--primary', scope: ':root', value: '#2563eb' }], literals: [] },
+    });
+    expect(compileTheme(spec({ primary: '#e11d48' }), host).css).toBe(':root {\n  --primary: #e11d48;\n}\n');
+    expect(compileTheme(spec({ primary: '#e11d48' }), host, { important: true }).css).toBe(
+      ':root {\n  --primary: #e11d48 !important;\n}\n',
+    );
+  });
+});

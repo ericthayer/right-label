@@ -1,4 +1,11 @@
-import { compileTheme, type CompiledTheme, type ContrastWarning, type ThemeSpec, type TokenMap } from '@right-label/core';
+import {
+  SERVER_STYLE_ATTRIBUTE,
+  compileTheme,
+  type CompiledTheme,
+  type ContrastWarning,
+  type ThemeSpec,
+  type TokenMap,
+} from '@right-label/core';
 import type { DetectOptions } from '@right-label/detect';
 import { AttributePatches, applyLogoAttributes, logoCss } from './logo.js';
 import { observeHost } from './observe.js';
@@ -28,9 +35,20 @@ function hostSheets(root: Document): SheetLike[] {
   return [...Array.from(root.styleSheets), ...root.adoptedStyleSheets];
 }
 
-/** Applies a theme to a live page. Resolves once the first paint is themed. */
+/**
+ * Applies a theme to a live page. Resolves once the first paint is themed.
+ *
+ * A `<style data-right-label-ssr>` rendered by `@right-label/server` is
+ * adopted: it is never read as a host stylesheet, and it is removed in the
+ * same task that installs the runtime's own sheet (which carries the same
+ * overrides plus tier 2), so nothing paints in between. In auto mode it is
+ * removed before detection, which would otherwise read the theme as the host.
+ */
 export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): Promise<ThemeHandle> {
   const root = options.root ?? document;
+  const server = Array.from(root.querySelectorAll<HTMLStyleElement>(`style[${SERVER_STYLE_ATTRIBUTE}]`));
+  const dropServer = (): void => server.forEach((element) => element.remove());
+  if (!options.tokenMap) dropServer();
   // Loaded on demand so pinned-mode consumers never pay for detection.
   const tokenMap =
     options.tokenMap ?? (await (await import('@right-label/detect')).detectTokenMap(root, options));
@@ -49,7 +67,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
   const render = (): void => {
     const overrides = buildOverrides(hostSheets(root), compiled.literals, {
       baseUrl: root.baseURI,
-      skip: sheet.owns,
+      skip: (other) => sheet.owns(other) || server.some((element) => element.sheet === other),
       fallback: (href) => fetched.get(href),
     });
     sheet.set([compiled.css, overrides, logoCss(compiled.logos, root.baseURI)].filter(Boolean).join('\n'));
@@ -75,6 +93,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
 
   await fetchUnreadable();
   render();
+  dropServer();
 
   const stop =
     options.observe === false

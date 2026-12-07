@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First paint</title>
+<!-- verify-browser.mjs replaces the next line with renderThemeHead() output (or nothing). It sits
+     before the host stylesheet on purpose: the server style must win wherever it is placed. -->
+<!--RIGHT-LABEL-HEAD-->
+<link rel="stylesheet" href="/slow.css">
+<script defer src="/runtime.js"></script>
+<script defer src="/boot.js"></script>
+</head>
+<body>
+<header><img class="logo" src="/logo.svg" alt="Acme" width="120" height="32"><span class="title">Acme Console</span></header>
+<main>
+  <button class="btn" id="tier1">Save</button>
+  <span class="chip" id="chip">Chip</span>
+  <a class="link" id="tier2" href="#">Hard-coded link colour</a>
+  <p class="body">Body text that must keep its font and box.</p>
+</main>
+<!--RIGHT-LABEL-ELEMENT-->
+</body>
+</html>

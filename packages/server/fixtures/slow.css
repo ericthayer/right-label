@@ -1,0 +1,9 @@
+/* Served after a delay: render-blocking, so it decides when the first paint happens. */
+:root { --primary: #2563eb; --brand-hsl: 221 83% 53%; }
+body { margin: 0; font: 16px/1.4 Arial, Helvetica, sans-serif; color: #111827; background: #ffffff; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 8px solid var(--primary); }
+.logo { height: 32px; }
+main > * { display: inline-block; margin: 12px; padding: 8px 16px; vertical-align: middle; }
+.btn { width: 160px; height: 48px; border: 0; background: var(--primary); color: #ffffff; font: 600 16px Arial, sans-serif; }
+.chip { width: 120px; height: 32px; background: hsl(var(--brand-hsl)); color: #ffffff; }
+.link { color: #2563eb; font-size: 28px; font-weight: 700; }

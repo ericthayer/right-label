@@ -5,7 +5,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./logo": { "types": "./dist/logo.d.ts", "default": "./dist/logo.js" }
   },
   "files": ["dist"],
   "dependencies": { "@right-label/core": "workspace:*", "@right-label/detect": "workspace:*" }
