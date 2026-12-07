@@ -7,12 +7,12 @@
  *
  * Spec and map are untrusted (tenant- and vendor-supplied). Everything in the
  * output is built by `compileTheme` (parsed colours, vetted names and scopes)
- * and the runtime's `logoCss` (vetted selectors, quoted and escaped URLs);
+ * and the runtime's `logoRules` (vetted selectors, quoted and escaped URLs);
  * on top of that every `<` is escaped, so the text cannot close the `<style>`
  * element whatever a value contains.
  */
 import { SERVER_STYLE_ATTRIBUTE, compileTheme, isThemeSpec, isTokenMap, type CompileOptions } from '@right-label/core';
-import { logoCss } from '@right-label/runtime/logo';
+import { logoRules } from '@right-label/runtime/logo';
 
 export interface ThemeCssOptions {
   readonly minContrast?: CompileOptions['minContrast'];
@@ -53,7 +53,7 @@ export function renderThemeCss(spec: unknown, tokenMap: unknown, options: ThemeC
     ...(options.minContrast !== undefined ? { minContrast: options.minContrast } : {}),
     ...(options.contrastMode !== undefined ? { contrastMode: options.contrastMode } : {}),
   });
-  let logos = logoCss(compiled.logos, options.baseUrl ?? PLACEHOLDER);
+  let logos = logoRules(compiled.logos, options.baseUrl ?? PLACEHOLDER);
   if (options.baseUrl === undefined) logos = logos.replaceAll(`"${PLACEHOLDER}`, '"/');
   const css = [compiled.css.trimEnd(), logos].filter(Boolean).join('\n');
   return css === '' ? '' : `${escapeForStyleElement(css)}\n`;

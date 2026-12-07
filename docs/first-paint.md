@@ -80,7 +80,7 @@ colours as yours. That brings the flash back, so do not mix server rendering
 with auto mode.
 
 The bundle cost of adoption in the runtime is 91 B gzip. The runtime-only
-bundle is 4,984 B, under its 5,120 B budget.
+bundle is 5,170 B, under its 5,376 B budget.
 
 ## Security
 
