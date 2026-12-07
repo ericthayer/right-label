@@ -1,0 +1,110 @@
+# Flash-free first paint
+
+Without help, every page load paints your own brand first. The tenant's
+colours arrive later, once the runtime has loaded, fetched the theme and
+applied it. In the Chromium proof below that window is **1.5 s** of the
+vendor's blue on a page with a slow stylesheet and a slow theme endpoint.
+`@right-label/server` closes it. It renders the theme into the first HTML
+response, so the first frame is already the tenant's.
+
+```sh
+npm i @right-label/server
+```
+
+```ts
+import { renderThemeHead } from '@right-label/server';
+
+// spec: the tenant's ThemeSpec (from your DB). tokenMap: your pinned map (docs/pinned-maps.md).
+const head = renderThemeHead(spec, tokenMap, { nonce: res.locals.cspNonce });
+html = html.replace('</head>', `${head}</head>`);
+```
+
+`renderThemeHead(spec, tokenMap, options?)` returns one
+`<style data-right-label-ssr>` element, or `''` when the theme overrides
+nothing or either input is malformed (both are validated with `isThemeSpec` /
+`isTokenMap`).
+
+| Option | Meaning |
+|---|---|
+| `nonce` | CSP nonce for the `<style>`. Must be base64 or base64url; anything else throws a `TypeError` (a server bug, not tenant data). |
+| `baseUrl` | URL of the page being rendered, so relative logo sources resolve exactly as the runtime resolves them. Without it they resolve against the site root. Absolute and `data:` sources need neither. |
+| `minContrast`, `contrastMode` | As in `compileTheme`; keep them equal to what the runtime uses. |
+
+`renderThemeCss(spec, tokenMap, options?)` returns only the stylesheet text,
+for frameworks that render their own `<style>`. Mark that element with
+`SERVER_STYLE_ATTRIBUTE` (`data-right-label-ssr`) so the runtime adopts it:
+
+```tsx
+// Next.js app router, app/layout.tsx
+import { SERVER_STYLE_ATTRIBUTE, renderThemeCss } from '@right-label/server';
+
+const css = renderThemeCss(await tenantTheme(), tokenMap);
+<head>
+  <style {...{ [SERVER_STYLE_ATTRIBUTE]: '' }} nonce={nonce} dangerouslySetInnerHTML={{ __html: css }} />
+</head>
+```
+
+The package is DOM-free and Node-free (it is compiled without the DOM lib and
+bundles with esbuild `--platform=neutral`). It runs in Node, edge runtimes
+(Cloudflare Workers, Vercel Edge, Deno; it needs only `URL`) and static
+builds (render one HTML file per tenant at build time). Output is
+deterministic for a given spec and map, so cache the CSS per tenant and wrap it
+in the nonce'd element per request.
+
+## What is in the first paint
+
+| Part of the theme | First paint | Why |
+|---|---|---|
+| Tier 1: CSS custom property overrides | **Yes** | Pure CSS from spec + map. Declared `!important`, so it wins wherever the `<style>` sits in `<head>`, even before your own stylesheets. |
+| Logo swap for `img`, `background-image` and `inline-svg` slots | **Yes** | Pure CSS (the same `logoCss` the runtime uses, so the handover cannot move a logo). |
+| Contrast fixes on foreground variables | **Yes** | Part of tier 1. |
+| Tier 2: hard-coded colour literals | **No** | A theme stores no host selectors by design. The runtime finds the rules that hard-code a brand colour by reading the live CSSOM after your stylesheets load. Those elements show your colour until the runtime applies. If that matters, move them onto variables. |
+| Favicon `href`, logo `alt` | **No** | Attributes, not CSS. The runtime sets them; neither is page paint. |
+| Auto mode (no pinned map) | **No** | The server needs the map. |
+
+No `<script>` is needed. The marker attribute is the whole handshake.
+
+## Handover to the runtime
+
+Give the runtime the **same pinned map**
+(`applyTheme(spec, { tokenMap })` or `<right-label-theme src token-map>`).
+`applyTheme` then adopts the server style:
+
+1. It never reads the server style as host CSS, so tier 2 cannot rewrite it.
+2. It installs its own adopted stylesheet (tier 1 + tier 2 + logos) and removes the server `<style>` **in the same task**, so no frame paints in between.
+3. `remove()` restores your own brand; the server style does not come back.
+
+Without a pinned map (auto mode), the runtime removes the server style
+*before* detecting, because detection would otherwise read the tenant's
+colours as yours. That brings the flash back, so do not mix server rendering
+with auto mode.
+
+The bundle cost of adoption in the runtime is 91 B gzip. The runtime-only
+bundle is 4,984 B, under its 5,120 B budget.
+
+## Security
+
+Spec and map are untrusted input. Every colour in the output is re-serialised
+from a parsed colour, never echoed. Variable names must match a strict pattern,
+and scopes and logo selectors must pass `isSafeScope` (no `{ } ; < @`,
+comments or unbalanced brackets). Logo URLs must be http(s) or `data:image/*`
+and are written only as quoted, escaped CSS strings. On top of that, every `<`
+in the output is escaped as `\3c `, so nothing can close the `<style>` element
+or open a comment. Hostile inputs (`</style><script>`, `javascript:` logos,
+selector break-outs) are covered in `packages/server/src/head.test.ts`.
+
+## Proof
+
+`node packages/server/scripts/verify-browser.mjs` serves a fixture with a
+render-blocking stylesheet delayed 1 s and a theme endpoint delayed 1.5 s,
+under a nonce CSP. It captures every rendered frame two ways: screenshots
+sampled for pixels, and a `requestAnimationFrame` recorder installed before
+any page script. It asserts that:
+
+- the runtime-only page paints the host colour first (the flash is real, 1.5 s);
+- with the server style, no frame ever paints the host colour on tier-1 elements, the header border or the logo, and the first painted frame is already the tenant's;
+- tier 2 is absent at first paint and present once the runtime applies;
+- no frame falls between the server style leaving and the runtime sheet arriving;
+- fonts and every box are identical to the unthemed page, at first paint and after the runtime applies;
+- a wrong nonce is blocked by CSP;
+- `renderThemeHead` runs in a bare `vm` context with only `URL`.

@@ -36,7 +36,8 @@ export class RightLabelThemeElement extends HTMLElement {
   }
 
   attributeChangedCallback(_name: string, before: string | null, after: string | null): void {
-    if (this.isConnected && before !== after) void this.#load();
+    // On upgrade this runs once per attribute before connectedCallback; that first load covers them.
+    if (this.#run > 0 && this.isConnected && before !== after) void this.#load();
   }
 
   #clear(): void {

@@ -1,0 +1,37 @@
+{
+  "name": "@right-label/cli",
+  "version": "0.0.0",
+  "description": "Generates a pinned token map from a running app and checks it for drift in CI.",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "right-label": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build-page.mjs"
+  },
+  "dependencies": {
+    "@right-label/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@right-label/detect": "workspace:*",
+    "@types/node": "^22.20.7"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  }
+}

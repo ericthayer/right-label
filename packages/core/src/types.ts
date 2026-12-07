@@ -1,6 +1,13 @@
 /** Version of the ThemeSpec and TokenMap formats. Bump on breaking changes. */
 export const SCHEMA_VERSION = 1 as const;
 
+/**
+ * Marks the `<style>` a server renders into `<head>` (`@right-label/server`).
+ * The runtime adopts it: it never reads it as a host stylesheet and removes it
+ * once its own sheet carries the same overrides.
+ */
+export const SERVER_STYLE_ATTRIBUTE = 'data-right-label-ssr';
+
 /** Semantic colour slots a brand can set. Deliberately few. */
 export const COLOR_ROLES = ['primary', 'secondary', 'accent', 'surface', 'text'] as const;
 export type ColorRole = (typeof COLOR_ROLES)[number];
