@@ -20,9 +20,10 @@ export interface CompileOptions {
   /** `warn` reports failing pairs; `fix` also corrects them. Default `fix`. */
   readonly contrastMode?: 'warn' | 'fix';
   /**
-   * Marks every declaration `!important`. For stylesheets that cannot be
-   * placed after the host's own (a server-rendered `<style>` in `<head>`):
-   * the overrides then win regardless of source order. Default false.
+   * Marks every declaration `!important`, so the overrides win over host
+   * inline styles, more specific rules and source order. The runtime and the
+   * server both set it, so the server's first paint and the runtime's sheet
+   * resolve the same way. Default false.
    */
   readonly important?: boolean;
 }

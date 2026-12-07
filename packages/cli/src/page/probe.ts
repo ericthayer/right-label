@@ -3,7 +3,7 @@
  * what `check` needs to know about the pinned map's variables and logo
  * selectors, and lists every colour the page declares or paints.
  */
-import { COLOR_PROPERTIES } from '@right-label/core';
+import { COLOR_PROPERTIES, HEADER_LANDMARK } from '@right-label/core';
 import { colorsIn } from '../colors.js';
 import type { PageProbe, ProbeRequest, SlotObservation, VariableObservation } from '../types.js';
 
@@ -142,7 +142,7 @@ function observeSlot(root: Document, selector: string): SlotObservation {
   try {
     elements = Array.from(root.querySelectorAll(selector));
   } catch {
-    return { selector, matches: -1, width: null, height: null };
+    return { selector, matches: -1, inHeader: 0, width: null, height: null };
   }
   const only = elements.length === 1 ? elements[0] : undefined;
   const box = only?.getBoundingClientRect();
@@ -150,6 +150,7 @@ function observeSlot(root: Document, selector: string): SlotObservation {
   return {
     selector,
     matches: elements.length,
+    inHeader: elements.filter((element) => !!element.parentElement?.closest(HEADER_LANDMARK)).length,
     width: sized ? Math.round(box.width) : null,
     height: sized ? Math.round(box.height) : null,
   };

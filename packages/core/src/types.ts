@@ -8,6 +8,13 @@ export const SCHEMA_VERSION = 1 as const;
  */
 export const SERVER_STYLE_ATTRIBUTE = 'data-right-label-ssr';
 
+/**
+ * Where a page keeps its header. A header logo slot that matches inside one
+ * is confined to it, so look-alikes elsewhere (sponsors, partner walls, the
+ * footer) are never painted. Shared by the runtime, the server and `check`.
+ */
+export const HEADER_LANDMARK = 'header,[role="banner"]';
+
 /** Semantic colour slots a brand can set. Deliberately few. */
 export const COLOR_ROLES = ['primary', 'secondary', 'accent', 'surface', 'text'] as const;
 export type ColorRole = (typeof COLOR_ROLES)[number];

@@ -7,20 +7,24 @@
  *
  * Spec and map are untrusted (tenant- and vendor-supplied). Everything in the
  * output is built by `compileTheme` (parsed colours, vetted names and scopes)
- * and the runtime's `logoRules` (vetted selectors, quoted and escaped URLs);
+ * and the runtime's `serverLogoRules` (vetted selectors, quoted and escaped URLs);
  * on top of that every `<` is escaped, so the text cannot close the `<style>`
  * element whatever a value contains.
  */
-import { SERVER_STYLE_ATTRIBUTE, compileTheme, isThemeSpec, isTokenMap, type CompileOptions } from '@right-label/core';
-import { logoRules } from '@right-label/runtime/logo';
+import { SERVER_STYLE_ATTRIBUTE, compileTheme, isThemeSpec, isTokenMap, type LogoReplacement } from '@right-label/core';
+import { serverLogoRules } from '@right-label/runtime/logo';
 
+/**
+ * No contrast options on purpose: the runtime compiles with the defaults, and
+ * a first paint that differs from what the runtime applies reverts on load.
+ */
 export interface ThemeCssOptions {
-  readonly minContrast?: CompileOptions['minContrast'];
-  readonly contrastMode?: CompileOptions['contrastMode'];
   /**
-   * URL of the page being rendered, to resolve relative logo sources exactly
-   * as the runtime will. Without it, relative sources resolve against the
-   * site root. Absolute and `data:` sources need neither.
+   * URL of the page being rendered, so relative logo sources resolve exactly
+   * as the runtime resolves them. Required for relative sources: without it a
+   * logo whose source is relative is left out of the first paint (the runtime
+   * paints it on load) rather than guessed. Absolute and `data:` sources need
+   * neither.
    */
   readonly baseUrl?: string;
 }
@@ -30,8 +34,8 @@ export interface ThemeHeadOptions extends ThemeCssOptions {
   readonly nonce?: string;
 }
 
-/** A host that never resolves, standing in for the page when no base is given. */
-const PLACEHOLDER = 'https://right-label.invalid/';
+/** An absolute URL: starts with a scheme. `//host/x.png` and `/x.png` are relative. */
+const ABSOLUTE = /^\s*[a-z][a-z0-9+.-]*:/i;
 const NONCE = /^[A-Za-z0-9+/_-]{1,256}={0,2}$/;
 
 /** Makes CSS text inert inside an HTML `<style>` element (`</style`, `<!--`). */
@@ -41,20 +45,26 @@ function escapeForStyleElement(css: string): string {
   return css.replace(/</g, '\\3c ');
 }
 
+function resolvable(logo: LogoReplacement, baseUrl: string | undefined): boolean {
+  return baseUrl !== undefined || (typeof logo.asset.src === 'string' && ABSOLUTE.test(logo.asset.src));
+}
+
 /**
- * The stylesheet text: custom property overrides marked `!important` (so it
- * wins wherever it sits in `<head>`) followed by logo CSS. Empty when there is
- * nothing to override or either input is malformed.
+ * The stylesheet text: custom property overrides marked `!important` (as the
+ * runtime marks them, so neither the server's nor the runtime's sheet loses to
+ * a host inline style or more specific rule) followed by logo CSS. Empty when
+ * there is nothing to override or either input is malformed.
  */
 export function renderThemeCss(spec: unknown, tokenMap: unknown, options: ThemeCssOptions = {}): string {
   if (!isThemeSpec(spec) || !isTokenMap(tokenMap)) return '';
-  const compiled = compileTheme(spec, tokenMap, {
-    important: true,
-    ...(options.minContrast !== undefined ? { minContrast: options.minContrast } : {}),
-    ...(options.contrastMode !== undefined ? { contrastMode: options.contrastMode } : {}),
-  });
-  let logos = logoRules(compiled.logos, options.baseUrl ?? PLACEHOLDER);
-  if (options.baseUrl === undefined) logos = logos.replaceAll(`"${PLACEHOLDER}`, '"/');
+  const { baseUrl } = options;
+  const compiled = compileTheme(spec, tokenMap, { important: true });
+  // A relative source with no base would be a guess; leave it to the runtime.
+  // The fallback base is never used: every remaining source is absolute.
+  const logos = serverLogoRules(
+    compiled.logos.filter((logo) => resolvable(logo, baseUrl)),
+    baseUrl ?? 'https://right-label.invalid/',
+  );
   const css = [compiled.css.trimEnd(), logos].filter(Boolean).join('\n');
   return css === '' ? '' : `${escapeForStyleElement(css)}\n`;
 }

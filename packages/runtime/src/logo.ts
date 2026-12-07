@@ -7,7 +7,7 @@
  * never inserted as markup. Slots go through `guardLogos` first, so the
  * tenant logo lands only on the element(s) the map was made for.
  */
-import { isSafeScope, type LogoReplacement } from '@right-label/core';
+import { HEADER_LANDMARK, isSafeScope, type LogoReplacement } from '@right-label/core';
 import { cssString } from './overrides.js';
 
 const DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp|svg\+xml)[;,]/i;
@@ -33,10 +33,12 @@ export function safeLogoUrl(src: unknown, base: string): string | null {
   }
 }
 
-/** Where a page keeps its header. */
-const HEADER = 'header,[role="banner"]';
+const inHeader = (element: Element): boolean => !!element.parentElement?.closest(HEADER_LANDMARK);
 
-const inHeader = (element: Element): boolean => !!element.parentElement?.closest(HEADER);
+/** `selector`, limited to elements inside a header landmark. */
+export function confineToHeader(selector: string): string {
+  return `:where(${HEADER_LANDMARK}) :is(${selector})`;
+}
 
 /**
  * The page-logo slots it is safe to paint on `root` now. Detect decides which
@@ -72,7 +74,7 @@ export function guardLogos(root: Document, logos: readonly LogoReplacement[]): L
     }
     if (slot.kind === 'header' && found.some(inHeader)) {
       found = found.filter(inHeader);
-      selector = `:where(${HEADER}) :is(${selector})`;
+      selector = confineToHeader(selector);
     }
     if (found.length > (slot.matches ?? Infinity)) continue;
     out.push(selector === slot.selector ? logo : { slot: { ...slot, selector }, asset: logo.asset });
@@ -89,9 +91,28 @@ export function logoCss(logos: readonly LogoReplacement[], root: Document): stri
 }
 
 /**
+ * Logo CSS for server rendering, where there is no DOM to run `guardLogos` on.
+ * Every header slot is confined to header landmarks, unconditionally: the
+ * server cannot see whether the logo sits in one, and painting a look-alike
+ * is worse than a header logo that only swaps once the runtime loads. The
+ * match-count limit needs the page, so `right-label check` enforces it on the
+ * pinned map instead. The runtime replaces this sheet with its guarded one.
+ */
+export function serverLogoRules(logos: readonly LogoReplacement[], base: string): string {
+  return logoRules(
+    logos.map((logo) =>
+      logo.slot.kind === 'header' && logo.slot.technique !== 'link-icon'
+        ? { slot: { ...logo.slot, selector: confineToHeader(logo.slot.selector.trim()) }, asset: logo.asset }
+        : logo,
+    ),
+    base,
+  );
+}
+
+/**
  * Stylesheet text for `logos` as given, with relative sources resolved
- * against `base`. No DOM, so no `guardLogos`: for server rendering, where the
- * runtime replaces this sheet with its guarded one on load.
+ * against `base`. No guarding: callers pass slots `guardLogos` (runtime) or
+ * `serverLogoRules` (server) already confined.
  */
 export function logoRules(logos: readonly LogoReplacement[], base: string): string {
   const rules: string[] = [];

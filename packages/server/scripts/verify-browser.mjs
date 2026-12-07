@@ -128,6 +128,7 @@ function recorder() {
       chip: pick('#chip', 'background-color'),
       border: pick('header', 'border-bottom-color'),
       logo: pick('img.logo', 'background-image'),
+      sponsor: pick('#sponsor', 'background-image'),
       tier2: pick('#tier2', 'color'),
       ssr: document.querySelector('style[data-right-label-ssr]') !== null,
       adopted: document.adoptedStyleSheets.length,
@@ -245,12 +246,17 @@ check('ssr: the first styled rAF frame computes tenant colours with the server s
 check('ssr: the logo is the tenant logo from the first frame, never the host logo', ssr.pixels.every((f) => !near(f.logo, HOST_LOGO, 12)) && near(firstPainted?.logo ?? [], TENANT_LOGO), JSON.stringify(ssr.pixels.map((f) => f.logo)));
 check('ssr: tier 2 (hard-coded literal) is not in first paint, as documented', near(rgbOf(firstStyled?.tier2), HOST, 2), firstStyled?.tier2);
 
+for (const variant of ['ssr', 'ssr-only', 'control']) {
+  const painted = runs[variant].recorded.filter((f) => f.sponsor !== null && f.sponsor !== 'none');
+  check(`${variant}: the look-alike outside the header never gets the tenant logo, in any frame`, painted.length === 0, JSON.stringify(painted[0]));
+}
+
 const last = ssr.recorded.at(-1);
 check('ssr: once the runtime applies, its adopted sheet replaces the server style', last.ssr === false && last.adopted === 1, JSON.stringify(last));
 check('ssr: tier 2 is layered on once the runtime has the CSSOM', !near(rgbOf(last.tier2), HOST, 2) && near(rgbOf(last.tier2), TENANT, 2), last.tier2);
 const handover = ssr.recorded.filter((f) => f.styled && !f.ssr && f.adopted === 0);
 check('ssr: no frame between the server style leaving and the runtime sheet arriving', handover.length === 0, JSON.stringify(handover[0]));
-check('ssr: tier 1 stays tenant through the handover (last frame)', PROBES.every((p) => near(rgbOf(last[p]), TENANT, 2)), JSON.stringify(last));
+check('ssr: tier 1 stays tenant through the handover despite a more specific host --primary rule (last frame)', PROBES.every((p) => near(rgbOf(last[p]), TENANT, 2)), JSON.stringify(last));
 
 const flash = (run) => {
   const first = run.recorded.find((f) => f.styled);

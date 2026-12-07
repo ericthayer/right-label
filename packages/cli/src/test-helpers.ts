@@ -53,8 +53,8 @@ export function cleanProbe(overrides: Partial<PageProbe> = {}): PageProbe {
       { name: '--primary-foreground', scope: ':root', values: ['#fff'] },
     ],
     slots: [
-      { selector: 'img.logo', matches: 1, width: 120, height: 32 },
-      { selector: 'link[rel="icon"]', matches: 1, width: null, height: null },
+      { selector: 'img.logo', matches: 1, inHeader: 1, width: 120, height: 32 },
+      { selector: 'link[rel="icon"]', matches: 1, inHeader: 0, width: null, height: null },
     ],
     colors: ['#1d4ed8', '#1e40af', '#2563eb', '#ffffff'],
     unreadableStylesheets: 0,

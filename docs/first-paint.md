@@ -27,8 +27,10 @@ nothing or either input is malformed (both are validated with `isThemeSpec` /
 | Option | Meaning |
 |---|---|
 | `nonce` | CSP nonce for the `<style>`. Must be base64 or base64url; anything else throws a `TypeError` (a server bug, not tenant data). |
-| `baseUrl` | URL of the page being rendered, so relative logo sources resolve exactly as the runtime resolves them. Without it they resolve against the site root. Absolute and `data:` sources need neither. |
-| `minContrast`, `contrastMode` | As in `compileTheme`; keep them equal to what the runtime uses. |
+| `baseUrl` | URL of the page being rendered, so relative logo sources resolve exactly as the runtime resolves them. Required for relative sources: without it, a logo with a relative source is left out of the first paint and the runtime paints it on load. Absolute and `data:` sources need neither. |
+
+There are no contrast options. The server compiles exactly as the runtime
+does, so the first paint never differs from what the runtime applies.
 
 `renderThemeCss(spec, tokenMap, options?)` returns only the stylesheet text,
 for frameworks that render their own `<style>`. Mark that element with
@@ -55,8 +57,8 @@ in the nonce'd element per request.
 
 | Part of the theme | First paint | Why |
 |---|---|---|
-| Tier 1: CSS custom property overrides | **Yes** | Pure CSS from spec + map. Declared `!important`, so it wins wherever the `<style>` sits in `<head>`, even before your own stylesheets. |
-| Logo swap for `img`, `background-image` and `inline-svg` slots | **Yes** | Pure CSS (the same `logoCss` the runtime uses, so the handover cannot move a logo). |
+| Tier 1: CSS custom property overrides | **Yes** | Pure CSS from spec + map. Declared `!important`, so it wins wherever the `<style>` sits in `<head>`, even before your own stylesheets. The runtime declares them `!important` too, so a host rule that is more specific (or an inline style) cannot win back after load. |
+| Logo swap for `img`, `background-image` and `inline-svg` slots | **Yes**, header slots only inside `header`/`[role=banner]` | Pure CSS, the same rules the runtime writes. The server has no DOM, so it always confines header slots to header landmarks: look-alikes elsewhere (sponsors, partner walls, the footer) are never painted, even without JavaScript. A header logo that is not inside a header landmark is swapped by the runtime on load instead. The server also cannot count matches, so run `right-label check` in CI: it fails a map whose selector would paint more than one element. |
 | Contrast fixes on foreground variables | **Yes** | Part of tier 1. |
 | Tier 2: hard-coded colour literals | **No** | A theme stores no host selectors by design. The runtime finds the rules that hard-code a brand colour by reading the live CSSOM after your stylesheets load. Those elements show your colour until the runtime applies. If that matters, move them onto variables. |
 | Favicon `href`, logo `alt` | **No** | Attributes, not CSS. The runtime sets them; neither is page paint. |

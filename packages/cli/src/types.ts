@@ -45,6 +45,8 @@ export interface SlotObservation {
   readonly selector: string;
   /** Elements the selector matches; -1 when the browser rejects the selector. */
   readonly matches: number;
+  /** Of those, the ones inside a header landmark (`HEADER_LANDMARK`), as the runtime counts header slots. */
+  readonly inHeader: number;
   /** Rendered size when exactly one element matches and it has a box. */
   readonly width: number | null;
   readonly height: number | null;
@@ -63,13 +65,22 @@ export interface CheckedPage extends ScannedPage {
   readonly probe: PageProbe;
 }
 
-/** The functions the injected bundle exposes as `globalThis.RightLabelCli`. */
-export interface PageApi {
-  scan(useFetcher: boolean): Promise<ScanReport>;
-  probe(request: ProbeRequest, useFetcher: boolean): Promise<PageProbe>;
+/**
+ * Stylesheet texts the CLI fetched for the page, by absolute href. `null`:
+ * the CLI tried and may not or could not fetch it; do not ask again.
+ */
+export type StylesheetTexts = Readonly<Record<string, string | null>>;
+
+/** A page-side result plus the cross-origin hrefs it wanted and had no text for. */
+export interface WithMissing<T> {
+  readonly result: T;
+  readonly missing: readonly string[];
 }
 
-/** Name of the Node-side stylesheet fetcher exposed to the page. */
-export const FETCH_BRIDGE = '__rightLabelFetchStylesheet';
+/** The functions the injected bundle exposes as `globalThis.RightLabelCli`. */
+export interface PageApi {
+  scan(texts: StylesheetTexts): Promise<WithMissing<ScanReport>>;
+  probe(request: ProbeRequest, texts: StylesheetTexts): Promise<WithMissing<PageProbe>>;
+}
 /** Global the injected bundle assigns. */
 export const PAGE_GLOBAL = 'RightLabelCli';

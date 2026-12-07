@@ -1,5 +1,5 @@
 import { compileTheme, type ThemeSpec, type TokenMap } from '@right-label/core';
-import { logoRules } from '@right-label/runtime/logo';
+import { logoCss } from '@right-label/runtime/logo';
 import { describe, expect, it } from 'vitest';
 import { renderThemeCss, renderThemeHead } from './head.js';
 
@@ -36,17 +36,40 @@ describe('renderThemeHead', () => {
     const html = renderThemeHead(spec({ primary: '#e11d48' }, { header: { src: LOGO } }), MAP, { nonce: 'r4nd0m+/Base64==' });
     expect(html.startsWith('<style data-right-label-ssr nonce="r4nd0m+/Base64==">\n:root {\n  --primary: #e11d48 !important;\n}')).toBe(true);
     expect(html).toMatch(/\.dark \{\n {2}--brand-hsl: [\d.]+ [\d.]+% [\d.]+% !important;\n\}/);
-    expect(html).toContain(`img.logo{background-image:url("${LOGO}")!important`);
+    expect(html).toContain(`:where(header,[role="banner"]) :is(img.logo){background-image:url("${LOGO}")!important`);
     expect(html.endsWith('</style>')).toBe(true);
     const head = parse(html);
     expect(head.children).toHaveLength(1);
     expect((head.firstElementChild as HTMLStyleElement).nonce || head.firstElementChild?.getAttribute('nonce')).toBe('r4nd0m+/Base64==');
   });
 
-  it('emits exactly the logo rules the runtime emits, so the handover cannot move a logo', () => {
+  /** A page with the header logo and look-alikes outside the header, as the runtime sees it. */
+  function pageWithLookAlikes(): Document {
+    const page = document.implementation.createHTMLDocument('host');
+    page.body.innerHTML = [
+      '<header><a href="/"><img class="logo" src="/acme.svg" alt="Acme"></a></header>',
+      '<aside><img class="logo" src="/sponsor.svg" alt="Sponsor"></aside>',
+      '<footer><img class="logo" src="/partner.svg" alt="Partner"></footer>',
+    ].join('');
+    return page;
+  }
+
+  it('emits exactly the logo CSS the runtime emits on the real page, look-alikes included', () => {
     const tenant = spec({}, { header: { src: LOGO } });
-    const runtime = logoRules(compileTheme(tenant, MAP).logos, 'https://app.example.com/');
-    expect(renderThemeCss(tenant, MAP)).toBe(`${runtime}\n`);
+    const map: TokenMap = { ...MAP, logoSlots: MAP.logoSlots.map((slot) => (slot.kind === 'header' ? { ...slot, matches: 1 } : slot)) };
+    const page = pageWithLookAlikes();
+    const runtime = logoCss(compileTheme(tenant, map).logos, page);
+    expect(runtime).toContain(':where(header,[role="banner"]) :is(img.logo)');
+    expect(renderThemeCss(tenant, map, { baseUrl: 'https://app.example.com/' })).toBe(`${runtime}\n`);
+  });
+
+  it('never paints a header logo outside header landmarks, even with no header on the page', () => {
+    const css = renderThemeCss(spec({}, { header: { src: LOGO } }), MAP);
+    const page = pageWithLookAlikes();
+    const rule = css.split('{')[0] ?? '';
+    const painted = Array.from(page.querySelectorAll(rule)).map((element) => element.getAttribute('alt'));
+    expect(painted).toEqual(['Acme']);
+    expect(css).not.toMatch(/(^|\n)img\.logo\{/);
   });
 
   it('leaves tier 2 (hard-coded literals) and favicon attributes to the runtime', () => {
@@ -63,12 +86,22 @@ describe('renderThemeHead', () => {
     expect(renderThemeHead({ version: 1, name: 'x', colors: { primary: 5 }, logos: {} }, MAP)).toBe('');
   });
 
-  it('resolves relative logo sources against baseUrl, or the site root without one', () => {
-    const tenant = spec({}, { header: { src: 'assets/logo.svg' } });
-    expect(renderThemeCss(tenant, MAP)).toContain('url("/assets/logo.svg")');
+  it('resolves relative logo sources against baseUrl, and leaves them to the runtime without one', () => {
+    const tenant = spec({ primary: '#e11d48' }, { header: { src: 'assets/logo.svg' } });
+    const without = renderThemeCss(tenant, MAP);
+    expect(without).toContain('--primary: #e11d48 !important');
+    expect(without).not.toContain('logo.svg');
+    expect(renderThemeCss(spec({}, { header: { src: '//cdn.example.com/logo.svg' } }), MAP)).toBe('');
     expect(renderThemeCss(tenant, MAP, { baseUrl: 'https://app.example.com/t/acme/' })).toContain(
       'url("https://app.example.com/t/acme/assets/logo.svg")',
     );
+  });
+
+  it('takes no contrast options: the first paint compiles exactly as the runtime does', () => {
+    const tenant = spec({ primary: '#e11d48' });
+    const loose = { minContrast: 1, contrastMode: 'warn' } as unknown as Parameters<typeof renderThemeCss>[2];
+    expect(renderThemeCss(tenant, MAP, loose)).toBe(renderThemeCss(tenant, MAP));
+    expect(renderThemeCss(tenant, MAP)).toBe(`${compileTheme(tenant, MAP, { important: true }).css.trimEnd()}\n`);
   });
 
   it.each(['"><script>alert(1)</script>', 'a b', '', 'x'.repeat(300), "abc'"])('rejects the nonce %j', (nonce) => {
@@ -120,6 +153,6 @@ describe('renderThemeHead: injection', () => {
     const html = renderThemeHead(hostileSpec, MAP);
     expect(html).not.toContain('--primary');
     expect(html).not.toContain('red;}');
-    expect(html.split('\n').filter((line) => line.includes('alert'))).toEqual([expect.stringMatching(/^img\.logo\{background-image:url\("data:/)]);
+    expect(html.split('\n').filter((line) => line.includes('alert'))).toEqual([expect.stringMatching(/^:where\(header,\[role="banner"\]\) :is\(img\.logo\)\{background-image:url\("data:/)]);
   });
 });
