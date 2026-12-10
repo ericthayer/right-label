@@ -39,6 +39,21 @@ importers:
         specifier: workspace:*
         version: link:../../packages/studio
 
+  apps/site:
+    dependencies:
+      '@right-label/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@right-label/detect':
+        specifier: workspace:*
+        version: link:../../packages/detect
+      '@right-label/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@right-label/studio':
+        specifier: workspace:*
+        version: link:../../packages/studio
+
   packages/cli:
     dependencies:
       '@right-label/core':

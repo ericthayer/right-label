@@ -31,6 +31,7 @@ to colour properties.
 | `packages/server` | `@right-label/server` | `renderThemeHead`: the theme in the first HTML response (Node, edge, static) |
 | `packages/cli` | `@right-label/cli` | `right-label scan` / `check`: pinned maps from a running app, drift checks in CI |
 | `apps/extension` | private | Chrome MV3 side panel for authoring on any URL |
+| `apps/site` | private | Preview site and live demo, deployed to Netlify (`netlify.toml`). Build with `node apps/site/scripts/build.mjs` |
 
 Dependencies flow one way: `core` ← `detect` ← `runtime` ← `studio` ← `extension`;
 `server` uses `core` and the runtime's DOM-free logo CSS; `cli` uses `core` and bundles
