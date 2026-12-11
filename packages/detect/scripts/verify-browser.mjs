@@ -233,6 +233,17 @@ await check('cross-origin.html', { label: 'cross-origin.html (fetchStylesheet)',
   has(names(map.roles.surface.variables), '--page-bg@:root', 'surface variable');
 });
 
+await check('css-in-js.html', { label: 'css-in-js.html (rules only in the CSSOM, one more inserted before detect)', before: () => window.__lateRule() }, (map, stats) => {
+  assert.equal(stats.unreadableStylesheets, 0);
+  assert.equal(stats.stylesheets, 2, 'the insertRule <style> and the adopted constructed sheet');
+  const { primary, surface } = map.roles;
+  assert.equal(primary?.source, '#7c3aed', 'primary read from insertRule-only rules');
+  for (const hex of ['#7c3aed', '#6d28d9', '#5b21b6']) has(primary.literals, hex, 'primary ramp (incl. the late insertRule and adopted rules)');
+  for (const hex of ['#b91c1c', '#fef2f2', '#6b7280', '#1f2937']) lacks(primary.literals, hex, 'not in primary ramp');
+  assert.equal(primary.foreground, '#ffffff');
+  assert.ok(['#ffffff', '#fcfcfd'].includes(surface?.source), `surface from insertRule rules, got ${surface?.source}`);
+});
+
 await browser.close();
 local.server.close();
 remote.server.close();

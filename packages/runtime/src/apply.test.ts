@@ -149,6 +149,62 @@ describe('applyTheme', () => {
     expect(document.querySelector('link')?.getAttribute('href')).toBe('/favicon-2.ico');
   });
 
+  it('themes rules a CSS-in-JS library inserts through the CSSOM after apply (speedy insertRule)', async () => {
+    // Emotion/styled-components in production: one empty <style>, rules only via insertRule.
+    const emotion = document.createElement('style');
+    emotion.setAttribute('data-emotion', 'css');
+    document.head.append(emotion);
+    emotion.sheet?.insertRule('.css-early{border-left-color:#2563eb}', 0);
+    handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP });
+    expect(themeCss()).toMatch(/\.css-early \{ border-left-color: #e11d48; \}/);
+
+    // A re-render inserts a rule and swaps a class name; no <style> node changes.
+    const button = document.createElement('button');
+    button.className = 'css-a';
+    document.body.append(button);
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    emotion.sheet?.insertRule('.css-late{color:#2563eb}', emotion.sheet.cssRules.length);
+    button.className = 'css-late';
+    await vi.waitFor(() => expect(themeCss()).toMatch(/\.css-late \{ color: #e11d48; \}/));
+    expect(emotion.textContent).toBe('');
+
+    emotion.sheet?.deleteRule(emotion.sheet.cssRules.length - 1);
+    document.body.append(document.createElement('div'));
+    await vi.waitFor(() => expect(themeCss()).not.toContain('.css-late'));
+    handle.remove();
+    handle = undefined;
+    expect(document.adoptedStyleSheets).toHaveLength(0);
+    expect(emotion.sheet?.cssRules).toHaveLength(1);
+  });
+
+  it('themes a constructed sheet the host adopts, or edits, after apply', async () => {
+    handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP });
+    const constructed = new CSSStyleSheet();
+    constructed.replaceSync('.adopted{background-color:#2563eb}');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, constructed];
+    document.body.append(document.createElement('div'));
+    await vi.waitFor(() => expect(themeCss()).toMatch(/\.adopted \{ background-color: #e11d48; \}/));
+    expect(document.adoptedStyleSheets.at(0)).toBe(constructed);
+
+    constructed.insertRule('.adopted-late{color:#1d4ed8}', 1);
+    document.body.firstElementChild?.setAttribute('class', 'x');
+    await vi.waitFor(() => expect(themeCss()).toContain('.adopted-late'));
+    handle.remove();
+    handle = undefined;
+    expect(document.adoptedStyleSheets).toEqual([constructed]);
+  });
+
+  it('does not re-render on host mutations that leave the CSSOM as it was', async () => {
+    handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP });
+    const adopted = document.adoptedStyleSheets.at(-1);
+    const replaceSync = vi.spyOn(adopted as CSSStyleSheet, 'replaceSync');
+    const getter = vi.spyOn(document, 'styleSheets', 'get');
+    document.body.append(document.createElement('div'));
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(getter).toHaveBeenCalled();
+    expect(replaceSync).not.toHaveBeenCalled();
+  });
+
   it('keeps swapping a logo selected by its alt, through a framework re-render, and remove() is exact', async () => {
     document.body.replaceChildren();
     document.body.innerHTML = '<div id="logo"><img src="/debian.png" alt="Debian"></div>';
