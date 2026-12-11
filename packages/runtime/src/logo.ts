@@ -7,7 +7,7 @@
  * never inserted as markup. Slots go through `guardLogos` first, so the
  * tenant logo lands only on the element(s) the map was made for.
  */
-import { isSafeScope, type LogoReplacement } from '@right-label/core';
+import { isLogoSrc, isSafeScope, type LogoReplacement } from '@right-label/core';
 import { cssString } from './overrides.js';
 
 const DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp|svg\+xml)[;,]/i;
@@ -15,15 +15,16 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 const MAX_URL_LENGTH = 2_000_000;
 
 /**
- * Returns a URL that is safe to use as a logo, or null. Accepted: http(s)
- * URLs, URLs relative to `base` that resolve to http(s), and `data:` URLs of
- * a raster or SVG image type. Everything else (`javascript:`, `data:text/html`,
- * `blob:`, `file:` …) is rejected.
+ * Returns a URL that is safe to use as a logo, or null. Accepted: what core's
+ * logo policy accepts (`logoSrcProblem`: https URLs, http on loopback hosts,
+ * same-origin relative paths resolved against `base`, and `data:` URLs of a
+ * raster or SVG image type). Everything else (`javascript:`, `data:text/html`,
+ * `blob:`, `file:`, `//host/…`, plain `http:` …) is rejected.
  */
 export function safeLogoUrl(src: unknown, base: string): string | null {
   if (typeof src !== 'string') return null;
   const text = src.trim();
-  if (text === '' || text.length > MAX_URL_LENGTH || CONTROL.test(text)) return null;
+  if (text === '' || text.length > MAX_URL_LENGTH || CONTROL.test(text) || !isLogoSrc(text)) return null;
   if (/^data:/i.test(text)) return DATA_IMAGE.test(text) ? text : null;
   try {
     const url = new URL(text, base);
