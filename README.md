@@ -59,6 +59,8 @@ node packages/cli/scripts/verify-browser.mjs
 node packages/server/scripts/verify-browser.mjs
 ```
 
+CI runs all four in the `browser` job of `.github/workflows/ci.yml`, with a pinned Playwright installed outside the workspace and found through `NODE_PATH`.
+
 ## Docs
 
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
