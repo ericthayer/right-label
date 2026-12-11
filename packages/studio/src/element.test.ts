@@ -29,6 +29,8 @@ describe('<right-label-studio> structure', () => {
     const studio = mount();
     const { hex, pick, clear } = row(studio, 'primary');
     expect(q<HTMLLabelElement>(studio, '[data-role="primary"] label').htmlFor).toBe(hex.id);
+    expect(pick.getAttribute('aria-label')).toBe('Primary color picker, no color set');
+    studio.tokenMap = TOKEN_MAP;
     expect(pick.getAttribute('aria-label')).toBe('Primary color picker');
     expect(clear.getAttribute('aria-label')).toBe('Reset Primary to unchanged');
   });
