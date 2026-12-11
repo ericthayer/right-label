@@ -63,6 +63,7 @@ node packages/server/scripts/verify-browser.mjs
 
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
 - [Flash-free first paint](docs/first-paint.md): render the theme on the server; what can and cannot be in the first frame.
+- [Content Security Policy](docs/content-security-policy.md): what runtime, server, studio and logos need a strict CSP (no `'unsafe-inline'`) to allow.
 
 ## Status
 
