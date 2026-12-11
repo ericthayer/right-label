@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "noEmit": false, "emitDeclarationOnly": true, "outDir": "dist/.types", "types": [] },
+  "include": ["src"],
+  "references": [
+    { "path": "../../packages/core" },
+    { "path": "../../packages/detect" },
+    { "path": "../../packages/runtime" },
+    { "path": "../../packages/studio" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@right-label/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Preview site: landing page and live demo, deployed to Netlify.",
+  "type": "module",
+  "scripts": { "build": "node scripts/build.mjs" },
+  "dependencies": {
+    "@right-label/core": "workspace:*",
+    "@right-label/detect": "workspace:*",
+    "@right-label/runtime": "workspace:*",
+    "@right-label/studio": "workspace:*"
+  }
+}

@@ -7,6 +7,7 @@
     { "path": "packages/cli" },
     { "path": "packages/server" },
     { "path": "packages/studio" },
-    { "path": "apps/extension" }
+    { "path": "apps/extension" },
+    { "path": "apps/site" }
   ]
 }
