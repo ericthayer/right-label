@@ -47,9 +47,19 @@ const paintsSource = (/** @type {Rec} */ rec, /** @type {number[][]} */ sources)
     .filter(([prop]) => !/^(color|-webkit-text-fill-color|text-decoration-color|box-shadow)$/.test(prop))
     .flatMap(([, cols]) => cols)
     .some((c) => c[3] >= 0.5 && sources.some((s) => Math.max(...[0, 1, 2].map((i) => Math.abs(c[i] - s[i]))) <= 3));
-/** Interactive, not status, and painted either chromatic or with a detected role colour (neutral-brand hosts). */
-const isBrand = (/** @type {Rec} */ rec, /** @type {number[][]} */ sources) =>
-  rec.kind !== null && !isStatus(rec) && (chromaticCols(rec).length > 0 || paintsSource(rec, sources));
+const near = (/** @type {number[]} */ c, /** @type {number[]} */ s) => Math.max(...[0, 1, 2].map((i) => Math.abs(c[i] - s[i]))) <= 3;
+/**
+ * Paints only colours the site's `expect.notBrand` lists (sites.json): a demo variant in another
+ * palette (Chakra's colorPalette rows, PrimeNG's "help" purple, a page's slate/navy ink). Such an
+ * element is not a brand surface, and it should not change.
+ */
+const isNotBrand = (/** @type {Rec} */ rec, /** @type {number[][]} */ notBrand) => {
+  const cols = chromaticCols(rec);
+  return notBrand.length > 0 && cols.length > 0 && cols.every((c) => notBrand.some((n) => near(c, n)));
+};
+/** Interactive, not status, not another palette, and painted either chromatic or with a detected role colour (neutral-brand hosts). */
+const isBrand = (/** @type {Rec} */ rec, /** @type {number[][]} */ sources, /** @type {number[][]} */ notBrand = []) =>
+  rec.kind !== null && !isStatus(rec) && !isNotBrand(rec, notBrand) && (chromaticCols(rec).length > 0 || paintsSource(rec, sources));
 const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a) === JSON.stringify(b);
 const area = (/** @type {Rec} */ rec) => Math.round(rec.rect[2] * rec.rect[3]);
 
@@ -88,11 +98,52 @@ function delta(/** @type {Rec} */ before, /** @type {Rec} */ after) {
 
 const HIDDEN_TEXT = new Set(['-webkit-text-fill-color', 'text-decoration-color']);
 const TRANSPARENT = /^rgba\(\d+, \d+, \d+, 0\)$/;
-/** The change adds a background image where there was none: the tenant logo. */
+/**
+ * The change paints the tenant logo as a background image: adds one where there was none, or
+ * replaces the host's own background-image logo with the test theme's logo (a data: PNG). Where
+ * it lands is judged by the foreign-logo check, not here.
+ */
 const logoGained = (/** @type {Record<string, [string, string]>} */ changes) =>
-  !!changes['background-image'] && changes['background-image'][1].includes('url(') && !changes['background-image'][0].includes('url(');
+  !!changes['background-image'] && changes['background-image'][1].includes('url(') &&
+  (!changes['background-image'][0].includes('url(') || /url\("?data:image\/png/.test(changes['background-image'][1]));
 
 const FOREGROUND = new Set(['color', 'fill', 'stroke', '-webkit-text-fill-color', 'text-decoration-color']);
+/** Paint below this alpha is invisible: `painted` and the grey/brand classification ignore it too. */
+const VISIBLE_ALPHA = 0.1;
+/** Every changed prop paints below VISIBLE_ALPHA before and after (e.g. a 5%-alpha primary-tinted border). */
+const invisibleChange = (/** @type {Rec} */ b, /** @type {Rec} */ c, /** @type {string[]} */ props) =>
+  props.length > 0 &&
+  props.every((p) => p !== 'background-image' && p !== 'box-shadow' && [...(b.cols[p] ?? []), ...(c.cols[p] ?? [])].every((col) => col[3] < VISIBLE_ALPHA));
+
+/** WCAG relative luminance and contrast ratio. */
+const lum = (/** @type {number[]} */ c) => {
+  const [r, g, bl] = c.slice(0, 3).map((v) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+};
+const ratio = (/** @type {number[]} */ a, /** @type {number[]} */ b) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+/** Text contrast against what is behind it, or null when unknown (no own text, a background image, no `back` recorded). */
+function textContrast(/** @type {Rec} */ rec) {
+  const fg = (rec.cols['-webkit-text-fill-color'] ?? rec.cols.color ?? [])[0];
+  if (!fg || fg[3] < VISIBLE_ALPHA || rec.paint['background-image']) return null;
+  const own = (rec.cols['background-color'] ?? [])[0];
+  const bg = own && own[3] >= 0.5 ? own : rec.back;
+  if (!bg) return null;
+  const a = fg[3];
+  return ratio([0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a)), bg);
+}
+/**
+ * Text that was at or above LEGIBLE (WCAG's minimum for large text and UI) and after apply is
+ * below it AND at most half its old contrast has been made hard to read. The halving keeps a
+ * tenant colour that is merely a shade lighter than the host's (orange text on a tinted surface
+ * at 2.9:1 where the host's blue had 3.9:1) from being blamed on the tool.
+ */
+export const LEGIBLE = 3;
 const contains = (/** @type {number[]} */ o, /** @type {number[]} */ i) =>
   o[0] <= i[0] && o[1] <= i[1] && o[0] + o[2] >= i[0] + i[2] && o[1] + o[3] >= i[1] + i[3];
 
@@ -112,9 +163,9 @@ function backdrops(/** @type {(Rec|null)[]} */ B) {
 
 /**
  * @param {{ A: (Rec|null)[], B: (Rec|null)[], C: (Rec|null)[], D: (Rec|null)[], logoIndex: number,
- *   C2?: (Rec|null)[], theme: Record<string, number[]>, mapped: Set<string>, sources: number[][] }} input
+ *   C2?: (Rec|null)[], theme: Record<string, number[]>, mapped: Set<string>, sources: number[][], notBrand?: number[][] }} input
  */
-export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
+export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources, notBrand = [] }) {
   const out = {
     sampled: B.length,
     stable: 0,
@@ -125,15 +176,33 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
     contrastAdjusted: 0,
     /** Elements whose only change is the logo image (for a text wordmark, plus its text hidden): expected. */
     logoSwap: 0,
+    /** Neutral icons/labels inside a recoloured brand control that took one of the control's new colours (currentColor): part of that control. */
+    followsControl: 0,
+    /** Changes confined to paint below 10% alpha before and after: not visible, not scored. */
+    invisible: 0,
+    /** Elements that paint only `expect.notBrand` colours (sites.json): not brand surfaces. */
+    notBrand: 0,
+    /** Text whose contrast against its backdrop fell from >= LEGIBLE to below it. */
+    illegible: { count: 0, examples: /** @type {any[]} */ ([]) },
     /** Chromatic, non-interactive, non-status elements that changed (illustrations, code, badges): informational. */
     otherChromaticChanged: 0,
     brand: { total: 0, changed: 0, byKind: /** @type {Record<string, [number, number]>} */ ({}), missed: /** @type {any[]} */ ([]) },
-    falseRecolours: { status: 0, neutral: 0, offTheme: 0, statusCandidates: 0, neutralCandidates: 0, worst: /** @type {any[]} */ ([]), byRole: /** @type {Record<string, number>} */ ({}) },
+    falseRecolours: { status: 0, neutral: 0, offTheme: 0, notBrand: 0, statusCandidates: 0, neutralCandidates: 0, worst: /** @type {any[]} */ ([]), byRole: /** @type {Record<string, number>} */ ({}) },
     layout: { diffs: 0, examples: /** @type {any[]} */ ([]), notReverted: 0 },
     logoBox: /** @type {any} */ (null),
     remove: { mismatches: 0, examples: /** @type {any[]} */ ([]) },
   };
   const behind = backdrops(B);
+  /** Changed brand controls with their new colours, for icons/labels that follow them. */
+  const controls = /** @type {{ rect: number[], cols: string[] }[]} */ ([]);
+  for (let i = 0; i < B.length; i++) {
+    const [b, c] = [B[i], C[i]];
+    if (b && c && isBrand(b, sources, notBrand) && !same(b.paint, c.paint)) controls.push({ rect: b.rect, cols: painted(c).map(hex) });
+  }
+  /** Every changed prop is a foreground now painting a colour that a changed brand control containing the element paints too. */
+  const followsControl = (/** @type {Rec} */ b, /** @type {Rec} */ c, /** @type {string[]} */ props) =>
+    props.every((p) => FOREGROUND.has(p)) &&
+    controls.some((k) => contains(k.rect, b.rect) && props.every((p) => (c.cols[p] ?? []).every((col) => col[3] < VISIBLE_ALPHA || k.cols.includes(hex(col)))));
   /** Boxes that gained the tenant logo as a background: text logos hide what is inside them. */
   const logoBoxes = B.flatMap((b, i) => (b && C[i] && logoGained(delta(b, /** @type {Rec} */ (C[i]))) ? [b.rect] : []));
   const insideLogo = (/** @type {Rec} */ b) => logoBoxes.some((rect) => contains(rect, b.rect));
@@ -160,7 +229,9 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
     const changed = props.length > 0;
     if (changed) out.changed++;
 
-    const brand = isBrand(b, sources);
+    const other = isNotBrand(b, notBrand);
+    if (other) out.notBrand++;
+    const brand = isBrand(b, sources, notBrand);
     if (brand) {
       const kind = /** @type {string} */ (b.kind);
       out.brand.total++;
@@ -177,29 +248,47 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
     }
 
     const status = isStatus(b);
-    const neutral = !status && !brand && isGrey(b);
+    const neutral = !status && !brand && !other && isGrey(b);
     if (changed && !status && !neutral && b.kind === null && chromaticCols(b).length) out.otherChromaticChanged++;
     if (status) out.falseRecolours.statusCandidates++;
     if (neutral) out.falseRecolours.neutralCandidates++;
     const k = behind[i];
-    const backdropChanged = k >= 0 && C[k] && !same(B[k]?.paint['background-color'], C[k]?.paint['background-color']);
-    if (changed && neutral && backdropChanged && props.every((p) => FOREGROUND.has(p))) {
+    // The recorded backdrop colour when the probe has it; older snapshots fall back to the smallest sampled box behind.
+    const backdropChanged = b.back !== undefined ? !same(b.back, c.back) : k >= 0 && C[k] && !same(B[k]?.paint['background-color'], C[k]?.paint['background-color']);
+    const suspect = status || neutral || other;
+    if (changed && suspect && invisibleChange(b, c, props)) {
+      out.invisible++;
+    } else if (changed && (neutral || other) && backdropChanged && props.every((p) => FOREGROUND.has(p))) {
       out.contrastAdjusted++;
+    } else if (changed && neutral && followsControl(b, c, props)) {
+      out.followsControl++;
     } else if (changed && offTheme(theme, b, c, props)) {
       // A new chromatic colour that is none of the theme's hues: a mis-derived shade (e.g. a hue offset applied twice).
       out.falseRecolours.offTheme++;
       const twin = out.falseRecolours.worst.find((x) => x.sel === b.sel && x.reason === 'off-theme');
       if (twin) twin.count++;
       else out.falseRecolours.worst.push({ sel: b.sel, reason: 'off-theme', role: 'none', area: area(b), count: 1, changes });
-    } else if (changed && (status || neutral)) {
+    } else if (changed && suspect) {
       if (status) out.falseRecolours.status++;
+      else if (other) out.falseRecolours.notBrand++;
       else out.falseRecolours.neutral++;
       const role = attribute(theme, Object.keys(changes).flatMap((p) => c.cols[p] ?? [])) ?? 'unknown';
       out.falseRecolours.byRole[role] = (out.falseRecolours.byRole[role] ?? 0) + 1;
-      const reason = status ? `status: ${b.status}` : 'neutral';
+      const reason = status ? `status: ${b.status}` : other ? 'expected unchanged (expect.notBrand)' : 'neutral';
       const twin = out.falseRecolours.worst.find((x) => x.sel === b.sel && x.reason === reason && x.role === role);
       if (twin) twin.count++;
       else out.falseRecolours.worst.push({ sel: b.sel, reason, role, area: area(b), count: 1, changes });
+    }
+
+    const before = textContrast(b);
+    const after = textContrast(c);
+    // Visually hidden text (1px clip boxes, screen-reader headings) is not read by anyone's eyes.
+    const seen = b.rect[2] > 2 && b.rect[3] > 2;
+    if (seen && before !== null && after !== null && before >= LEGIBLE && after < LEGIBLE && after <= before / 2) {
+      out.illegible.count++;
+      if (out.illegible.examples.length < 10) {
+        out.illegible.examples.push({ sel: b.sel, contrast: [Math.round(before * 10) / 10, Math.round(after * 10) / 10], color: [b.paint.color, c.paint.color], area: area(b) });
+      }
     }
 
     const moved = !same(b.rect, c.rect) || !same(b.font, c.font);

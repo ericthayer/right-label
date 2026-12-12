@@ -47,7 +47,7 @@ const harDirArg = argv.includes('--har-dir') ? argv[argv.indexOf('--har-dir') + 
 const harRoot = harDirArg || process.env.RIGHT_LABEL_CORPUS_HARS || '';
 const harDir = harRoot ? path.join(path.resolve(harRoot), listName) : path.join(outDir, 'har');
 
-/** @type {{ id: string, url: string, library: string, kind: string, notes: string }[]} */
+/** @type {{ id: string, url: string, library: string, kind: string, notes: string, expect?: { notBrand?: { colours: string[], why: string } } }[]} */
 const sites = JSON.parse(readFileSync(sitesPath, 'utf8')).filter((/** @type {any} */ s) => !only || only.has(s.id));
 const THEME_COLORS = { primary: '#E8590C', secondary: '#1F3A5F', accent: '#0F766E' };
 const SAMPLE = 1500;
@@ -93,11 +93,14 @@ async function stableSnapshot(/** @type {import('playwright').Page} */ page) {
   return last;
 }
 
-/** Metrics from the four snapshots and the detected map. */
-function score(/** @type {any} */ map, /** @type {any} */ snaps) {
+const toRgb = (/** @type {string} */ h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+/** Metrics from the four snapshots, the detected map and the site's `expect` (sites.json). */
+function score(/** @type {any} */ map, /** @type {any} */ snaps, /** @type {(typeof sites)[number]} */ site) {
   const roles = ['primary', 'secondary', 'accent'].map((r) => map.roles[r]).filter(Boolean);
-  const sources = roles.map((b) => [1, 3, 5].map((i) => parseInt(b.source.slice(i, i + 2), 16)));
-  return { ...compare({ ...snaps, theme: themeRgb, mapped: mappedHexes(map), sources }), foreignLogo: foreignLogoSwaps(snaps.logoPaint) };
+  const sources = roles.map((b) => toRgb(b.source));
+  const notBrand = (site.expect?.notBrand?.colours ?? []).map(toRgb);
+  return { ...compare({ ...snaps, theme: themeRgb, mapped: mappedHexes(map), sources, notBrand }), foreignLogo: foreignLogoSwaps(snaps.logoPaint) };
 }
 
 /** Canonical hexes a role binding names: source, literals and plain-hex variable values. */
@@ -110,6 +113,41 @@ function mappedHexes(/** @type {any} */ map) {
     for (const lit of b.literals) set.add(lit.slice(0, 7));
   }
   return set;
+}
+
+/** @type {Map<string, Map<string, any[]>>} HAR path -> "METHOD origin+path" -> entries */
+const harIndex = new Map();
+/**
+ * Replay fallback for a request whose exact URL is not in the HAR: when the HAR holds exactly
+ * one response for the same method, origin and path (the URL differs only in its query, e.g. a
+ * `cb=<Date.now()>` cache buster or a per-load `id=<uuid>`), serve that recorded response. Such
+ * URLs can never match on replay, so re-recording would not help. Anything else is aborted, as
+ * `notFound: 'abort'` did, and shows up in `failedRequests`.
+ */
+async function replayByPath(/** @type {import('playwright').Route} */ route, /** @type {string} */ har, /** @type {string[]} */ served) {
+  let index = harIndex.get(har);
+  if (!index) {
+    index = new Map();
+    for (const e of JSON.parse(readFileSync(har, 'utf8')).log.entries) {
+      try {
+        const u = new URL(e.request.url);
+        const key = `${e.request.method} ${u.origin}${u.pathname}`;
+        index.set(key, [...(index.get(key) ?? []), e]);
+      } catch {}
+    }
+    harIndex.set(har, index);
+  }
+  const req = route.request();
+  const u = new URL(req.url());
+  const hits = (index.get(`${req.method()} ${u.origin}${u.pathname}`) ?? []).filter((e) => e.response.status > 0);
+  if (hits.length !== 1 || !u.search) return route.abort();
+  const { response } = hits[0];
+  const body = response.content?.text ? Buffer.from(response.content.text, response.content.encoding === 'base64' ? 'base64' : 'utf8') : Buffer.alloc(0);
+  const headers = Object.fromEntries(
+    response.headers.filter((/** @type {any} */ h) => !/^(content-encoding|content-length|transfer-encoding)$/i.test(h.name)).map((/** @type {any} */ h) => [h.name, h.value]),
+  );
+  served.push(`${req.resourceType()} ${req.url().slice(0, 160)}`);
+  return route.fulfill({ status: response.status, headers, body });
 }
 
 async function runSite(/** @type {(typeof sites)[number]} */ site) {
@@ -125,8 +163,12 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
     serviceWorkers: 'block',
     ...(mode === 'record' ? { recordHar: { path: har, content: 'embed', mode: 'full' } } : {}),
   });
+  /** Replay only: requests the HAR holds under another query string (cache busters, per-load ids), served from that entry. */
+  const nonceServed = /** @type {string[]} */ ([]);
   if (mode === 'replay') {
-    await context.routeFromHAR(har, { notFound: 'abort' });
+    // Routes run in reverse registration order: the HAR answers first and falls back here.
+    await context.route('**/*', (route) => replayByPath(route, har, nonceServed));
+    await context.routeFromHAR(har, { notFound: 'fallback' });
     // Pages that derive asset URLs from the date (cache busters) must ask for the recorded ones.
     const started = JSON.parse(readFileSync(har, 'utf8')).log.pages?.[0]?.startedDateTime;
     if (started) await context.clock.install({ time: new Date(started) });
@@ -160,6 +202,7 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
 
     await page.evaluate(installProbe);
     const sample = await page.evaluate((max) => /** @type {any} */ (window).__corpus.select(max), SAMPLE);
+    const pageLogos = await page.evaluate(() => /** @type {any} */ (window).__corpus.headerLogos());
     const A = await page.evaluate(() => /** @type {any} */ (window).__corpus.snapshot());
     await page.waitForTimeout(1200);
     const B = await page.evaluate(() => /** @type {any} */ (window).__corpus.snapshot());
@@ -206,7 +249,7 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
 
     const snaps = { A, B, C, D, C2, logoIndex: logoBefore?.index ?? -1, logoPaint };
     writeFileSync(path.join(dir, 'snapshots.json.gz'), gzipSync(JSON.stringify(snaps)));
-    const metrics = score(map, snaps);
+    const metrics = score(map, snaps, site);
     const baselineSet = new Set(errors.baseline);
     return {
       id: site.id, url: site.url, library: site.library, kind: site.kind, mode, ok: true,
@@ -227,7 +270,10 @@ async function runSite(/** @type {(typeof sites)[number]} */ site) {
       apply,
       bridge,
       failedRequests,
+      nonceServed,
       logo: {
+        /** Logo-like elements in the page header found by the probe, independent of detect. */
+        pageLogos,
         found: header !== null, slot: header, before: logoBefore, after: logoAfter,
         swapped: !!logoBefore && !!logoAfter && (logoBefore.content !== logoAfter.content || logoBefore.backgroundImage !== logoAfter.backgroundImage),
         sizeKept: !!logoBefore && !!logoAfter && logoBefore.rect[2] === logoAfter.rect[2] && logoBefore.rect[3] === logoAfter.rect[3],
@@ -257,7 +303,7 @@ for (const site of sites) {
       const dir = path.join(resultsDir, site.id);
       result = JSON.parse(readFileSync(path.join(dir, 'result.json'), 'utf8'));
       if (result.ok) {
-        result.metrics = score(result.tokenMap, JSON.parse(gunzipSync(readFileSync(path.join(dir, 'snapshots.json.gz'))).toString()));
+        result.metrics = score(result.tokenMap, JSON.parse(gunzipSync(readFileSync(path.join(dir, 'snapshots.json.gz'))).toString()), site);
         // Results recorded before the probe pinned the logo element: the box comes from the snapshots.
         if (result.logo.found && !result.logo.after && result.metrics.logoBox) {
           Object.assign(result.logo, { sizeKept: !result.metrics.logoBox.sizeChanged, selectorLost: true, swapped: false });
