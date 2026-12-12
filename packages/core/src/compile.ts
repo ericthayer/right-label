@@ -1,5 +1,5 @@
 import { contrastRatio, ensureContrast, parseColor, remapColor, toHex, type Oklch } from './color.js';
-import { parseVariableValue, serializeValue } from './css-value.js';
+import { groupSplitChannels, HSL_CHANNELS, parseVariableValue, serializeChannel, serializeValue } from './css-value.js';
 import { isLogoSrc } from './logo-src.js';
 import { isSafeScope } from './scope.js';
 import {
@@ -105,13 +105,26 @@ function declareAll(
   override: boolean,
 ): number {
   let written = 0;
+  const split: VariableBinding[] = [];
   for (const variable of listOf(variables)) {
     if (!isObject(variable)) continue;
     if (!isSafeVariableName(variable.name) || !isSafeScope(variable.scope)) continue;
+    if (variable.channel !== undefined) {
+      split.push(variable);
+      continue;
+    }
     const parsed = parseVariableValue(variable.value);
     if (!parsed) continue;
     declare(declarations, variable, serializeValue(recolor(parsed.color), parsed.format), override);
     written += 1;
+  }
+  // Split HSL channels: the three siblings compose one colour, recoloured once and written back channel by channel.
+  for (const group of groupSplitChannels(split, (variable) => HSL_CHANNELS.find((channel) => channel === variable.channel) ?? null)) {
+    const color = recolor(group.color);
+    for (const channel of HSL_CHANNELS) {
+      declare(declarations, group.parts[channel], serializeChannel(color, channel, group.degrees), override);
+    }
+    written += 3;
   }
   return written;
 }

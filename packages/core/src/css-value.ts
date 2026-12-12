@@ -161,3 +161,95 @@ export function serializeValue(input: Oklch, format: ValueFormat): string {
     }
   }
 }
+
+/** One channel of an HSL colour split over sibling variables (`VariableBinding.channel`). */
+export type HslChannel = 'h' | 's' | 'l';
+
+export const HSL_CHANNELS: readonly HslChannel[] = ['h', 's', 'l'];
+
+const CHANNEL_SUFFIX: Readonly<Record<HslChannel, RegExp>> = {
+  h: /-(?:h|hue)$/i,
+  s: /-(?:s|sat|saturation)$/i,
+  l: /-(?:l|lightness)$/i,
+};
+
+/** The channel a variable name ends in (`--bulma-primary-h` → `h`), or null. */
+export function channelOfName(name: string): HslChannel | null {
+  return HSL_CHANNELS.find((channel) => CHANNEL_SUFFIX[channel].test(name)) ?? null;
+}
+
+/** The name split channel siblings share (`--bulma-primary` for `--bulma-primary-h`). */
+export function channelStem(name: string, channel: HslChannel): string | null {
+  const stem = name.replace(CHANNEL_SUFFIX[channel], '');
+  return stem === name || stem.length < 3 ? null : stem;
+}
+
+/**
+ * Reads one split HSL channel: the hue as a number or angle (degrees), the
+ * saturation and lightness as percentages (0..1). `degrees` is true when the
+ * hue was written with `deg`. Null for anything else (`var()`, `calc()`).
+ */
+export function parseChannelValue(value: string, channel: HslChannel): { readonly value: number; readonly degrees: boolean } | null {
+  if (typeof value !== 'string' || value.length > 32) return null;
+  const token = parseNumeric(value.trim().toLowerCase());
+  if (!token) return null;
+  if (channel === 'h') {
+    const hue = token.unit === '%' ? null : angle(token);
+    return hue === null ? null : { value: normalizeHue(hue), degrees: token.unit === 'deg' };
+  }
+  return token.unit === '%' ? { value: clamp(token.value / 100, 0, 1), degrees: false } : null;
+}
+
+/** Split channel siblings declared together in one scope, and the colour they compose. */
+export interface ChannelGroup<T> {
+  readonly stem: string;
+  readonly scope: string;
+  readonly parts: Readonly<Record<HslChannel, T>>;
+  readonly color: Oklch;
+  /** The hue was written with `deg`. */
+  readonly degrees: boolean;
+}
+
+/**
+ * Finds HSL colours split over sibling variables (Bulma's `--bulma-primary-h`,
+ * `-s`, `-l`, consumed as `hsl(var(--x-h), var(--x-s), var(--x-l))`): three
+ * declarations in one scope whose names share a stem and whose values are
+ * static channels. The first declaration of each channel per scope counts.
+ * Groups come in the order their first member was seen.
+ */
+export function groupSplitChannels<T extends { readonly name: string; readonly scope: string; readonly value: string }>(
+  variables: readonly T[],
+  channelOf: (variable: T) => HslChannel | null,
+): ChannelGroup<T>[] {
+  const partial = new Map<string, { stem: string; scope: string; parts: Partial<Record<HslChannel, T>> }>();
+  for (const variable of variables) {
+    const channel = channelOf(variable);
+    const stem = channel === null ? null : channelStem(variable.name, channel);
+    if (channel === null || stem === null || parseChannelValue(variable.value, channel) === null) continue;
+    const scope = variable.scope.trim();
+    const key = `${scope}\n${stem}`;
+    let entry = partial.get(key);
+    if (!entry) partial.set(key, (entry = { stem, scope, parts: {} }));
+    entry.parts[channel] ??= variable;
+  }
+  const groups: ChannelGroup<T>[] = [];
+  for (const { stem, scope, parts } of partial.values()) {
+    const { h, s, l } = parts;
+    const hue = h && parseChannelValue(h.value, 'h');
+    const saturation = s && parseChannelValue(s.value, 's');
+    const lightness = l && parseChannelValue(l.value, 'l');
+    if (!h || !s || !l || !hue || !saturation || !lightness) continue;
+    const color = srgbToOklch(hslToSrgb(hue.value, saturation.value, lightness.value), 1);
+    groups.push({ stem, scope, parts: { h, s, l }, color, degrees: hue.degrees });
+  }
+  return groups;
+}
+
+/** Writes one channel of `color` as a split HSL channel: `21.6deg` or `21.6`, `90.1%`. */
+export function serializeChannel(input: Oklch, channel: HslChannel, degrees: boolean): string {
+  const finite = (value: number): number => (Number.isFinite(value) ? value : 0);
+  const color = clampToGamut({ l: clamp(finite(input.l), 0, 1), c: finite(input.c), h: finite(input.h), alpha: 1 });
+  const hsl = srgbToHsl(oklchToSrgb(color));
+  if (channel === 'h') return `${hueText(hsl.h, 1)}${degrees ? 'deg' : ''}`;
+  return `${num((channel === 's' ? hsl.s : hsl.l) * 100, 1)}%`;
+}
