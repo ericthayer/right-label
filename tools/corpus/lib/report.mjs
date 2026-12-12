@@ -1,6 +1,6 @@
 // @ts-check
 /** Scores site results and renders out/report.md. Pure apart from the returned text. */
-import { chroma } from './compare.mjs';
+import { chroma, LEGIBLE } from './compare.mjs';
 
 /**
  * Thresholds. See README.md for the reasoning.
@@ -8,40 +8,66 @@ import { chroma } from './compare.mjs';
  *       untouched, remove() restores, no page errors, the tenant logo only on
  *       the host's own logo) or the run crashed.
  * warn: auto mode produced a visibly wrong or weak result.
+ * n/a:  nothing on the page to theme, confirmed by the scorer; not a pass.
+ * minBrandOverrule: share of measured brand surfaces that must change for the
+ *       measurement to overrule detect's own low coverage estimate.
  */
-export const THRESHOLDS = { minCoverage: 0.5, minBrandChanged: 0.5, minBrandSurfaces: 3 };
+export const THRESHOLDS = { minCoverage: 0.5, minBrandChanged: 0.5, minBrandSurfaces: 3, minBrandOverrule: 0.75 };
 
-/** @param {any} r */
+/** Render-relevant requests missing from the HAR (analytics beacons and prefetches do not matter). */
+export const missingRequests = (/** @type {any} */ r) =>
+  (r.failedRequests ?? []).filter((/** @type {string} */ f) => /^(document|stylesheet|script|font) /.test(f) && !f.includes('ERR_ABORTED'));
+
+/** @param {any} r @returns {{ status: 'pass' | 'warn' | 'fail' | 'n/a', reasons: string[], notes: string[] }} */
 export function scoreSite(r) {
-  if (!r.ok) return { status: 'fail', reasons: [`run failed: ${r.error}`] };
+  if (!r.ok) return { status: 'fail', reasons: [`run failed: ${r.error}`], notes: [] };
   const m = r.metrics;
   const fail = [];
   const warn = [];
+  /** Facts that changed no status but a reader should see. */
+  const notes = [];
+  let nothingToTheme = false;
   if (m.layout.diffs > 0) fail.push(`${m.layout.diffs} layout/typography diffs`);
   if (m.remove.mismatches > 0) fail.push(`${m.remove.mismatches} colours not restored by remove()`);
   const pageErrors = r.errors.introduced.filter((/** @type {string} */ e) => e.startsWith('pageerror'));
   if (pageErrors.length) fail.push(`${pageErrors.length} page errors after injection`);
   if (m.foreignLogo?.foreign) fail.push(`${m.foreignLogo.foreign} foreign logo swaps (tenant logo painted on an element that is not the host's header logo)`);
-  if (r.detection.coverage < THRESHOLDS.minCoverage) warn.push(`coverage ${r.detection.coverage.toFixed(2)}`);
-  const fr = m.falseRecolours.status + m.falseRecolours.neutral + (m.falseRecolours.offTheme ?? 0);
-  if (fr > 0) warn.push(`${fr} false recolours`);
-  if (m.brand.total >= THRESHOLDS.minBrandSurfaces && m.brand.changed / m.brand.total < THRESHOLDS.minBrandChanged) {
-    warn.push(`brand surfaces changed ${pct(m.brand.changed, m.brand.total)}`);
+  const measured = m.brand.total >= THRESHOLDS.minBrandSurfaces;
+  const brandShare = measured ? m.brand.changed / m.brand.total : 0;
+  if (r.detection.coverage < THRESHOLDS.minCoverage) {
+    // detect's coverage is its own estimate over every coloured area, demo variants in other palettes included.
+    // Direct measurement of the brand surfaces overrules it when there is enough of it and it is clearly good.
+    if (measured && brandShare >= THRESHOLDS.minBrandOverrule) notes.push(`detect coverage ${r.detection.coverage.toFixed(2)} overruled: ${pct(m.brand.changed, m.brand.total)} of ${m.brand.total} brand surfaces changed`);
+    else warn.push(`coverage ${r.detection.coverage.toFixed(2)}`);
   }
+  const fr = m.falseRecolours.status + m.falseRecolours.neutral + (m.falseRecolours.offTheme ?? 0) + (m.falseRecolours.notBrand ?? 0);
+  if (fr > 0) warn.push(`${fr} false recolours`);
+  if (measured && brandShare < THRESHOLDS.minBrandChanged) warn.push(`brand surfaces changed ${pct(m.brand.changed, m.brand.total)}`);
+  if (m.illegible?.count) warn.push(`${m.illegible.count} text elements made hard to read (contrast fell below ${LEGIBLE}:1 and to half or less)`);
   if (!r.detection.roles.primary) {
     const nothing = r.detection.stats.nothingToTheme;
     const why = nothing ? ` (detect reports nothing to theme: ${nothing.reason}${nothing.colors.length ? ` ${nothing.colors.join(' ')}` : ''})` : '';
-    warn.push(`no primary role${why}`);
+    // Only when detect says the page is neutral AND the scorer independently finds no chromatic brand surface.
+    if (nothing?.reason === 'neutral' && m.brand.total === 0) {
+      nothingToTheme = true;
+      notes.push(`nothing to theme: detect reports a neutral page and the scorer found no chromatic brand surface`);
+    } else warn.push(`no primary role${why}`);
   }
-  if (!r.logo.found) warn.push('no header logo slot');
-  else if (!r.logo.sizeKept) warn.push('logo box size changed');
+  const pageLogos = r.logo.pageLogos;
+  if (!r.logo.found) {
+    // Older results lack pageLogos: keep warning, as before.
+    if (pageLogos && pageLogos.length === 0) notes.push('no header logo slot, and the page header shows no logo');
+    else warn.push(`no header logo slot${pageLogos?.length ? ` (page header shows ${pageLogos[0]})` : ''}`);
+  } else if (!r.logo.sizeKept) warn.push('logo box size changed');
   else if (r.logo.selectorLost) warn.push('logo not swapped: slot selector stops matching after apply');
   else if (!r.logo.swapped) warn.push('logo not swapped');
   // Only requests that shape what is rendered: analytics beacons and prefetches missing from a HAR do not matter.
-  const missing = (r.failedRequests ?? []).filter((/** @type {string} */ f) => /^(document|stylesheet|script|font) /.test(f) && !f.includes('ERR_ABORTED')).length;
+  const missing = missingRequests(r).length;
   if (r.mode === 'replay' && missing > 0) warn.push(`replay: ${missing} render-relevant requests not in HAR (page may differ from the recording)`);
+  if (r.nonceServed?.length) notes.push(`replay: ${r.nonceServed.length} requests served from the HAR entry with the same path (URL differs only in its query)`);
   if (r.detection.stats.unreadableStylesheets > 0) warn.push(`${r.detection.stats.unreadableStylesheets} unreadable stylesheets`);
-  return { status: fail.length ? 'fail' : warn.length ? 'warn' : 'pass', reasons: [...fail, ...warn] };
+  const status = fail.length ? 'fail' : warn.length ? 'warn' : nothingToTheme ? 'n/a' : 'pass';
+  return { status, reasons: [...fail, ...warn], notes };
 }
 
 const pct = (/** @type {number} */ a, /** @type {number} */ b) => (b ? `${Math.round((100 * a) / b)}%` : 'n/a');
@@ -83,7 +109,10 @@ function causes(/** @type {any} */ r) {
   if (m.layout.diffs) out.push(['layout', m.layout.examples[0]?.sel ?? '']);
   if (m.layout.notReverted) out.push(['layout-noise', `${m.layout.notReverted} moved and did not move back after remove()`]);
   if (m.remove.mismatches) out.push(['remove-mismatch', m.remove.examples[0]?.sel ?? '']);
-  if (!r.logo.found) out.push(['logo-missing', '']);
+  if (m.falseRecolours.notBrand) out.push(['not-brand-recoloured', `${m.falseRecolours.notBrand}, e.g. ${m.falseRecolours.worst.find((/** @type {any} */ w) => w.reason.startsWith('expected unchanged'))?.sel ?? ''}`]);
+  if (m.illegible?.count) out.push(['illegible', `${m.illegible.count}, e.g. ${m.illegible.examples[0]?.sel ?? ''}`]);
+  if (!r.logo.found && r.logo.pageLogos?.length === 0) out.push(['logo-none-on-page', '']);
+  else if (!r.logo.found) out.push(['logo-missing', r.logo.pageLogos?.[0] ?? '']);
   else if (!r.logo.sizeKept) out.push(['logo-resized', r.logo.slot.selector]);
   else if (r.logo.selectorLost) out.push(['logo-selector-lost', r.logo.slot.selector]);
   else if (!r.logo.swapped) out.push(['logo-not-swapped', r.logo.slot.selector]);
@@ -109,7 +138,10 @@ const PATTERN_TEXT = {
   layout: 'Layout or typography changed',
   'layout-noise': 'Boxes moved during the run but not back after remove(): host animation, not counted as a tool layout diff',
   'remove-mismatch': 'remove() did not restore computed colours',
-  'logo-missing': 'No header logo slot found',
+  'logo-missing': 'No header logo slot found although the page header shows a logo',
+  'logo-none-on-page': 'No header logo slot, and the page header shows no logo (not scored)',
+  'not-brand-recoloured': 'Elements in colours the site\'s `expect.notBrand` lists (other-palette demo variants, ink) were recoloured',
+  illegible: 'Text whose contrast against its backdrop fell below 3:1, and to half or less, after apply',
   'logo-resized': 'Logo slot box changed size',
   'logo-selector-lost': 'Logo not swapped: the runtime rewrites the img `alt`, and the detected slot selector matches on `alt`, so the swap rule stops matching',
   'logo-not-swapped': 'Header slot found but its rendered image did not change',
@@ -126,27 +158,43 @@ export function writeReport(results, meta) {
     '',
     'Test theme: primary #E8590C, secondary #1F3A5F, accent #0F766E, header logo (data: PNG). Detected map, auto mode.',
     '',
-    '| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme) | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme/not-brand) | made hard to read | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   const scored = results.map((r) => ({ r, s: scoreSite(r) }));
   for (const { r, s } of scored) {
     if (!r.ok) {
-      lines.push(`| ${r.id} | ${r.library} | – | – | – | – | – | – | – | – | – | **fail** |`);
+      lines.push(`| ${r.id} | ${r.library} | – | – | – | – | – | – | – | – | – | – | **fail** |`);
       continue;
     }
     const m = r.metrics;
     const roles = Object.entries(r.detection.roles).map(([k, v]) => `${k[0]}${k === 'secondary' ? 'e' : ''}:${/** @type {any} */ (v).source}`).join(' ');
     lines.push(
-      `| ${r.id} | ${r.library} | ${r.detection.coverage.toFixed(2)} | ${roles || '–'} | ${pct(m.changed, m.stable)} | ${pct(m.brand.changed, m.brand.total)} (${m.brand.changed}/${m.brand.total}) | ${m.falseRecolours.status}/${m.falseRecolours.neutral}/${m.falseRecolours.offTheme ?? 0} | ${m.layout.diffs}${r.logo.found && !r.logo.sizeKept ? ' +logo' : ''} | ${m.remove.mismatches} | ${m.foreignLogo ? `${m.foreignLogo.foreign}/${m.foreignLogo.painted}` : '–'} | ${r.detection.ms}+${r.apply.ms} | **${s.status}** |`,
+      `| ${r.id} | ${r.library} | ${r.detection.coverage.toFixed(2)} | ${roles || '–'} | ${pct(m.changed, m.stable)} | ${pct(m.brand.changed, m.brand.total)} (${m.brand.changed}/${m.brand.total}) | ${m.falseRecolours.status}/${m.falseRecolours.neutral}/${m.falseRecolours.offTheme ?? 0}/${m.falseRecolours.notBrand ?? 0} | ${m.illegible?.count ?? '–'} | ${m.layout.diffs}${r.logo.found && !r.logo.sizeKept ? ' +logo' : ''} | ${m.remove.mismatches} | ${m.foreignLogo ? `${m.foreignLogo.foreign}/${m.foreignLogo.painted}` : '–'} | ${r.detection.ms}+${r.apply.ms} | **${s.status}** |`,
     );
   }
   const count = (/** @type {string} */ st) => scored.filter((x) => x.s.status === st).length;
-  lines.push('', `pass ${count('pass')} · warn ${count('warn')} · fail ${count('fail')}`, '');
+  lines.push('', `pass ${count('pass')} · n/a ${count('n/a')} · warn ${count('warn')} · fail ${count('fail')}`, '');
   lines.push('Foreign logo swaps: foreign/painted, elements painted with the tenant logo that are not the host\'s header logo / all elements painted with it.', '');
   lines.push('Roles: p primary, se secondary, a accent, s surface, t text (source colours as detected).', '');
   lines.push('## Status reasons', '');
-  for (const { r, s } of scored) lines.push(`- **${r.id}** (${s.status}): ${s.reasons.join('; ') || 'all checks passed'}`);
+  for (const { r, s } of scored) {
+    lines.push(`- **${r.id}** (${s.status}): ${s.reasons.join('; ') || 'all checks passed'}${s.notes.length ? ` — note: ${s.notes.join('; ')}` : ''}`);
+  }
+
+  const missing = results.filter((x) => x.ok && x.mode === 'replay' && missingRequests(x).length);
+  if (missing.length) {
+    lines.push('', '## Render-relevant requests missing from the HARs (re-record these)', '');
+    for (const r of missing) for (const f of missingRequests(r)) lines.push(`- **${r.id}** ${f}`);
+  }
+
+  const illegible = results.filter((x) => x.ok && x.metrics.illegible?.count);
+  if (illegible.length) {
+    lines.push('', '## Text made hard to read', '');
+    for (const r of illegible) {
+      for (const e of r.metrics.illegible.examples.slice(0, 5)) lines.push(`- **${r.id}** \`${e.sel}\` — contrast ${e.contrast[0]}:1 → ${e.contrast[1]}:1, ${e.color[0]} → ${e.color[1]}`);
+    }
+  }
 
   lines.push('', '## Patterns (auto-grouped by cause)', '');
   /** @type {Map<string, string[]>} */
