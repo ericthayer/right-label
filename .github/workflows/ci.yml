@@ -7,12 +7,72 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build
+
+  # Real-browser suites (packages/*/scripts/verify-browser.mjs). They load
+  # Playwright with require('playwright'), which honours NODE_PATH. Playwright
+  # is deliberately not a workspace dependency, so it is installed into a
+  # throwaway directory outside the repo and exposed through NODE_PATH. Each
+  # suite builds what it needs from source (the CLI suite runs tsc and its page
+  # bundle itself), so only `pnpm install` is needed beforehand.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Pinned to the version the suites are verified against locally. Bump on
+      # purpose: the browser cache below is keyed on it.
+      PLAYWRIGHT_VERSION: 1.63.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright ${{ env.PLAYWRIGHT_VERSION }} outside the workspace
+        run: |
+          dir="$RUNNER_TEMP/playwright"
+          mkdir -p "$dir"
+          npm install --prefix "$dir" --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          echo "NODE_PATH=$dir/node_modules" >> "$GITHUB_ENV"
+          echo "$dir/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}-chromium
+
+      - name: Install Chromium and its system dependencies
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: playwright install --with-deps chromium
+      - name: Install Chromium system dependencies (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: playwright install-deps chromium
+      - name: Check that Playwright resolves and Chromium launches
+        id: browser-ready
+        run: node -e "require('playwright').chromium.launch().then((b) => b.close())"
+
+      # Every suite runs even if an earlier one fails, so one run reports them all.
+      - name: detect suite
+        run: node packages/detect/scripts/verify-browser.mjs
+      - name: runtime suite
+        if: ${{ !cancelled() && steps.browser-ready.outcome == 'success' }}
+        run: node packages/runtime/scripts/verify-browser.mjs
+      - name: server suite
+        if: ${{ !cancelled() && steps.browser-ready.outcome == 'success' }}
+        run: node packages/server/scripts/verify-browser.mjs
+      - name: cli suite
+        if: ${{ !cancelled() && steps.browser-ready.outcome == 'success' }}
+        run: node packages/cli/scripts/verify-browser.mjs
