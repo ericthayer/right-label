@@ -33,7 +33,7 @@ export function analyze(input: AnalysisInput): Analysis {
   const usage = aggregateUsage(input.samples, input.page);
   const sources = selectRoleSources({ variables, literals, usage });
   const splitColors = discoverSplitColors(raw);
-  const bindingInput: BindingInput = { sources, variables, literals, pairings, usage, splitColors };
+  const bindingInput: BindingInput = { sources, variables, literals, pairings, usage, splitColors, rules: input.rules };
   const { roles, stats } = buildRoleBindings(bindingInput);
   return { roles, coverage: computeCoverage(roles, bindingInput), colorVariables: variables.length, binding: stats };
 }

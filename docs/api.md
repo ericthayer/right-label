@@ -65,7 +65,7 @@ npm i @right-label/core
 | `LogoSlotKind` | `'header' \| 'favicon' \| 'other'` |
 | `TokenMap` | `{ version: 1; pinned: boolean; roles: Partial<Record<ColorRole, RoleBinding>>; logoSlots: readonly LogoSlot[]; coverage?: number }`. How one host app expresses colour and where its logos are. Detected (auto mode) or committed (pinned mode, [pinned-maps.md](pinned-maps.md)). |
 | `RoleBinding` | `{ source: string; variables: readonly VariableBinding[]; literals: readonly string[]; foreground?: string; foregroundVariables?: readonly VariableBinding[] }`. How one role appears on the host. |
-| `VariableBinding` | `{ name: string; scope: string; value: string }`. A custom property that carries a role's colour. |
+| `VariableBinding` | `{ name: string; scope: string; value: string; channel?: 'h' \| 's' \| 'l'; hostScope?: string }`. A custom property that carries a role's colour. `hostScope` marks a binding placed on a rule's selector rather than where the host declares the variable (a grey primary that is also the text colour); `right-label check` looks it up at `hostScope`. |
 | `LogoSlot` | `{ kind: LogoSlotKind; selector: string; technique: LogoTechnique; width: number; height: number; matches?: number }`. Where a logo lives on the host. |
 | `LogoTechnique` | `'img' \| 'inline-svg' \| 'background-image' \| 'link-icon'` |
 | `LogoReplacement` | `{ slot: LogoSlot; asset: LogoAsset }` |
@@ -361,7 +361,7 @@ and may change or move in any release. Do not import them.
 
 | Package | Internal |
 |---|---|
-| `@right-label/core` | `HEADER_LANDMARK`, `ACHROMATIC_CHROMA`, `clampToGamut`, `remapColor`, `ensureContrast`, `isSafeVariableName`, `isSafeScope`, `parseVariableValue`, `serializeValue`, `ValueFormat`, `ParsedValue`, `isStatusName`, `isStatusSelector`, `cssProblem`, `LOGO_DATA_URL`, `decodeDataUrl`, `rasterSize`, `logoBytesProblem`, `DecodedDataUrl`, `ImageSize`, `HSL_CHANNELS`, `HslChannel`, `channelOfName`, `channelStem`, `groupSplitChannels`, `parseChannelValue`, `serializeChannel` |
+| `@right-label/core` | `HEADER_LANDMARK`, `ACHROMATIC_CHROMA`, `clampToGamut`, `remapColor`, `ensureContrast`, `isSafeVariableName`, `isSafeScope`, `parseVariableValue`, `serializeValue`, `ValueFormat`, `ParsedValue`, `HSL_CHANNELS`, `HslChannel`, `channelOfName`, `channelStem`, `parseChannelValue`, `groupSplitChannels`, `ChannelGroup`, `serializeChannel`, `isStatusName`, `isStatusSelector`, `cssProblem`, `LOGO_DATA_URL`, `decodeDataUrl`, `rasterSize`, `logoBytesProblem`, `DecodedDataUrl`, `ImageSize` |
 | `@right-label/runtime` | The whole `@right-label/runtime/logo` subpath (used by `@right-label/server`) |
 
 Each package has an `exports.test.ts` that pins its runtime export list, so an

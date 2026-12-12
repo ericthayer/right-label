@@ -96,6 +96,16 @@ export interface VariableBinding {
    * without it hold only whole colours and channel triplets.
    */
   readonly channel?: 'h' | 's' | 'l';
+  /**
+   * Set when `scope` is not where the host declares the variable but a rule
+   * that paints with it: Right Label re-declares the variable there so only
+   * what that rule paints changes. `hostScope` is the selector the host
+   * declares it on, with `value`. Detect places a grey primary's variables
+   * this way (shadcn's black `--primary` is also its heading colour).
+   * `compileTheme` ignores it; `right-label check` looks the variable up
+   * here instead of at `scope`. Optional: maps without it are unchanged.
+   */
+  readonly hostScope?: string;
 }
 
 /** How one role is expressed on the host today. */

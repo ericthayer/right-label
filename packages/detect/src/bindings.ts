@@ -4,8 +4,9 @@ import { splitBindings, type SplitColor } from './channels.js';
 import { collapseBindings } from './collapse.js';
 import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, valueSources, type Draft, type Drafts } from './drafts.js';
 import { composite, hueDistance, inRamp, isBrandChromatic, MIN_SATURATION, opaqueHex, RAMP_HUE_TOLERANCE, saturation } from './color-values.js';
-import type { DiscoveredVariable, LiteralUse, ParsedColor, RulePairing, UsageStats } from './model.js';
+import type { DiscoveredVariable, LiteralUse, ParsedColor, RulePairing, RuleRecord, UsageStats } from './model.js';
 import { classifyName, isNeutralName, isSemanticName, isSemanticSelector, nameLayer } from './name-hints.js';
+import { placeOnBackgrounds } from './placed.js';
 import { semanticHexes, type RoleSources } from './roles.js';
 import { aliasTarget, isStatusName, isStatusSelector, isStatusVariable, statusAliasTargets } from './status.js';
 
@@ -17,6 +18,12 @@ export interface BindingInput {
   readonly usage: UsageStats;
   /** HSL colours split over sibling channel variables (`--bulma-primary-h/-s/-l`). */
   readonly splitColors?: readonly SplitColor[];
+  /**
+   * The host's style rules. With them, a grey primary's variables are placed
+   * on the rules that paint it as a background (`placeOnBackgrounds`)
+   * instead of re-declared where the host declares them.
+   */
+  readonly rules?: readonly RuleRecord[];
 }
 
 /** What binding left out, so callers can tell a thin map from a careful one. */
@@ -189,6 +196,17 @@ export function splitColorRole(split: SplitColor, drafts: Drafts, sources: RoleS
 }
 
 
+/**
+ * True for a grey brand source the page paints more text than background
+ * with (shadcn's black `--primary`, which is also its heading and active-link
+ * colour). A grey that mostly fills controls (PrimeNG's slate `#020617`
+ * buttons) is a brand fill and keeps its document-wide bindings.
+ */
+export function textLike(draft: Draft, usage: UsageStats): boolean {
+  const entry = usage.entries.get(draft.source.hex);
+  return !draft.chromatic && entry !== undefined && entry.textArea > entry.backgroundArea;
+}
+
 /** Builds the `roles` part of a TokenMap, and what was left out. */
 export function buildRoleBindings(input: BindingInput): RoleBindings {
   const drafts = draftsFor(input.sources);
@@ -239,8 +257,15 @@ export function buildRoleBindings(input: BindingInput): RoleBindings {
     }
     // A quiet role re-declares a foreground only beside a background it re-declares.
     const scopesBound = new Set(draft.variables.map((variable) => variable.scope));
-    const collapsed = collapseBindings(draft.variables);
-    const foregrounds = collapseBindings(draft.quiet ? foregroundVariables.filter((v) => scopesBound.has(v.scope)) : foregroundVariables);
+    // A grey primary the page mostly writes text in is its text colour too: only the backgrounds it fills take the brand.
+    const placed =
+      role === 'primary' && input.rules && textLike(draft, input.usage)
+        ? placeOnBackgrounds(draft.variables, foregroundVariables, input.variables, input.rules)
+        : null;
+    const collapsed = placed ?? collapseBindings(draft.variables);
+    const foregrounds = placed
+      ? { bindings: placed.foregrounds, dropped: 0 }
+      : collapseBindings(draft.quiet ? foregroundVariables.filter((v) => scopesBound.has(v.scope)) : foregroundVariables);
     cappedVariables += collapsed.dropped + foregrounds.dropped;
     roles[role] = {
       source: draft.source.hex,

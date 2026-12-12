@@ -31,6 +31,28 @@ describe('findDrift', () => {
     expect(findings[1]?.message).toContain('was #2563eb, now #16a34a');
   });
 
+  it('looks a placed binding up where the host declares it (hostScope), not on its rule selector', () => {
+    const placed = map({
+      roles: {
+        primary: {
+          ...PRIMARY,
+          variables: [
+            { name: '--primary', scope: '.bg-primary', value: '#2563eb', hostScope: ':root' },
+            { name: '--primary', scope: '.hover\\:bg-primary:hover', value: '#2563eb', hostScope: ':root' },
+          ],
+          foregroundVariables: [{ name: '--primary-foreground', scope: '.bg-primary', value: '#fff', hostScope: ':root' }],
+        },
+      },
+    });
+    expect(probeRequest(placed).variables).toEqual([
+      { name: '--primary', scope: ':root' },
+      { name: '--primary-foreground', scope: ':root' },
+    ]);
+    expect(findDrift(placed, [checked('http://a/')])).toEqual([]);
+    const changed = cleanProbe({ variables: [{ name: '--primary', scope: ':root', values: ['#16a34a'] }] });
+    expect(codes(findDrift(placed, [checked('http://a/', changed)]))).toEqual(['error:variable-missing', 'error:variable-changed']);
+  });
+
   it('counts a variable present on any checked page', () => {
     const missing = cleanProbe({ variables: [] });
     expect(findDrift(map(), [checked('http://a/login', missing), checked('http://a/')])).toEqual([]);

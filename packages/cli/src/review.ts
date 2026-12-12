@@ -8,7 +8,8 @@ const LOW_COVERAGE = 0.5;
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 const pad = (text: string, width: number): string => text.padEnd(width);
-const variableLine = (v: VariableBinding): string => `${v.name} @ ${v.scope} = ${v.value}`;
+const variableLine = (v: VariableBinding): string =>
+  `${v.name} @ ${v.scope} = ${v.value}${v.hostScope === undefined ? '' : ` (declared @ ${v.hostScope})`}`;
 
 function roleLines(role: string, binding: RoleBinding | undefined): string[] {
   if (!binding) return [`  ${pad(role, 10)}not detected`];

@@ -37,6 +37,8 @@ describe('a black or grey brand binds by name only', () => {
         '--color-neutral-100': '#f5f5f5',
       }),
       rule('h1', { color: '#171717' }),
+      rule('.btn', { background: 'var(--primary)', color: 'var(--primary-foreground)' }),
+      rule('.sidebar .btn', { background: 'var(--sidebar-primary)' }),
     ],
     samples: [...page, ...buttons('rgb(23, 23, 23)', 'rgb(250, 250, 250)'), ...buttons('rgb(245, 245, 245)', 'rgb(23, 23, 23)')],
     page: WHITE_PAGE,
@@ -47,7 +49,14 @@ describe('a black or grey brand binds by name only', () => {
     expect(roles.primary?.source).toBe('#171717');
     expect(names(roles.primary)).toEqual(['--primary', '--sidebar-primary']);
     expect(roles.primary?.literals).toEqual([]);
-    expect(roles.primary?.foregroundVariables?.map((v) => v.name)).toEqual(['--primary-foreground']);
+    expect(roles.primary?.foregroundVariables?.map((v) => v.name)).toEqual(['--primary-foreground', '--primary-foreground']);
+  });
+
+  it('places a grey primary the page writes its text in on the rules that fill with it', () => {
+    expect(roles.primary?.variables.map((v) => `${v.name}@${v.scope}<${v.hostScope ?? ''}`)).toEqual([
+      '--primary@.btn<:root',
+      '--sidebar-primary@.sidebar .btn<:root',
+    ]);
   });
 
   it('reports a grey secondary and accent but binds nothing to them', () => {

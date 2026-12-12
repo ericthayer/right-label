@@ -28,7 +28,7 @@ Confirmed by Eric on 2026-12-11.
 
 - MVP feature-complete: core, detect, runtime, studio, server, CLI and Chrome extension. 976 unit tests; the four real-browser suites run in CI on every PR.
 - Main corpus: 10 pass, 14 warn, 0 fail. Held-out corpus: 3 pass, 3 warn, 0 fail. 0 status false recolours anywhere.
-- Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-7, M2-2, M2-5, M2-8 (PRs #5, #7 to #15).
+- Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-5, M1-7, M2-2, M2-5, M2-8 (PRs #5, #7 to #15); M1-5 (grey `--primary` placed on the rules that fill with it: 0 neutral false recolours on both shadcn sites).
 - Live preview site and demo at rightlabel.netlify.app.
 
 ## Milestones

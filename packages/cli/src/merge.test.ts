@@ -47,6 +47,12 @@ describe('mergeScans', () => {
     expect(tokenMap.roles.primary?.variables.slice(-3)).toEqual(channels);
   });
 
+  it('keeps the host scope of placed bindings', () => {
+    const placed = { name: '--primary', scope: '.bg-primary', value: '#2563eb', hostScope: ':root' };
+    const page = map({ roles: { primary: { ...PRIMARY, variables: [placed] } } });
+    expect(mergeScans([scanned('http://a/', page)]).tokenMap.roles.primary?.variables).toEqual([placed]);
+  });
+
   it('keeps the first source and reports conflicts', () => {
     const other = map({
       roles: { primary: { ...PRIMARY, source: '#16a34a', literals: ['#15803d'] } },
