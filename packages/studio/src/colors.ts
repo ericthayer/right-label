@@ -32,7 +32,6 @@ export class ColorRows {
       const refs = buildRow(container.ownerDocument, role);
       const label = ROLE_LABELS[role];
       refs.label.textContent = label;
-      refs.pick.setAttribute('aria-label', `${label} color picker`);
       refs.clear.setAttribute('aria-label', `Reset ${label} to unchanged`);
       this.#wire(role, refs);
       this.#rows.set(role, refs);
@@ -80,8 +79,8 @@ export class ColorRows {
     const hex = normalizeColor(text);
     if (hex === null) {
       refs.hex.setAttribute('aria-invalid', 'true');
+      // The row error is an alert region: writing the text announces it.
       refs.error.textContent = INVALID_TEXT;
-      refs.error.hidden = false;
       return;
     }
     this.#clearInvalid(refs);
@@ -92,7 +91,6 @@ export class ColorRows {
   #clearInvalid(refs: RowRefs): void {
     refs.hex.removeAttribute('aria-invalid');
     refs.error.textContent = '';
-    refs.error.hidden = true;
   }
 
   /**
@@ -115,10 +113,21 @@ export class ColorRows {
     const value = set ? normalizeColor(raw) : null;
     const host = hostColor(map, role);
 
+    const label = ROLE_LABELS[role];
     refs.current.style.backgroundColor = host ?? '';
+    // The "current" swatch is the only place the host's colour shows once the role is set, so name it.
+    if (host === null) {
+      refs.current.removeAttribute('aria-label');
+      refs.current.setAttribute('aria-hidden', 'true');
+    } else {
+      refs.current.setAttribute('aria-label', `Current ${label}: ${host.toUpperCase()}`);
+      refs.current.removeAttribute('aria-hidden');
+    }
     const shownColor = value ?? (set ? null : host);
     refs.pick.value = opaqueHex(shownColor ?? '#000000');
     refs.pick.classList.toggle('empty', shownColor === null);
+    // An empty picker still holds #000000 (a color input cannot be blank); say so rather than announce black.
+    refs.pick.setAttribute('aria-label', shownColor === null ? `${label} color picker, no color set` : `${label} color picker`);
 
     const detection = set ? detectionOf(map, role) : { text: 'Unchanged', mono: false };
     refs.detect.textContent = detection.text;
