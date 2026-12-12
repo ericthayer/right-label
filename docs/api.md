@@ -64,13 +64,13 @@ npm i @right-label/core
 | `ColorRole` | `'primary' \| 'secondary' \| 'accent' \| 'surface' \| 'text'` |
 | `LogoSlotKind` | `'header' \| 'favicon' \| 'other'` |
 | `TokenMap` | `{ version: 1; pinned: boolean; roles: Partial<Record<ColorRole, RoleBinding>>; logoSlots: readonly LogoSlot[]; coverage?: number }`. How one host app expresses colour and where its logos are. Detected (auto mode) or committed (pinned mode, [pinned-maps.md](pinned-maps.md)). |
-| `RoleBinding` | `{ source: string; variables: readonly VariableBinding[]; literals: readonly string[]; foreground?: string; foregroundVariables?: readonly VariableBinding[] }`. How one role appears on the host. |
+| `RoleBinding` | `{ source: string; variables: readonly VariableBinding[]; literals: readonly string[]; foreground?: string; foregroundVariables?: readonly VariableBinding[]; textOn?: readonly { text: string; background: string }[] }`. How one role appears on the host. `textOn` lists where the host writes the role as text (a colour of its ramp on the colour behind it, readable on the host); `compileTheme` keeps those pairs readable after mapping (see `ContrastWarning`). |
 | `VariableBinding` | `{ name: string; scope: string; value: string; channel?: 'h' \| 's' \| 'l'; hostScope?: string }`. A custom property that carries a role's colour. `hostScope` marks a binding placed on a rule's selector rather than where the host declares the variable (a grey primary that is also the text colour); `right-label check` looks it up at `hostScope`. |
 | `LogoSlot` | `{ kind: LogoSlotKind; selector: string; technique: LogoTechnique; width: number; height: number; matches?: number }`. Where a logo lives on the host. |
 | `LogoTechnique` | `'img' \| 'inline-svg' \| 'background-image' \| 'link-icon'` |
 | `LogoReplacement` | `{ slot: LogoSlot; asset: LogoAsset }` |
 | `CompiledTheme` | `{ css: string; literals: Readonly<Record<string, string>>; logos: readonly LogoReplacement[]; warnings: readonly ContrastWarning[] }`. Output of `compileTheme`. |
-| `ContrastWarning` | `{ role: ColorRole; foreground: string; background: string; ratio: number; required: number; fixed: boolean }`. A text/background pair the new colours put below the required contrast. |
+| `ContrastWarning` | `{ role: ColorRole; foreground: string; background: string; ratio: number; required: number; fixed: boolean }`. A text/background pair the new colours put below the required contrast. Also reported, with `required: 3`, for a brand role's `textOn` pair the mapping makes unreadable (below 3:1 and to half or less of the host's); in `fix` mode the role's target moves, in lightness only, to the nearest shade that keeps its pairs readable. |
 | `CompileOptions` | `{ minContrast?: number; contrastMode?: 'warn' \| 'fix'; important?: boolean }`. Defaults: 4.5, `'fix'`, false. |
 | `ColorProperty` | One of `COLOR_PROPERTIES`. |
 | `Oklch` | `{ l: number; c: number; h: number; alpha: number }`. A colour in OKLCH. |

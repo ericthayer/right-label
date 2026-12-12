@@ -2,7 +2,7 @@
 import { COLOR_ROLES, type ColorRole, type Oklch, type RoleBinding, type VariableBinding } from '@right-label/core';
 import { splitBindings, type SplitColor } from './channels.js';
 import { collapseBindings } from './collapse.js';
-import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, valueSources, type Draft, type Drafts } from './drafts.js';
+import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, textPairs, valueSources, type Draft, type Drafts } from './drafts.js';
 import { composite, hueDistance, inRamp, isBrandChromatic, MIN_SATURATION, opaqueHex, RAMP_HUE_TOLERANCE, saturation } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, RulePairing, RuleRecord, UsageStats } from './model.js';
 import { classifyName, isNeutralName, isSemanticName, isSemanticSelector, nameLayer } from './name-hints.js';
@@ -118,8 +118,35 @@ function aliasRole(variable: DiscoveredVariable, drafts: Drafts, sources: RoleSo
   return offRamp(seen, draft.source.color) || farGreyStep(variable.name, seen, draft.source.color) ? null : draft;
 }
 
+/**
+ * Names with a declaration that applies to the page now: active, or on a
+ * document-wide scope outside any `@media`/`@supports` that does not apply.
+ */
+function appliedNames(variables: readonly DiscoveredVariable[]): Set<string> {
+  const names = new Set<string>();
+  for (const variable of variables) {
+    if (variable.active || (variable.baseScope && !variable.inactive)) names.add(variable.name);
+  }
+  return names;
+}
+
+/**
+ * True for a declaration in an `@media`/`@supports` block that does not apply
+ * now, of a name the page currently takes from another declaration. A
+ * re-declaration carries no condition, so binding it would apply the other
+ * mode's colour now wherever its selector matches: Django declares
+ * `--community-img-bg` light on `:root` and dark on
+ * `html:not([data-theme="light"])` inside `prefers-color-scheme: dark`, and
+ * the dark value, re-declared unconditionally, turned the light card navy
+ * under its own navy text.
+ */
+function escapesCondition(variable: DiscoveredVariable, applied: ReadonlySet<string>): boolean {
+  return variable.inactive && applied.has(variable.name);
+}
+
 function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]): DiscoveredVariable[] {
   const unassigned: DiscoveredVariable[] = [];
+  const applied = appliedNames(input.variables);
   const aliases: { variable: DiscoveredVariable; draft: Draft }[] = [];
   const byValue = valueSources(drafts);
   const statusTargets = statusAliasTargets(input.variables);
@@ -128,6 +155,7 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
     ...(byValue.text ? { text: byValue.text } : {}),
   };
   for (const variable of input.variables) {
+    if (escapesCondition(variable, applied)) continue;
     if (variable.alias) {
       const draft = aliasRole(variable, drafts, input.sources);
       if (draft) aliases.push({ variable, draft });
@@ -309,12 +337,14 @@ export function buildRoleBindings(input: BindingInput): RoleBindings {
       ? { bindings: placed.foregrounds, dropped: 0 }
       : collapseBindings(draft.quiet ? foregroundVariables.filter((v) => scopesBound.has(v.scope)) : foregroundVariables);
     cappedVariables += collapsed.dropped + foregrounds.dropped;
+    const textOn = BRAND_ROLES.includes(role) ? textPairs(draft, input.usage) : [];
     roles[role] = {
       source: draft.source.hex,
       variables: [...collapsed.bindings, ...(split.get(role) ?? [])],
       literals: draft.quiet ? [] : [...new Set(draft.literals)].sort(),
       ...(foreground === null ? {} : { foreground }),
       ...(foregrounds.bindings.length === 0 ? {} : { foregroundVariables: foregrounds.bindings }),
+      ...(textOn.length === 0 ? {} : { textOn }),
     };
   }
   return { roles, stats: { offHueNamed: offHue, cappedVariables, cappedLiterals } };

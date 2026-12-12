@@ -120,6 +120,16 @@ export interface RoleBinding {
   readonly foreground?: string;
   /** Variables that carry `foreground`, when the host has them. */
   readonly foregroundVariables?: readonly VariableBinding[];
+  /**
+   * Where the host writes this role's colours as text: `text` (a colour of
+   * the role's ramp) on `background` (the colour behind it), canonical hex,
+   * heaviest first. Only pairs readable on the host (>= 3:1) are listed.
+   * `compileTheme` checks each pair after mapping and, in `fix` mode, moves
+   * the role's target to the nearest shade that keeps them readable (a
+   * yellow secondary written on a dark blue band must not become navy on
+   * that band). Optional: maps without it are compiled as before.
+   */
+  readonly textOn?: readonly { readonly text: string; readonly background: string }[];
 }
 
 /**

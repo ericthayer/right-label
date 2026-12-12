@@ -1,6 +1,6 @@
 /** Per-role working state while bindings are built, and the foreground search over it. Pure. */
-import { COLOR_ROLES, type ColorRole } from '@right-label/core';
-import { isBrandChromatic, opaqueHex } from './color-values.js';
+import { COLOR_ROLES, contrastRatio, type ColorRole } from '@right-label/core';
+import { isBrandChromatic, opaqueHex, parseCssColor } from './color-values.js';
 import type { DiscoveredVariable, ParsedColor, RulePairing, UsageStats } from './model.js';
 import { isSemanticName, nameLayer } from './name-hints.js';
 import type { RoleSources } from './roles.js';
@@ -80,7 +80,7 @@ function topKey(counts: ReadonlyMap<string, number>): string | null {
 }
 
 /** Every opaque hex a draft controls. */
-function controlled(draft: Draft): Set<string> {
+export function controlled(draft: Draft): Set<string> {
   const set = new Set<string>([opaqueHex(draft.source.hex)]);
   for (const literal of draft.literals) set.add(opaqueHex(literal));
   for (const variable of draft.variables) set.add(opaqueHex(variable.hex));
@@ -108,6 +108,40 @@ export function findForeground(draft: Draft, usage: UsageStats, pairings: readon
     .filter((candidate) => candidate.certain)
     .sort((a, b) => Number(b.variable.active) - Number(a.variable.active) || Number(b.variable.baseScope) - Number(a.variable.baseScope));
   return ranked[0]?.variable.hex ?? null;
+}
+
+/** Text pairs kept per role (`RoleBinding.textOn`). */
+const MAX_TEXT_PAIRS = 4;
+/** Below this contrast the host's own pair is not readable text worth keeping readable. */
+const READABLE = 3;
+
+/**
+ * Where the host writes a chromatic brand role as text: each chromatic
+ * colour of the role's ramp painted as text (not a white or black label the
+ * ramp happens to hold), on the opaque colour measured behind it,
+ * heaviest first, at most 4, readable (>= 3:1) on the host. Backdrops in the
+ * role's own ramp are left out: a ramp mapped as one keeps its order. Grey
+ * roles bind by name and are placed where they fill (`placeOnBackgrounds`),
+ * so they record none.
+ */
+export function textPairs(draft: Draft, usage: UsageStats): { text: string; background: string }[] {
+  if (!draft.chromatic) return [];
+  const painted = controlled(draft);
+  const pairs: { text: string; background: string; area: number }[] = [];
+  for (const [background, texts] of usage.onColor) {
+    const behind = usage.entries.get(background) ?? parseCssColor(background);
+    if (!behind || behind.color.alpha < 1 || painted.has(opaqueHex(background))) continue;
+    for (const [text, area] of texts) {
+      const fore = usage.entries.get(text);
+      if (!fore || fore.color.alpha < 1 || !isBrandChromatic(fore.color) || !painted.has(opaqueHex(text))) continue;
+      if (contrastRatio(fore.color, behind.color) < READABLE) continue;
+      pairs.push({ text: opaqueHex(text), background: opaqueHex(background), area });
+    }
+  }
+  return pairs
+    .sort((a, b) => b.area - a.area)
+    .slice(0, MAX_TEXT_PAIRS)
+    .map(({ text, background }) => ({ text, background }));
 }
 
 /** Scopes (selectors) in which a background-side variable carries a role colour. */

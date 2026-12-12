@@ -467,3 +467,47 @@ describe('analyze: nothing to theme', () => {
     expect(result.nothingToTheme).toBeNull();
   });
 });
+
+describe('analyze: declarations in a @media block that does not apply now (Django dark scheme)', () => {
+  const rules = [
+    rule(':root', { '--primary': '#44b78b', '--card-bg': '#c9f0dd', '--card-dark': '#0c4b33' }),
+    rule('html:not([data-theme="light"])', { '--card-bg': '#0c4b33', '--only-dark': '#2b8c67' }, true),
+    rule('.btn', { background: 'var(--primary)' }),
+  ];
+  const samples = [...bodySamples, ...buttons('rgb(68, 183, 139)', 'rgb(255, 255, 255)', 6)];
+  const readActiveValues = () => new Map([['--primary', '#44b78b'], ['--card-bg', '#c9f0dd'], ['--card-dark', '#0c4b33']]);
+
+  it('binds no declaration that would replace, unconditionally, the value the page takes now', () => {
+    const { roles } = analyze({ rules, samples, page: WHITE_PAGE, readActiveValues });
+    expect(names(roles.primary)).toContain('--card-bg@:root');
+    expect(names(roles.primary)).not.toContain('--card-bg@html:not([data-theme="light"])');
+    // A name the page takes from nowhere else stays bound: it can clobber nothing.
+    expect(names(roles.primary)).toContain('--only-dark@html:not([data-theme="light"])');
+  });
+});
+
+describe('analyze: where a brand role is written as text (textOn)', () => {
+  const rules = [
+    rule(':root', { '--blue': '#3776ab', '--band': '#1c3b56', '--yellow': '#ffd343' }),
+    rule('.btn', { background: 'var(--blue)' }),
+    rule('.cta', { background: 'var(--yellow)' }),
+    rule('.band h1', { color: 'var(--yellow)' }),
+  ];
+  const samples = [
+    ...bodySamples,
+    ...buttons('rgb(55, 118, 171)', 'rgb(255, 255, 255)', 8),
+    ...buttons('rgb(255, 211, 67)', 'rgb(77, 77, 77)', 4),
+    sample({ background: 'rgb(28, 59, 86)', backgroundArea: 200_000 }),
+    sample({ text: 'rgb(255, 211, 67)', textArea: 9000, textBackground: 'rgb(28, 59, 86)' }),
+    sample({ text: 'rgb(255, 211, 67)', textArea: 3000, textBackground: 'rgb(28, 59, 86)', interactive: true }),
+    sample({ text: 'rgb(255, 211, 67)', textArea: 500, textBackground: 'rgb(255, 255, 255)' }),
+  ];
+
+  it('records the readable pairs, heaviest first, and not the grey labels the ramp sits under', () => {
+    const { roles } = analyze({ rules, samples, page: WHITE_PAGE });
+    expect(roles.secondary?.source).toBe('#ffd343');
+    // Yellow on white (1.5:1) was never readable; the grey label on the yellow button is not the role written as text.
+    expect(roles.secondary?.textOn).toEqual([{ text: '#ffd343', background: '#1c3b56' }]);
+    expect(roles.primary?.textOn).toBeUndefined();
+  });
+});

@@ -347,3 +347,52 @@ describe('compileTheme: split HSL channels (Bulma)', () => {
 function toHexOf(input: string): string {
   return toHex(color(input));
 }
+
+describe('compileTheme: brand text on its backdrop (textOn)', () => {
+  // Python.org: a yellow secondary written on the dark blue band the primary paints.
+  const python = (textOn: RoleBinding['textOn']): TokenMap =>
+    map({
+      primary: { source: '#3776ab', variables: [], literals: ['#1c3b56'] },
+      secondary: { source: '#ffd343', variables: [], literals: [], ...(textOn ? { textOn } : {}) },
+    });
+  const theme = spec({ primary: '#E8590C', secondary: '#1F3A5F' });
+  const pair = [{ text: '#ffd343', background: '#1c3b56' }];
+  const ratio = (out: ReturnType<typeof compileTheme>): number =>
+    contrastRatio(color(out.literals['#ffd343'] ?? ''), color(out.literals['#1c3b56'] ?? ''));
+
+  it('maps as before without textOn, leaving the yellow-on-blue text unreadable', () => {
+    const out = compileTheme(theme, python(undefined));
+    expect(out.literals['#ffd343']).toBe('#1f3a5f');
+    expect(ratio(out)).toBeLessThan(1.5);
+    expect(out.warnings).toEqual([]);
+  });
+
+  it('moves the role to the nearest readable shade of the brand colour, and says so', () => {
+    const out = compileTheme(theme, python(pair));
+    const shade = color(out.literals['#ffd343'] ?? '');
+    expect(ratio(out)).toBeGreaterThanOrEqual(3);
+    expect(Math.abs(shade.h - color('#1F3A5F').h)).toBeLessThan(10);
+    expect(out.warnings).toEqual([expect.objectContaining({ role: 'secondary', foreground: '#1f3a5f', background: toHex(color(out.literals['#1c3b56'] ?? '')), required: 3, fixed: true })]);
+  });
+
+  it('only warns in warn mode', () => {
+    const out = compileTheme(theme, python(pair), { contrastMode: 'warn' });
+    expect(out.literals['#ffd343']).toBe('#1f3a5f');
+    expect(out.warnings).toEqual([expect.objectContaining({ role: 'secondary', fixed: false })]);
+  });
+
+  it('leaves a pair the host itself could not read and a same-ramp backdrop alone', () => {
+    for (const textOn of [[{ text: '#ffd343', background: '#ffffff' }], [{ text: '#ffd343', background: '#ffd343' }]]) {
+      const out = compileTheme(theme, python(textOn));
+      expect(out.literals['#ffd343'], JSON.stringify(textOn)).toBe('#1f3a5f');
+      expect(out.warnings).toEqual([]);
+    }
+  });
+
+  it('leaves the brand colour alone when the text is merely weaker than on the host (above half its contrast)', () => {
+    // Yellow on the primary blue is 3.4:1 on the host; #2a4a7a on the new orange is 2.5:1, more than half of that.
+    const out = compileTheme(spec({ primary: '#E8590C', secondary: '#2a4a7a' }), python([{ text: '#ffd343', background: '#3776ab' }]));
+    expect(out.literals['#ffd343']).toBe('#2a4a7a');
+    expect(out.warnings).toEqual([]);
+  });
+});
