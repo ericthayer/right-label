@@ -36,9 +36,8 @@ export class BrowserBranding extends Branding {
           current.update(spec);
           return current;
         }
-        // Imported here, not at the top: the runtime is browser-only (its
-        // module extends HTMLElement) and this file is also part of the
-        // server bundle.
+        // Imported here so it stays out of the server bundle. A static import
+        // would also be safe there; only applyTheme needs the browser.
         const { applyTheme } = await import('@right-label/runtime');
         return applyTheme(spec, { tokenMap });
       })

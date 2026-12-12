@@ -22,8 +22,8 @@ function show(spec: ThemeSpec | null): void {
         current.update(spec);
         return current;
       }
-      // Imported here, not at the top: the runtime is browser-only (its module
-      // extends HTMLElement), and app.vue also renders on the server.
+      // Imported here so it loads on demand. A static import would also be
+      // safe while app.vue renders on the server; only applyTheme needs the browser.
       const { applyTheme } = await import('@right-label/runtime');
       return applyTheme(spec, { tokenMap });
     })

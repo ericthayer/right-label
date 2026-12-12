@@ -35,5 +35,6 @@ npm run typecheck
   `generateStaticParams`/`dynamicParams` and load the theme in the layout. With a
   nonce-based CSP, read the nonce from your proxy's request header and pass it
   as the `<style>`'s `nonce` and as `<right-label-theme nonce>`.
-- The runtime is imported inside `useEffect`, not at module top: client
-  components also render on the server, where `HTMLElement` does not exist.
+- The runtime is imported inside `useEffect` so it loads on demand. A static
+  import at module top is fine too, also when Next renders the client component
+  on the server; only `defineThemeElement()` has to run in the browser.
