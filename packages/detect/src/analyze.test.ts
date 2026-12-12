@@ -274,3 +274,69 @@ describe('analyze: restraint', () => {
     expect(roles.accent?.literals[0]).not.toBe(roles.primary?.literals[0]);
   });
 });
+
+describe('analyze: status colours never join a brand role', () => {
+  /** Shoelace: the danger scale is the red palette, reached through aliases; an orange secondary sits near it in hue. */
+  const shoelace = (withDangerAliases: boolean): AnalysisInput => ({
+    rules: [
+      rule(':root', {
+        '--sl-color-sky-600': '#0284c7',
+        '--sl-color-red-600': '#dc2626',
+        '--sl-color-red-700': '#b91c1c',
+        '--sl-color-primary-600': 'var(--sl-color-sky-600)',
+        '--secondary': '#cd491c',
+        ...(withDangerAliases ? { '--sl-color-danger-600': 'var(--sl-color-red-600)', '--sl-color-danger-700': 'var(--sl-color-red-700)' } : {}),
+      }),
+      rule('.button--danger', { 'background-color': 'var(--sl-color-danger-600)' }),
+    ],
+    samples: [...bodySamples, ...buttons('rgb(2, 132, 199)', 'rgb(255, 255, 255)'), ...buttons('rgb(205, 73, 28)', 'rgb(255, 255, 255)')],
+    page: WHITE_PAGE,
+  });
+
+  it('keeps a palette scale that danger aliases point at out of a nearby-hue role (Shoelace)', () => {
+    const { roles } = analyze(shoelace(true));
+    expect(roles.primary?.source).toBe('#0284c7');
+    expect(roles.secondary?.source).toBe('#cd491c');
+    expect(names(roles.secondary)).not.toContain('--sl-color-red-600@:root');
+    expect(names(roles.secondary)).not.toContain('--sl-color-red-700@:root');
+  });
+
+  it('lets the same scale join by hue when nothing marks it as status (control)', () => {
+    const { roles } = analyze(shoelace(false));
+    expect(names(roles.secondary)).toContain('--sl-color-red-600@:root');
+  });
+
+  it('keeps a red brand red: the step the brand name points at stays, the danger-only step does not', () => {
+    const { roles } = analyze({
+      rules: [
+        rule(':root', {
+          '--red-600': '#dc2626',
+          '--red-700': '#b91c1c',
+          '--primary': 'var(--red-600)',
+          '--danger': 'var(--red-600)',
+          '--danger-hover': 'var(--red-700)',
+        }),
+        rule('.btn-danger', { 'background-color': '#dc2626' }),
+      ],
+      samples: [...bodySamples, ...buttons('rgb(220, 38, 38)', 'rgb(255, 255, 255)')],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#dc2626');
+    expect(names(roles.primary)).toContain('--red-600@:root');
+    expect(names(roles.primary)).not.toContain('--red-700@:root');
+    expect(roles.primary?.literals).toContain('#dc2626');
+  });
+
+  it('never guesses an unnamed secondary from a status scale', () => {
+    const input = (alias: boolean): AnalysisInput => ({
+      rules: [
+        rule(':root', { '--primary': '#2563eb', '--green-600': '#16a34a', ...(alias ? { '--fg-success': 'var(--green-600)' } : {}) }),
+        rule('.tag', { 'background-color': 'var(--green-600)' }),
+      ],
+      samples: [...bodySamples, ...buttons('rgb(37, 99, 235)', 'rgb(255, 255, 255)', 3), ...buttons('rgb(22, 163, 74)', 'rgb(255, 255, 255)', 3)],
+      page: WHITE_PAGE,
+    });
+    expect(analyze(input(false)).roles.secondary?.source).toBe('#16a34a');
+    expect(analyze(input(true)).roles.secondary).toBeUndefined();
+  });
+});

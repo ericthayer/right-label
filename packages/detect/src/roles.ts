@@ -4,6 +4,7 @@ import { brandEntries, clusterScores, declaredHexes, hueClusters, type Cluster }
 import { hueDistance, isBrandChromatic, opaqueHex } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, UsageStats } from './model.js';
 import { classifyName, isSemanticName, isSemanticSelector } from './name-hints.js';
+import { statusVariableHexes } from './status.js';
 import { isContextual } from './usage.js';
 
 export { hueClusters } from './clusters.js';
@@ -183,7 +184,11 @@ function ratio(part: number, whole: number): number {
  * >= 1.5x the first qualifying hue left out. Two measures, because a large tinted header can
  * drown a hue every button uses, and a hero band is a role with few
  * controls. Under a grey primary the ramp test is skipped. Status and code
- * colours never qualify (they are excluded before clustering).
+ * colours never qualify (they are excluded before clustering). A hue whose
+ * representative a status variable carries (`--fg-error: var(--red-600)`
+ * makes the red scale the error scale) is ranked like any other, so it can
+ * still show that the page is a palette demo, but is never taken: the role
+ * stays empty rather than going to the next hue.
  */
 function unnamedRoles(
   input: RoleInput,
@@ -228,8 +233,10 @@ function unnamedRoles(
   while (picks.length > 0 && leftover && relative(picks[picks.length - 1] as Cluster) < STAND_OUT * relative(leftover)) {
     leftover = picks.pop();
   }
+  // A status scale still competes (it shows the page is a palette demo), but never becomes the role itself.
+  const status = statusVariableHexes(input.variables);
   const found: RoleSources = {};
-  picks.forEach((cluster, i) => {
+  picks.filter((cluster) => !status.has(cluster.hex)).forEach((cluster, i) => {
     const role = roles[i];
     if (role) found[role] = { color: cluster.color, hex: cluster.hex };
     taken.push(cluster);
