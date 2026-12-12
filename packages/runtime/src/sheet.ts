@@ -13,9 +13,10 @@ export interface ThemeSheet {
 /**
  * Prefers a constructable stylesheet in `adoptedStyleSheets`: it needs no
  * CSP allowance and sorts after every document stylesheet. Falls back to a
- * `<style>` element (carrying the page's nonce, when it has one).
+ * `<style>` element carrying `nonce`, or else the nonce of the page's first
+ * nonce'd `<style>`/`<script>`, so a nonce-based `style-src` admits it.
  */
-export function createThemeSheet(root: Document): ThemeSheet {
+export function createThemeSheet(root: Document, nonce?: string): ThemeSheet {
   let current = '';
   try {
     const Sheet = root.defaultView?.CSSStyleSheet ?? CSSStyleSheet;
@@ -40,8 +41,8 @@ export function createThemeSheet(root: Document): ThemeSheet {
   }
   const element = root.createElement('style');
   element.setAttribute('data-right-label', '');
-  const nonce = root.querySelector<HTMLElement>('style[nonce],script[nonce]')?.nonce;
-  if (nonce) element.nonce = nonce;
+  const value = nonce || root.querySelector<HTMLElement>('style[nonce],script[nonce]')?.nonce;
+  if (value) element.nonce = value;
   (root.head ?? root.documentElement).append(element);
   return {
     set(css): void {

@@ -1,4 +1,4 @@
-import { emptyThemeSpec, type ThemeSpec, type TokenMap } from '@right-label/core';
+import { emptyThemeSpec, sanitizeLogoSrc, type ThemeSpec, type TokenMap } from '@right-label/core';
 import { ensureContentScript, sendToTab } from './client.js';
 import { downloadTheme } from './export.js';
 import { isImageSrc } from './logo-capture.js';
@@ -231,8 +231,14 @@ export class PanelController {
       this.#setStatus(reply.type === 'error' ? `Could not capture the logo: ${reply.message}.` : 'No logo found on this page.');
       return;
     }
+    // The page's logo is untrusted: an inline SVG is sanitised, anything else checked, as for an upload.
+    const safe = sanitizeLogoSrc(reply.src);
+    if (!safe.ok) {
+      this.#setStatus(`Could not use this page's logo. ${safe.problems[0] ?? ''}`);
+      return;
+    }
     const { studio } = this.#el;
-    const src = reply.src;
+    const { src } = safe;
     // The studio takes the new spec as given (no theme-change), so preview it here.
     const spec: ThemeSpec = { ...studio.spec, logos: { ...studio.spec.logos, header: { src }, favicon: { src } } };
     studio.spec = spec;

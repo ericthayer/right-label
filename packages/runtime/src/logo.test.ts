@@ -1,4 +1,4 @@
-import type { LogoReplacement, LogoSlot } from '@right-label/core';
+import { compileTheme, type LogoReplacement, type LogoSlot, type ThemeSpec, type TokenMap } from '@right-label/core';
 import { describe, expect, it } from 'vitest';
 import { AttributePatches, applyLogoAttributes, guardLogos, logoCss, safeLogoUrl } from './logo.js';
 
@@ -20,11 +20,10 @@ function logo(technique: LogoSlot['technique'], src: string, selector?: string, 
 }
 
 describe('safeLogoUrl', () => {
-  it('accepts http(s), relative and image data URLs', () => {
+  it('accepts https, loopback http, same-origin relative and image data URLs', () => {
     expect(safeLogoUrl('https://cdn.test/a.png', BASE)).toBe('https://cdn.test/a.png');
-    expect(safeLogoUrl('http://cdn.test/a.png', BASE)).toBe('http://cdn.test/a.png');
+    expect(safeLogoUrl('http://localhost:3000/a.png', BASE)).toBe('http://localhost:3000/a.png');
     expect(safeLogoUrl('../img/logo.svg?v=2', BASE)).toBe('https://app.test/img/logo.svg?v=2');
-    expect(safeLogoUrl('//cdn.test/a.png', BASE)).toBe('https://cdn.test/a.png');
     for (const type of ['png', 'jpeg', 'gif', 'webp', 'svg+xml']) {
       expect(safeLogoUrl(`data:image/${type};base64,AAAA`, BASE)).toBe(`data:image/${type};base64,AAAA`);
     }
@@ -49,6 +48,10 @@ describe('safeLogoUrl', () => {
     'chrome-extension://abc/x.png',
     'ftp://cdn.test/a.png',
     'http://',
+    'http://cdn.test/a.png',
+    '//evil.test/a.png',
+    '/\\evil.test/a.png',
+    'https://user:pw@cdn.test/a.png',
     '',
     '   ',
   ])('rejects %j', (src) => {
@@ -101,10 +104,13 @@ describe('logoCss', () => {
   });
 
   it('cannot be broken out of through the URL', () => {
+    // With whitespace or backslashes an http(s) source is outside the policy and paints nothing.
+    expect(logoCss([logo('background-image', 'https://x.test/a.png");} body{display:none} .x{content:url("')], baseDoc())).toBe('');
+    expect(logoCss([logo('background-image', 'https://x.test/\\"); background: red; (')], baseDoc())).toBe('');
     const hostile = [
-      'https://x.test/a.png");} body{display:none} .x{content:url("',
+      'https://x.test/a.png");}body{display:none}.x{content:url("',
       'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>\\");}*{color:red}',
-      'https://x.test/\\"); background: red; (',
+      "data:image/svg+xml,');}*{color:red}/*\\",
     ];
     for (const src of hostile) {
       const css = logoCss([logo('background-image', src)], baseDoc());
@@ -115,6 +121,40 @@ describe('logoCss', () => {
       // Inside the string every quote, backslash and newline is a hex escape.
       expect(match?.[1]).toMatch(/^(?:[^"\\\n]|\\[0-9a-f]+ )*$/);
     }
+  });
+});
+
+describe('logo policy, end to end', () => {
+  const MAP: TokenMap = {
+    version: 1,
+    pinned: true,
+    roles: {},
+    logoSlots: [slot('img', 'img.logo'), slot('link-icon', 'link[rel="icon"]', 'favicon')],
+  };
+
+  it.each([
+    'javascript:alert(1)',
+    ' JaVaScRiPt:alert(1)',
+    'http://evil.test/track.png',
+    '//evil.test/a.png',
+    'data:text/html,<script>alert(1)</script>',
+    'data:image/svg+xml\n,<svg/>',
+    'https://x.test/a.png");}body{display:none}',
+  ])('a spec logo of %j paints nothing and leaves the favicon alone', (src) => {
+    const doc = baseDoc();
+    doc.body.innerHTML = '<header><img class="logo" src="/own.png" alt="Own"></header>';
+    doc.head.insertAdjacentHTML('beforeend', '<link rel="icon" href="/favicon.ico">');
+    const spec: ThemeSpec = { version: 1, name: 't', colors: {}, logos: { header: { src }, favicon: { src } } };
+    const { logos } = compileTheme(spec, MAP);
+    const css = logoCss(logos, doc);
+    applyLogoAttributes(doc, logos, new AttributePatches());
+    if (src.startsWith('https://x.test/')) {
+      // In policy: painted, but only as one escaped CSS string.
+      expect(css).toContain('url("https://x.test/a.png%22);%7Dbody%7Bdisplay:none%7D")');
+      return;
+    }
+    expect(css).toBe('');
+    expect(doc.querySelector('link')?.getAttribute('href')).toBe('/favicon.ico');
   });
 });
 
