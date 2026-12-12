@@ -3,11 +3,12 @@ import {
   compileTheme,
   type CompiledTheme,
   type ContrastWarning,
+  type LogoReplacement,
   type ThemeSpec,
   type TokenMap,
 } from '@right-label/core';
 import type { DetectOptions } from '@right-label/detect';
-import { AttributePatches, applyLogoAttributes, logoCss } from './logo.js';
+import { AttributePatches, applyLogoAttributes, logoRules } from './logo.js';
 import { observeHost } from './observe.js';
 import { buildOverrides, type SheetLike } from './overrides.js';
 import { createThemeSheet } from './sheet.js';
@@ -75,8 +76,11 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
   /** Parsed copies of stylesheets the CSSOM will not expose, by href. Null: unavailable. */
   const fetched = new Map<string, SheetLike | null>();
 
-  /** Re-asserts the logos' attributes; cheap, so it runs on every host re-render. */
-  const renderLogos = (): void => applyLogoAttributes(root, compiled.logos, patches);
+  /**
+   * Re-asserts the logos' attributes and returns the slots the guard keeps;
+   * cheap, so it runs on every host re-render.
+   */
+  const renderLogos = (): LogoReplacement[] => applyLogoAttributes(root, compiled.logos, patches);
 
   const render = (): void => {
     const overrides = buildOverrides(hostSheets(root), compiled.literals, {
@@ -84,8 +88,8 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
       skip: (other) => sheet.owns(other) || server.some((element) => element.sheet === other),
       fallback: (href) => fetched.get(href),
     });
-    sheet.set([compiled.css, overrides, logoCss(compiled.logos, root)].filter(Boolean).join('\n'));
-    renderLogos();
+    // One guard pass for both halves: the sheet paints exactly the slots whose attributes were set.
+    sheet.set([compiled.css, overrides, logoRules(renderLogos(), root.baseURI)].filter(Boolean).join('\n'));
   };
 
   /** Fetches the text of unreadable sheets and lets the browser parse it, detached. */

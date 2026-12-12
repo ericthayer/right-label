@@ -58,27 +58,35 @@ export function confineToHeader(selector: string, region?: string): string {
  * Unsafe or unparsable selectors are dropped.
  */
 export function guardLogos(root: Document, logos: readonly LogoReplacement[]): LogoReplacement[] {
-  const out: LogoReplacement[] = [];
+  return keep(root, logos).map(([logo]) => logo);
+}
+
+/**
+ * `guardLogos`, with the elements each kept slot matches now, so the
+ * attribute step need not query them again. A favicon slot whose selector
+ * does not parse is kept with no elements.
+ */
+function keep(root: Document, logos: readonly LogoReplacement[]): Array<[LogoReplacement, Element[]]> {
+  const out: Array<[LogoReplacement, Element[]]> = [];
   for (const logo of logos) {
     const { slot } = logo;
-    if (slot.technique === 'link-icon') {
-      out.push(logo);
-      continue;
-    }
+    const icon = slot.technique === 'link-icon';
     let selector = slot.selector.trim();
-    let found: Element[];
+    let found: Element[] = [];
     try {
       found = Array.from(root.querySelectorAll(selector));
       const inHeader = (element: Element): boolean => !!element.parentElement?.closest(slot.region ?? HEADER_LANDMARK);
-      if (slot.kind === 'header' && found.some(inHeader)) {
+      if (!icon && slot.kind === 'header' && found.some(inHeader)) {
         found = found.filter(inHeader);
         selector = confineToHeader(selector, slot.region);
       }
     } catch {
-      continue;
+      if (!icon) continue;
     }
-    if (found.length > (slot.matches ?? Infinity)) continue;
-    out.push(selector === slot.selector ? logo : { slot: { ...slot, selector }, asset: logo.asset });
+    if (icon) out.push([logo, found]);
+    else if (found.length <= (slot.matches ?? Infinity)) {
+      out.push([selector === slot.selector ? logo : { slot: { ...slot, selector }, asset: logo.asset }, found]);
+    }
   }
   return out;
 }
@@ -200,30 +208,26 @@ function isIconLink(element: Element): boolean {
 
 /**
  * Applies the attribute half of logo replacement: favicon `href`s and the
- * images' accessible name, on the slots `guardLogos` keeps. Idempotent, so it doubles as the re-assert after a
- * host re-render. Only icon links ever get an `href` and only images a name,
- * whatever the token map's selectors match.
+ * images' accessible name, on the slots `guardLogos` keeps, and returns those
+ * slots (what `logoRules` may paint now). Idempotent, so it doubles as the
+ * re-assert after a host re-render. Only icon links ever get an `href` and
+ * only images a name, whatever the token map's selectors match.
  */
 export function applyLogoAttributes(
   root: Document,
   logos: readonly LogoReplacement[],
   patches: AttributePatches,
-): void {
-  for (const { slot, asset } of guardLogos(root, logos)) {
+): LogoReplacement[] {
+  const kept = keep(root, logos);
+  for (const [{ slot, asset }, elements] of kept) {
     const favicon = slot.technique === 'link-icon';
     const alt = slot.technique === 'img' && typeof asset.alt === 'string' ? asset.alt : null;
-    if (!favicon && alt === null) continue;
-    const url = safeLogoUrl(asset.src, root.baseURI);
+    const url = favicon || alt !== null ? safeLogoUrl(asset.src, root.baseURI) : null;
     if (url === null) continue;
-    let elements: Element[];
-    try {
-      elements = Array.from(root.querySelectorAll(slot.selector));
-    } catch {
-      continue;
-    }
     for (const element of elements) {
       if (favicon && isIconLink(element)) patches.set(element, 'href', url);
       else if (alt !== null && element.localName === 'img') label(element, slot.selector, alt, patches);
     }
   }
+  return kept.map(([logo]) => logo);
 }
