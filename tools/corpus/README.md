@@ -21,6 +21,7 @@ node tools/corpus/run.mjs --record             # live, and save each site's netw
 node tools/corpus/run.mjs --replay             # offline: serve every request from the HARs
 node tools/corpus/run.mjs --only hackernews,bootstrap-buttons
 node tools/corpus/run.mjs --sites tools/corpus/sites-holdout.json --replay   # another site list
+node tools/corpus/run.mjs --replay --har-dir /mnt/project-files/corpus/har/   # replay HARs kept outside the clone
 node tools/corpus/run.mjs --headful            # watch it
 node tools/corpus/run.mjs --rescore [--replay]  # recompute metrics from saved snapshots (no browser, no network)
 node tools/corpus/shots.mjs <dir> id[:label] ...   # side-by-side before/after PNGs
@@ -44,6 +45,36 @@ Output (git-ignored) in `tools/corpus/out/`:
   worst false recolours.
 - `har/<id>.har` — recorded network (with `--record`).
 - `replay/` — results and report of a `--replay` run, kept apart from the live run.
+
+## Recordings outside the clone
+
+HARs are git-ignored: they hold third-party site content, so they are never
+committed or pushed (the repo is public). `--har-dir <dir>` (or the
+`RIGHT_LABEL_CORPUS_HARS=<dir>` environment variable; the flag wins) points
+the runner at a root holding one folder per site list, `<dir>/<list name>/<id>.har`:
+`<dir>/sites/` for `sites.json`, `<dir>/sites-holdout/` for
+`sites-holdout.json`. It works with `--record` (writes there) and `--replay`
+(reads from there). Without either, HARs stay in `out/har/` and
+`out/<list name>/har/` as before. Results and reports always go to `out/`.
+
+The project's shared recordings live in `/mnt/project-files/corpus/har/`
+(`sites/`, `sites-holdout/`), each folder with a `MANIFEST.json`: site ids,
+recording time per site, the commit the recorder ran at, byte size and
+sha256 per HAR. A fresh clone replays them with:
+
+```sh
+pnpm install
+node tools/corpus/run.mjs --replay --har-dir /mnt/project-files/corpus/har/
+node tools/corpus/run.mjs --sites tools/corpus/sites-holdout.json --replay --har-dir /mnt/project-files/corpus/har/
+```
+
+A checkout whose runner predates `--har-dir` replays the same files through
+symlinks: `ln -s /mnt/project-files/corpus/har/sites tools/corpus/out/har` and
+`ln -s /mnt/project-files/corpus/har/sites-holdout tools/corpus/out/sites-holdout/har`.
+To refresh the recordings, `--record` both lists locally, check that
+`--replay` matches the live run, copy the `.har` files over and rewrite
+`MANIFEST.json`. `CURRENT.md` is the replay report of the main list on the
+current recordings.
 
 Live sites change every week, so a live run is a survey, not a test. The
 recorded HAR set is what becomes the regression suite: `--replay` routes every
