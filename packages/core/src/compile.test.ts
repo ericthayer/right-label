@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, parseColor, type Oklch } from './color.js';
+import { contrastRatio, parseColor, toHex, type Oklch } from './color.js';
 import { compileTheme, isSafeVariableName } from './compile.js';
 import { isSafeScope } from './scope.js';
 import type { RoleBinding, ThemeSpec, TokenMap } from './types.js';
@@ -305,3 +305,45 @@ describe('compileTheme: important', () => {
     );
   });
 });
+
+describe('compileTheme: split HSL channels (Bulma)', () => {
+  const bulma = map({
+    primary: {
+      source: '#00d1b2',
+      variables: [
+        { name: '--bulma-primary-rgb', scope: ':root', value: '0, 209.1, 177.735' },
+        { name: '--bulma-primary-h', scope: ':root', value: '171deg', channel: 'h' },
+        { name: '--bulma-primary-s', scope: ':root', value: '100%', channel: 's' },
+        { name: '--bulma-primary-l', scope: ':root', value: '41%', channel: 'l' },
+        // Incomplete or mislabelled groups are never written.
+        { name: '--bulma-link-h', scope: ':root', value: '233deg', channel: 'h' },
+        { name: '--bulma-link-s', scope: ':root', value: '100%', channel: 's' },
+        { name: '--odd-x', scope: ':root', value: '10%', channel: 'l' },
+        { name: '--odd-h', scope: ':root', value: '10', channel: 'q' as 'h' },
+      ],
+      literals: [],
+    },
+  });
+
+  it('re-declares all three siblings so they compose the brand colour', () => {
+    const out = compileTheme(spec({ primary: '#e8590c' }), bulma);
+    expectOnlyCustomProperties(out.css);
+    const value = (name: string): string => new RegExp(`${name}: ([^;]+);`).exec(out.css)?.[1] ?? '';
+    const composed = `hsl(${value('--bulma-primary-h')} ${value('--bulma-primary-s')} ${value('--bulma-primary-l')})`;
+    expect(value('--bulma-primary-h')).toMatch(/deg$/);
+    expect(toHexOf(composed)).toBe('#e8590c');
+    expect(out.css).not.toContain('--bulma-link');
+    expect(out.css).not.toContain('--odd');
+  });
+
+  it('is ignored by the channel-triplet reader, so older maps and runtimes are unaffected', () => {
+    const plain = map({ primary: { ...bulma.roles.primary!, variables: bulma.roles.primary!.variables.map(({ channel: _, ...rest }) => rest) } });
+    const out = compileTheme(spec({ primary: '#e8590c' }), plain);
+    expect(out.css).toContain('--bulma-primary-rgb');
+    expect(out.css).not.toContain('--bulma-primary-h');
+  });
+});
+
+function toHexOf(input: string): string {
+  return toHex(color(input));
+}

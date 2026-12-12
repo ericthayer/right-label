@@ -86,6 +86,14 @@ export interface VariableBinding {
   readonly scope: string;
   /** Declared value as authored on the host. */
   readonly value: string;
+  /**
+   * Set when the variable holds one channel of an HSL colour split over
+   * sibling variables (Bulma's `--bulma-primary-h`, `-s`, `-l`, used as
+   * `hsl(var(--x-h), var(--x-s), var(--x-l))`). The siblings share a scope and
+   * a name stem; `compileTheme` re-declares all three or none. Optional: maps
+   * without it hold only whole colours and channel triplets.
+   */
+  readonly channel?: 'h' | 's' | 'l';
 }
 
 /** How one role is expressed on the host today. */

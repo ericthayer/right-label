@@ -40,7 +40,14 @@ function isString(value: unknown): value is string {
 }
 
 function isVariableBinding(value: unknown): value is VariableBinding {
-  return isRecord(value) && isString(value['name']) && isString(value['scope']) && isString(value['value']);
+  if (!isRecord(value)) return false;
+  const channel = value['channel'];
+  return (
+    isString(value['name']) &&
+    isString(value['scope']) &&
+    isString(value['value']) &&
+    (channel === undefined || channel === 'h' || channel === 's' || channel === 'l')
+  );
 }
 
 function isRoleBinding(value: unknown): value is RoleBinding {

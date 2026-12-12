@@ -36,6 +36,17 @@ describe('mergeScans', () => {
     expect(notes).toEqual([]);
   });
 
+  it('keeps the channel of split HSL channel bindings', () => {
+    const channels = [
+      { name: '--brand-h', scope: ':root', value: '171deg', channel: 'h' as const },
+      { name: '--brand-s', scope: ':root', value: '100%', channel: 's' as const },
+      { name: '--brand-l', scope: ':root', value: '41%', channel: 'l' as const },
+    ];
+    const page = map({ roles: { primary: { ...PRIMARY, variables: [...PRIMARY.variables, ...channels] } } });
+    const { tokenMap } = mergeScans([scanned('http://a/', page)]);
+    expect(tokenMap.roles.primary?.variables.slice(-3)).toEqual(channels);
+  });
+
   it('keeps the first source and reports conflicts', () => {
     const other = map({
       roles: { primary: { ...PRIMARY, source: '#16a34a', literals: ['#15803d'] } },

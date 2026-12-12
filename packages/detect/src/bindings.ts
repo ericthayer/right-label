@@ -1,12 +1,13 @@
 /** Turns role sources into full bindings: variables, literal ramps, foregrounds, coverage. Pure. */
-import { COLOR_ROLES, type ColorRole, type Oklch, type RoleBinding } from '@right-label/core';
+import { COLOR_ROLES, type ColorRole, type Oklch, type RoleBinding, type VariableBinding } from '@right-label/core';
+import { splitBindings, type SplitColor } from './channels.js';
 import { collapseBindings } from './collapse.js';
 import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, valueSources, type Draft, type Drafts } from './drafts.js';
 import { composite, hueDistance, inRamp, isBrandChromatic, MIN_SATURATION, opaqueHex, RAMP_HUE_TOLERANCE, saturation } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, RulePairing, UsageStats } from './model.js';
 import { classifyName, isNeutralName, isSemanticName, isSemanticSelector, nameLayer } from './name-hints.js';
 import { semanticHexes, type RoleSources } from './roles.js';
-import { aliasTarget, isStatusVariable, statusAliasTargets } from './status.js';
+import { aliasTarget, isStatusName, isStatusSelector, isStatusVariable, statusAliasTargets } from './status.js';
 
 export interface BindingInput {
   readonly sources: RoleSources;
@@ -14,6 +15,8 @@ export interface BindingInput {
   readonly literals: ReadonlyMap<string, LiteralUse>;
   readonly pairings: readonly RulePairing[];
   readonly usage: UsageStats;
+  /** HSL colours split over sibling channel variables (`--bulma-primary-h/-s/-l`). */
+  readonly splitColors?: readonly SplitColor[];
 }
 
 /** What binding left out, so callers can tell a thin map from a careful one. */
@@ -163,11 +166,39 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
   return unassigned;
 }
 
+/**
+ * The brand role a split colour belongs to, by the same rules as a whole
+ * colour variable: a name for a brand role binds it to that role while its
+ * colour stays in the role's ramp; an unnamed one joins the ramp its colour
+ * is in. Status names and scopes, semantic names and neutral roles never bind.
+ */
+export function splitColorRole(split: SplitColor, drafts: Drafts, sources: RoleSources): ColorRole | null {
+  if (isStatusName(split.stem) || isStatusSelector(split.scope)) return null;
+  const seen = painted(split.color, sources);
+  const hint = classifyName(split.stem);
+  if (hint) {
+    const draft = drafts[hint.role];
+    if (hint.kind === 'foreground' || !BRAND_ROLES.includes(hint.role) || !draft || draft.quiet) return null;
+    return offRamp(seen, draft.source.color) || farGreyStep(split.stem, seen, draft.source.color) ? null : hint.role;
+  }
+  if (isSemanticName(split.stem) || isSemanticSelector(split.scope)) return null;
+  const brand: RoleSources = {};
+  const byValue = valueSources(drafts);
+  for (const role of BRAND_ROLES) if (byValue[role]) brand[role] = byValue[role];
+  return roleByColor(split, brand, null);
+}
+
+
 /** Builds the `roles` part of a TokenMap, and what was left out. */
 export function buildRoleBindings(input: BindingInput): RoleBindings {
   const drafts = draftsFor(input.sources);
   const offHue: string[] = [];
   const unassigned = assignVariables(drafts, input, offHue);
+  const split = new Map<ColorRole, VariableBinding[]>();
+  for (const color of input.splitColors ?? []) {
+    const role = splitColorRole(color, drafts, input.sources);
+    if (role) split.set(role, [...(split.get(role) ?? []), ...splitBindings(color)]);
+  }
 
   // `.btn-primary { --bs-btn-bg: <primary>; --bs-btn-color: #fff }`: the sibling carries the foreground.
   const scopes = paintedScopes(drafts);
@@ -213,7 +244,7 @@ export function buildRoleBindings(input: BindingInput): RoleBindings {
     cappedVariables += collapsed.dropped + foregrounds.dropped;
     roles[role] = {
       source: draft.source.hex,
-      variables: collapsed.bindings,
+      variables: [...collapsed.bindings, ...(split.get(role) ?? [])],
       literals: draft.quiet ? [] : [...new Set(draft.literals)].sort(),
       ...(foreground === null ? {} : { foreground }),
       ...(foregrounds.bindings.length === 0 ? {} : { foregroundVariables: foregrounds.bindings }),

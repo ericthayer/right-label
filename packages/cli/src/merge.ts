@@ -60,7 +60,10 @@ function addVariables(
 ): void {
   for (const variable of variables ?? []) {
     const existing = into.get(variableKey(variable));
-    if (!existing) into.set(variableKey(variable), { name: variable.name, scope: variable.scope, value: variable.value });
+    if (!existing) {
+      const { name, scope, value, channel } = variable;
+      into.set(variableKey(variable), channel === undefined ? { name, scope, value } : { name, scope, value, channel });
+    }
     else if (!sameValue(existing.value, variable.value)) {
       notes.push({
         kind: 'variable-conflict',

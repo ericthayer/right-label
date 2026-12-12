@@ -67,6 +67,12 @@ describe('isTokenMap', () => {
     expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], foregroundVariables: [{}] }))).toBe(false);
   });
 
+  it('accepts split channel bindings and rejects unknown channels', () => {
+    const channel = { name: '--p-h', scope: ':root', value: '171deg', channel: 'h' };
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [channel], literals: [] }))).toBe(true);
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [{ ...channel, channel: 'x' }], literals: [] }))).toBe(false);
+  });
+
   it('rejects malformed logo slots', () => {
     const slot = full.logoSlots[0];
     expect(isTokenMap(withSlot(null))).toBe(false);

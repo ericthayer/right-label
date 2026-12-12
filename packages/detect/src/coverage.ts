@@ -30,6 +30,9 @@ export function computeCoverage(roles: Partial<Record<ColorRole, RoleBinding>>, 
   for (const variable of input.variables) {
     if (bound.has(`${variable.name}|${variable.scope}`)) hexes.add(opaqueHex(variable.hex));
   }
+  for (const split of input.splitColors ?? []) {
+    if (bound.has(`${split.parts.h.name}|${split.scope}`)) hexes.add(opaqueHex(split.hex));
+  }
   let total = 0;
   let covered = 0;
   for (const entry of input.usage.entries.values()) {
