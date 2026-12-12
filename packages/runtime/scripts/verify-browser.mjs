@@ -10,7 +10,8 @@
  * applies themes with a pinned token map and checks the result through
  * `getComputedStyle`. Exits 1 when an assertion fails. It also prints the
  * minified + gzipped bundle sizes. The cascade-order and logo-slot suites live
- * in verify-browser-suites.mjs.
+ * in verify-browser-suites.mjs, as is the strict-CSP suite (no 'unsafe-inline',
+ * securitypolicyviolation listener, header-only nonce).
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -20,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { cascadeSuite, logoSuite, lookalikeSuite } from './verify-browser-suites.mjs';
+import { CSP_POLICIES, cascadeSuite, cspSuite, logoSuite, lookalikeSuite } from './verify-browser-suites.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -99,9 +100,11 @@ const server = createServer((request, response) => {
     let body;
     if (json[path]) body = JSON.stringify(json[path]);
     else if (path === '/runtime.js') body = readFileSync(join(out, 'runtime.js'));
+    else if (CSP_POLICIES[path]) body = readFileSync(join(fixtures, 'csp.html'));
     else body = readFileSync(join(fixtures, path));
     if (path.endsWith('.html')) body = String(body).replaceAll('__PORT__', String(server.address().port));
-    response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    const csp = CSP_POLICIES[path] ? { 'content-security-policy': CSP_POLICIES[path] } : {};
+    response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store', ...csp });
     response.end(body);
   } catch {
     response.writeHead(404).end();
@@ -337,6 +340,7 @@ try {
   await cascadeSuite({ open, same, check, css, paintOf });
   await logoSuite({ open, same, check, paintOf, layoutOf });
   await lookalikeSuite({ open, same, check });
+  await cspSuite({ browser, origin, same, check, paintOf, themes: { rose: ROSE, green: GREEN, tokenMap: TOKEN_MAPS.variables } });
 
   // ======== auto mode ========
   console.log('\n# auto mode (no tokenMap; uses @right-label/detect from source)');
