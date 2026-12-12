@@ -214,6 +214,33 @@ writeFileSync(mapPath('invalid'), '{"version":1,"pinned":true,"roles":{"primary"
 const invalid = await cli('check', `${R}/variables.html`, '--map', mapPath('invalid'));
 check('invalid map rejected by isTokenMap: exit 2', invalid.code === 2 && invalid.stderr.includes('not a right-label token map'), invalid.stderr);
 
+// ---- 7. a hostile page cannot make the CLI fetch internal addresses ------
+// "Internal" service: localhost, a host the user never named (the scan target
+// is 127.0.0.1). Requests from Node carry no browser User-Agent.
+const SECRET = '#13579b';
+let nodeHits = 0;
+const internal = createServer((request, response) => {
+  if (!/Mozilla/.test(request.headers['user-agent'] ?? '')) nodeHits++;
+  response.writeHead(200, { 'content-type': 'text/css' }).end(`:root { --leak: ${SECRET}; } .btn { background: var(--leak); }`);
+});
+await new Promise((done) => internal.listen(0, done));
+const INTERNAL = `http://localhost:${internal.address().port}`;
+const hostile = createServer((request, response) => {
+  const path = new URL(request.url, 'http://x').pathname;
+  if (path === '/bounce.css') return response.writeHead(302, { location: `${INTERNAL}/secret.css` }).end();
+  response.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html><head><meta charset="utf-8"><title>Hostile</title>
+<link rel="stylesheet" href="${INTERNAL}/secret.css"><link rel="stylesheet" href="/bounce.css"></head>
+<body><header><img class="logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="X"></header><button class="btn">Go</button>
+<script>window.addEventListener('load', () => { document.title = typeof window.__rightLabelFetchStylesheet; });</script></body></html>`);
+});
+await new Promise((done) => hostile.listen(0, '127.0.0.1', done));
+const hostileScan = await cli('scan', `http://127.0.0.1:${hostile.address().port}/`, '--out', '-');
+check('SSRF: scan of a page linking internal and redirecting sheets still exits 0', hostileScan.code === 0, hostileScan.stderr);
+check('SSRF: Node never requested the internal address (direct or via redirect)', nodeHits === 0, `node requests: ${nodeHits}`);
+check('SSRF: the internal stylesheet never reached the map', !hostileScan.stdout.toLowerCase().includes(SECRET) && !hostileScan.stdout.includes('--leak'), hostileScan.stdout.slice(0, 400));
+internal.close();
+hostile.close();
+
 for (const server of [runtimeServer, detectLocal, detectRemote]) server.close();
 const failed = results.filter((ok) => !ok).length;
 console.log(`\n${results.length - failed}/${results.length} assertions passed (${runs} CLI runs)`);

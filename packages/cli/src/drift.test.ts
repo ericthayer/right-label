@@ -50,16 +50,30 @@ describe('findDrift', () => {
   });
 
   it('flags logo slots that match nothing, several elements, or an invalid selector', () => {
-    const none = cleanProbe({ slots: [{ selector: 'img.logo', matches: 0, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 2, width: null, height: null }] });
+    const none = cleanProbe({ slots: [{ selector: 'img.logo', matches: 0, inHeader: 0, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 2, inHeader: 0, width: null, height: null }] });
     expect(codes(findDrift(map(), [checked('http://a/', none)]))).toEqual(['error:logo-missing', 'warning:logo-ambiguous']);
-    const many = cleanProbe({ slots: [{ selector: 'img.logo', matches: 3, width: null, height: null }] });
+    const many = cleanProbe({ slots: [{ selector: 'img.logo', matches: 3, inHeader: 2, width: null, height: null }] });
     expect(codes(findDrift(map(), [checked('http://a/', many)]))).toEqual(['error:logo-missing', 'error:logo-ambiguous']);
-    const bad = cleanProbe({ slots: [{ selector: 'img.logo', matches: -1, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 1, width: null, height: null }] });
+    const bad = cleanProbe({ slots: [{ selector: 'img.logo', matches: -1, inHeader: 0, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 1, inHeader: 0, width: null, height: null }] });
     expect(codes(findDrift(map(), [checked('http://a/', bad)]))).toEqual(['error:logo-invalid']);
   });
 
+  it('counts header slots as the runtime does: only matches inside a header landmark', () => {
+    // The same class in the header and the footer: the runtime confines the
+    // slot to the header and paints one element, so the map is valid.
+    const footerToo = cleanProbe({ slots: [{ selector: 'img.logo', matches: 2, inHeader: 1, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 1, inHeader: 0, width: null, height: null }] });
+    expect(findDrift(map(), [checked('http://a/', footerToo)])).toEqual([]);
+    // No header landmark: every match counts, as in the runtime.
+    const noHeader = cleanProbe({ slots: [{ selector: 'img.logo', matches: 2, inHeader: 0, width: null, height: null }, { selector: 'link[rel="icon"]', matches: 1, inHeader: 0, width: null, height: null }] });
+    expect(codes(findDrift(map(), [checked('http://a/', noHeader)]))).toEqual(['error:logo-ambiguous']);
+    // A recorded `matches` is the limit, as in the runtime.
+    const recorded = map({ logoSlots: [{ kind: 'header', selector: 'img.logo', technique: 'img', width: 120, height: 32, matches: 2 }] });
+    const two = cleanProbe({ slots: [{ selector: 'img.logo', matches: 2, inHeader: 2, width: null, height: null }] });
+    expect(findDrift(recorded, [checked('http://a/', two)])).toEqual([]);
+  });
+
   it('warns when a logo box changed size', () => {
-    const probe = cleanProbe({ slots: [{ selector: 'img.logo', matches: 1, width: 160, height: 32 }, { selector: 'link[rel="icon"]', matches: 1, width: null, height: null }] });
+    const probe = cleanProbe({ slots: [{ selector: 'img.logo', matches: 1, inHeader: 1, width: 160, height: 32 }, { selector: 'link[rel="icon"]', matches: 1, inHeader: 0, width: null, height: null }] });
     expect(codes(findDrift(map(), [checked('http://a/', probe)]))).toEqual(['warning:logo-resized']);
   });
 

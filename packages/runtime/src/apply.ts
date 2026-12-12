@@ -12,6 +12,14 @@ import { observeHost } from './observe.js';
 import { buildOverrides, type SheetLike } from './overrides.js';
 import { createThemeSheet } from './sheet.js';
 
+/**
+ * Tier 1 overrides are `!important`, as the server marks them: otherwise a
+ * host inline style or more specific rule beats the runtime's sheet, and the
+ * page reverts from the server's first paint to the host colour on load.
+ * The runtime's sheet is applied last, so between `!important` rules it wins.
+ */
+const TIER1 = { important: true } as const;
+
 export interface ApplyOptions extends DetectOptions {
   /** Pinned map. When omitted the runtime detects one on the fly (auto mode). */
   readonly tokenMap?: TokenMap;
@@ -60,7 +68,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
     options.tokenMap ?? (await (await import('@right-label/detect')).detectTokenMap(root, options));
 
   const view = root.defaultView;
-  let compiled: CompiledTheme = compileTheme(spec, tokenMap);
+  let compiled: CompiledTheme = compileTheme(spec, tokenMap, TIER1);
   let removed = false;
   const sheet = createThemeSheet(root, options.nonce);
   const patches = new AttributePatches();
@@ -122,7 +130,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
     },
     update(next: ThemeSpec): void {
       if (removed) return;
-      compiled = compileTheme(next, tokenMap);
+      compiled = compileTheme(next, tokenMap, TIER1);
       patches.restore();
       render();
     },

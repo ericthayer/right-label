@@ -41,7 +41,14 @@ npx right-label scan http://localhost:3000/ http://localhost:3000/settings --out
 Each URL gets a fresh browser context. After `load` the CLI waits for network
 idle (up to 10 s), web fonts and `--wait`, then runs `@right-label/detect` in the
 page. Stylesheets the page cannot read itself (cross-origin, no CORS) are
-fetched from Node without cookies, like the browser extension does.
+fetched from Node without cookies, like the browser extension does. The page
+never gets a fetch function: it reports which sheets it could not read and the
+CLI fetches those itself, so a third-party script on the page cannot use the CLI
+to reach your CI network. Each fetch is http(s) only, refuses redirects,
+requires a `text/css` response under 5 MB, and refuses loopback, private,
+link-local and other non-public addresses (checked on the address actually
+connected to). The one exception is the host of the URL you passed, so a local
+dev server keeps working. A sheet that is refused is counted as unreadable.
 
 The map is written with `"pinned": true` and without `coverage` (an auto-mode
 estimate). The review summary on stdout lists, per role, the source colour, the
@@ -153,7 +160,7 @@ drift.
 | `source-changed` | error | A role's source colour appears on none of the pages (stylesheets, painted colours, the canvas) and detect no longer reads any role with that source. The message says what detect reads now. |
 | `logo-invalid` | error | The browser rejects a slot's selector. |
 | `logo-missing` | error | A slot's selector matches nothing on every checked page. |
-| `logo-ambiguous` | error (warning for `link-icon`) | A slot's selector matches more than one element on any page. Several favicon links are normal; the runtime patches each. |
+| `logo-ambiguous` | error (warning for `link-icon`) | A slot's selector matches more elements than the slot's `matches` (1 when absent) on any page, counted as the runtime counts: for a header slot with a match inside `header`/`[role=banner]`, only the matches inside one count, because the runtime confines the slot there. So `img.logo` in both the header and the footer passes. This is the gate for server rendering, which cannot count matches itself. Several favicon links are normal; the runtime patches each. |
 | `new-literals` | error | Detect finds hard-coded colours in a brand role's ramp (primary, secondary, accent; matched by source colour, not role name) that are not in the map's literals, variables or `check.ignoreLiterals`. |
 | `logo-resized` | warning | A slot's single match renders more than 2 px off the pinned size. |
 | `stale-literals` | warning | A pinned literal appears on no page any more. Harmless; prune it. |

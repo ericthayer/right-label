@@ -7,3 +7,6 @@ main > * { display: inline-block; margin: 12px; padding: 8px 16px; vertical-alig
 .btn { width: 160px; height: 48px; border: 0; background: var(--primary); color: #ffffff; font: 600 16px Arial, sans-serif; }
 .chip { width: 120px; height: 32px; background: hsl(var(--brand-hsl)); color: #ffffff; }
 .link { color: #2563eb; font-size: 28px; font-weight: 700; }
+/* A more specific host rule for the brand variable (a theme class does this): the runtime's and the
+   server's overrides must both beat it, or the page reverts to the host colour after load. */
+html:root { --primary: #2563eb; }

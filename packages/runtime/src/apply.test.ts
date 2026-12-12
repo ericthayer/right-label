@@ -37,6 +37,13 @@ describe('applyTheme', () => {
     expect(handle.warnings).toEqual(expect.any(Array));
   });
 
+  it('marks tier 1 !important, as the server does, so a host inline value cannot win after load', async () => {
+    document.documentElement.style.setProperty('--primary', '#2563eb');
+    handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP });
+    expect(themeCss()).toMatch(/--primary: #e11d48 !important;/);
+    document.documentElement.style.removeProperty('--primary');
+  });
+
   it('warnings reflect the latest compile after update()', async () => {
     const primary = { source: '#2563eb', variables: [], literals: [], foreground: '#ffffff' };
     handle = await applyTheme(spec('#1e3a8a'), { tokenMap: { ...TOKEN_MAP, roles: { primary } } });
