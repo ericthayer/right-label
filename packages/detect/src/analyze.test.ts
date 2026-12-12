@@ -387,6 +387,45 @@ describe('analyze: a grey primary that is also the text colour (shadcn)', () => 
   });
 });
 
+describe('analyze: a near-black primary whose ramp is also the text ramp (PrimeNG noir)', () => {
+  const rules = [
+    rule(':root', {
+      '--p-surface-600': '#475569',
+      '--p-surface-950': '#020617',
+      '--p-primary-600': '#475569',
+      '--p-primary-800': '#1e293b',
+      '--p-primary-950': '#020617',
+      '--p-primary-color': 'var(--p-primary-950)',
+      '--p-primary-contrast-color': '#ffffff',
+      '--primary-text-color': 'var(--p-primary-600)',
+    }),
+    rule('.p-button', { background: 'var(--p-primary-color)', color: 'var(--p-primary-contrast-color)' }),
+    rule('.p-button:hover', { background: 'var(--p-primary-800)' }),
+    rule('.bg-primary-600', { 'background-color': 'var(--p-primary-600)' }),
+    rule('.menu a.active', { color: 'var(--primary-text-color)' }),
+  ];
+  const page = { background: 'rgb(255, 255, 255)', text: 'rgb(2, 6, 23)' };
+  const samples = [
+    sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
+    sample({ text: 'rgb(71, 85, 105)', textArea: 20_000, textBackground: 'rgb(255, 255, 255)' }),
+    ...Array.from({ length: 4 }, () => sample({ text: 'rgb(71, 85, 105)', textArea: 600, textBackground: 'rgb(255, 255, 255)', interactive: true })),
+    ...Array.from({ length: 20 }, () =>
+      sample({ background: 'rgb(2, 6, 23)', backgroundArea: 4000, text: 'rgb(255, 255, 255)', textArea: 800, textBackground: 'rgb(2, 6, 23)', interactive: true }),
+    ),
+  ];
+
+  it('keeps the fills document-wide but places the text steps only on the rules that fill with them', () => {
+    const { roles } = analyze({ rules, samples, page });
+    expect(roles.primary?.source).toBe('#020617');
+    expect(roles.primary?.variables).toEqual([
+      { name: '--p-primary-800', scope: ':root', value: '#1e293b' },
+      { name: '--p-primary-950', scope: ':root', value: '#020617' },
+      { name: '--p-primary-600', scope: '.bg-primary-600', value: '#475569', hostScope: ':root' },
+    ]);
+    expect(names(roles.primary, 'foregroundVariables')).toEqual(['--p-primary-contrast-color@:root']);
+  });
+});
+
 describe('analyze: nothing to theme', () => {
   const greyPage = [
     sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
