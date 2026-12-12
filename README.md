@@ -63,6 +63,8 @@ CI runs all four in the `browser` job of `.github/workflows/ci.yml`, with a pinn
 
 ## Docs
 
+- [API reference](docs/api.md): every public export, the custom elements' attributes and events, and the stability promise (0.x during the pilot, semver from 1.0).
+- [Embedding the studio](docs/studio.md): `<right-label-studio>` in a product's settings page; saving, validating and serving themes per tenant.
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
 - [Flash-free first paint](docs/first-paint.md): render the theme on the server; what can and cannot be in the first frame.
 - [Logo safety](docs/logo-safety.md): what a logo source may be, the SVG sanitiser, and where each rule is enforced.

@@ -14,6 +14,7 @@ import { clampToGamut, parseColor, toHex, type Oklch } from './color.js';
 import { angle, parseNumeric, type NumericToken } from './color-parse.js';
 import { clamp, hslToSrgb, normalizeHue, oklchToSrgb, srgbToHsl, srgbToOklch } from './color-space.js';
 
+/** @internal Shared between Right Label packages; not covered by semver (docs/api.md). */
 export type ValueFormat =
   /** A complete CSS colour. Re-emitted as hex, which is valid wherever any colour is. */
   | { readonly kind: 'color' }
@@ -24,6 +25,7 @@ export type ValueFormat =
   /** `0.62 0.19 259` or `62% 0.19 259`, as consumed by `oklch(var(--x))`. */
   | { readonly kind: 'oklch-channels'; readonly percentLightness: boolean };
 
+/** @internal Shared between Right Label packages; not covered by semver (docs/api.md). */
 export interface ParsedValue {
   readonly color: Oklch;
   readonly format: ValueFormat;
@@ -102,6 +104,8 @@ function parseChannels(text: string): ParsedValue | null {
  * Reads a custom property value as a colour, remembering its authored form.
  * Returns null for anything that is not a single static colour (`var()`,
  * `calc()`, gradients, multiple values).
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function parseVariableValue(value: string): ParsedValue | null {
   if (typeof value !== 'string' || value.length > MAX_VALUE_LENGTH) return null;
@@ -129,6 +133,8 @@ function alphaSuffix(alpha: number): string {
 /**
  * Writes `color` in the given authored form. The output consists only of
  * digits, `.`, `%`, `#`, hex letters, `deg`, spaces, commas and `/`.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function serializeValue(input: Oklch, format: ValueFormat): string {
   const finite = (value: number, fallback: number): number => (Number.isFinite(value) ? value : fallback);

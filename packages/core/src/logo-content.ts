@@ -8,11 +8,13 @@
 import { LOGO_DATA_URL, MAX_LOGO_BYTES, MAX_LOGO_DIMENSION, logoSrcProblem, type LogoImageType } from './logo-src.js';
 import { isSafeSvg, sanitizeSvg } from './svg.js';
 
+/** @internal Shared between Right Label packages; not covered by semver (docs/api.md). */
 export interface DecodedDataUrl {
   readonly type: LogoImageType;
   readonly bytes: Uint8Array;
 }
 
+/** @internal Shared between Right Label packages; not covered by semver (docs/api.md). */
 export interface ImageSize {
   readonly width: number;
   readonly height: number;
@@ -61,7 +63,11 @@ function base64Encode(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** The type and bytes of an image `data:` URL the policy accepts, or null. */
+/**
+ * The type and bytes of an image `data:` URL the policy accepts, or null.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export function decodeDataUrl(src: string): DecodedDataUrl | null {
   const header = LOGO_DATA_URL.exec(src);
   if (header === null) return null;
@@ -124,6 +130,8 @@ function webpSize(b: Uint8Array): ImageSize | null {
  * The pixel size of a raster image, read from its header, or null when the
  * bytes are not a well-formed `type` image (so a mislabelled file, an HTML or
  * SVG page saved as `.png`, is caught here).
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function rasterSize(bytes: Uint8Array, type: LogoImageType): ImageSize | null {
   const b = bytes;
@@ -151,7 +159,11 @@ const NAMES: Readonly<Record<LogoImageType, string>> = {
   'image/svg+xml': 'SVG',
 };
 
-/** Size and type checks shared by `checkLogoBytes` callers. Null when fine. */
+/**
+ * Size and type checks shared by `checkLogoBytes` callers. Null when fine.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export function logoBytesProblem(bytes: Uint8Array, type: LogoImageType): string | null {
   if (bytes.length > MAX_LOGO_BYTES) {
     return `The logo is ${String(Math.ceil(bytes.length / 1024))} KB; the limit is ${String(MAX_LOGO_BYTES / 1024)} KB.`;

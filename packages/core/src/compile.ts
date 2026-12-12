@@ -45,7 +45,11 @@ interface RolePlan {
 /** scope → (variable name → serialised value), both in first-seen order. */
 type Declarations = Map<string, Map<string, string>>;
 
-/** True for custom property names that are safe to write verbatim. */
+/**
+ * True for custom property names that are safe to write verbatim.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export function isSafeVariableName(name: unknown): name is string {
   return typeof name === 'string' && VARIABLE_NAME.test(name);
 }

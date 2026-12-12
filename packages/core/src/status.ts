@@ -32,7 +32,11 @@ function words(ident: string): string[] {
     .filter((word) => word !== '');
 }
 
-/** True when a custom property name names a status: `--sl-color-danger-600`, `--bs-success-rgb`, `--chakra-colors-fg-error`. */
+/**
+ * True when a custom property name names a status: `--sl-color-danger-600`, `--bs-success-rgb`, `--chakra-colors-fg-error`.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export function isStatusName(name: string): boolean {
   return words(name).some((word) => STATUS_WORDS.has(word));
 }
@@ -49,6 +53,8 @@ function isStatusIdent(ident: string): boolean {
  * `.is-invalid`, `[variant=danger]`, `[aria-invalid=true]`, `:invalid`,
  * `.text-bg-warning`, `.errorText`. Not a content name that merely contains
  * a status word (`.featured-success-story .success-quote`).
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function isStatusSelector(selector: string): boolean {
   return selector.split(/[^\w-]+/).some((ident) => ident !== '' && isStatusIdent(ident));

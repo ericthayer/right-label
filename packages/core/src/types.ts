@@ -12,6 +12,8 @@ export const SERVER_STYLE_ATTRIBUTE = 'data-right-label-ssr';
  * Where a page keeps its header. A header logo slot that matches inside one
  * is confined to it, so look-alikes elsewhere (sponsors, partner walls, the
  * footer) are never painted. Shared by the runtime, the server and `check`.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export const HEADER_LANDMARK = 'header,[role="banner"]';
 

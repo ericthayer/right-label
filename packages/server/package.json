@@ -5,6 +5,8 @@
   "description": "Renders a theme into <head> on the server, edge or at build time, so the first paint is already branded.",
   "type": "module",
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
   },

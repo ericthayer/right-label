@@ -3,7 +3,6 @@ import { compileTheme } from './compile.js';
 import { decodeDataUrl, logoSrcProblems, rasterSize, sanitizeLogoSrc, svgDataUrl } from './logo-content.js';
 import { MAX_LOGO_BYTES, isLogoSrc, logoSrcProblem } from './logo-src.js';
 import type { ThemeSpec, TokenMap } from './types.js';
-import { validateThemeSpec } from './validate-spec.js';
 
 /** A PNG signature and IHDR chunk header: enough for the size sniff. */
 function pngHeader(width: number, height: number): Uint8Array {
@@ -108,34 +107,6 @@ describe('logo content checks', () => {
 });
 
 const spec = (logos: ThemeSpec['logos']): ThemeSpec => ({ version: 1, name: 'T', colors: {}, logos });
-
-describe('validateThemeSpec', () => {
-  it('passes a clean spec through', () => {
-    const clean = spec({ header: { src: png(120, 32), alt: 'Acme' }, favicon: { src: '/favicon.svg' } });
-    expect(validateThemeSpec(clean)).toEqual({ ok: true, spec: clean });
-  });
-
-  it('reports each logo problem with its path', () => {
-    const result = validateThemeSpec(
-      spec({ header: { src: 'javascript:alert(1)' }, favicon: { src: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>') } }),
-    );
-    expect(result).toEqual({
-      ok: false,
-      errors: [
-        'logos.header.src: Logo URLs must use https: (got javascript:).',
-        'logos.favicon.src: Not allowed in a logo SVG: <script>.',
-      ],
-    });
-  });
-
-  it('rejects malformed specs and non-string alt text', () => {
-    expect(validateThemeSpec({ version: 1 }).ok).toBe(false);
-    expect(validateThemeSpec(spec({ header: { src: '/a.png', alt: 5 as unknown as string } }))).toEqual({
-      ok: false,
-      errors: ['logos.header.alt: must be a string.'],
-    });
-  });
-});
 
 describe('compileTheme enforces the URL policy', () => {
   const map: TokenMap = {

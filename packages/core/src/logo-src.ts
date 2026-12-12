@@ -25,7 +25,11 @@ export const MAX_LOGO_SRC_LENGTH = 3 * MAX_LOGO_BYTES + 256;
 export const LOGO_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml'] as const;
 export type LogoImageType = (typeof LOGO_IMAGE_TYPES)[number];
 
-/** `data:image/<type>[;param=value…][;base64],` — the header, captured. */
+/**
+ * `data:image/<type>[;param=value…][;base64],` — the header, captured.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export const LOGO_DATA_URL = /^data:image\/(png|jpeg|gif|webp|svg\+xml)((?:;[A-Za-z0-9._+-]+=[A-Za-z0-9._+-]+)*)(;base64)?,/i;
 
 const SCHEME = /^([A-Za-z][A-Za-z0-9+.-]*):/;

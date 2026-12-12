@@ -6,6 +6,9 @@
  * ever rendered through CSS `url()` or a link `href` (both script-inert), and
  * never inserted as markup. Slots go through `guardLogos` first, so the
  * tenant logo lands only on the element(s) the map was made for.
+ *
+ * @internal Exported as `@right-label/runtime/logo` for `@right-label/server`
+ * only. Not part of the public API and not covered by semver (docs/api.md).
  */
 import { HEADER_LANDMARK, isLogoSrc, isSafeScope, type LogoReplacement } from '@right-label/core';
 import { cssString } from './overrides.js';

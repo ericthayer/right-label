@@ -21,6 +21,8 @@ export interface Oklch {
  * A `from` colour with chroma below this is treated as achromatic by
  * `remapColor`: its hue is noise, so hue rotation and chroma scaling are
  * replaced by an additive shift (see `remapColor`).
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export const ACHROMATIC_CHROMA = 0.02;
 
@@ -54,7 +56,11 @@ export function toHex(color: Oklch): string {
   return `#${hexByte(rgb.r)}${hexByte(rgb.g)}${hexByte(rgb.b)}${alpha === 'ff' ? '' : alpha}`;
 }
 
-/** Returns `color` with its chroma reduced just enough to be displayable in sRGB. */
+/**
+ * Returns `color` with its chroma reduced just enough to be displayable in sRGB.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export function clampToGamut(color: Oklch): Oklch {
   const c = gamutChroma(color);
   return c === color.c ? color : { ...color, c };
@@ -94,6 +100,8 @@ function rampWeight(l: number, anchor: number): number {
  *
  * Alpha is preserved from `color` (so the first invariant holds for equal
  * alphas). The result may lie outside sRGB; `toHex` gamut-maps it.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function remapColor(color: Oklch, from: Oklch, to: Oklch): Oklch {
   let l: number;
@@ -171,6 +179,8 @@ function searchLightness(
  * used. When neither black nor white reaches `minRatio`, whichever of the two
  * contrasts better is returned as a best effort. A foreground that already
  * passes is returned unchanged.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function ensureContrast(foreground: Oklch, background: Oklch, minRatio: number): Oklch {
   const bgLum = luminance(background);
