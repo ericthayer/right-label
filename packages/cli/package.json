@@ -1,6 +1,7 @@
 {
   "name": "@right-label/cli",
   "version": "0.0.0",
+  "license": "MIT",
   "description": "Generates a pinned token map from a running app and checks it for drift in CI.",
   "type": "module",
   "sideEffects": false,
