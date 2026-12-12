@@ -222,3 +222,136 @@ export async function lookalikeSuite({ open, same, check }) {
   same('no CSP violation or page error', problems.join('; '), '');
   await page.close();
 }
+
+export const CSP_NONCE = 'cnVudGltZS1jc3AtMQ==';
+const STRICT = "default-src 'none'; script-src 'self'; img-src 'self' data:; connect-src 'self'";
+/** Paths served from fixtures/csp.html with these Content-Security-Policy headers. No 'unsafe-inline' anywhere. */
+export const CSP_POLICIES = {
+  '/csp-self.html': `${STRICT}; style-src 'self'`,
+  '/csp-nonce.html': `${STRICT}; style-src 'self' 'nonce-${CSP_NONCE}'`,
+};
+
+/** Installed before any page script: every violation the page reports. */
+function recordViolations() {
+  globalThis.__violations = [];
+  document.addEventListener('securitypolicyviolation', (event) => {
+    globalThis.__violations.push(`${event.effectiveDirective} ${event.blockedURI || '(inline)'}`);
+  });
+}
+
+/** Runs `<right-label-theme>` through apply (rose), update (green) and removal; returns the button colour after each. */
+const runElement = (page, nonce) =>
+  page.evaluate(async (nonce) => {
+    RightLabel.defineThemeElement();
+    const element = document.createElement('right-label-theme');
+    if (nonce) element.setAttribute('nonce', nonce);
+    const next = () =>
+      new Promise((done, fail) => {
+        element.addEventListener('theme-applied', done, { once: true });
+        element.addEventListener('theme-error', (event) => fail(event.detail), { once: true });
+      });
+    const primary = () => getComputedStyle(document.querySelector('#primary')).backgroundColor;
+    element.setAttribute('token-map', '/map-variables.json');
+    element.setAttribute('src', '/theme-rose.json');
+    let applied = next();
+    document.body.append(element);
+    await applied;
+    const first = primary();
+    applied = next();
+    element.setAttribute('src', '/theme-green.json');
+    await applied;
+    const second = primary();
+    element.remove();
+    return [first, second, primary()].join(' | ');
+  }, nonce);
+
+/**
+ * Strict CSP without 'unsafe-inline': applies, updates and removes a theme
+ * (applyTheme, `<right-label-theme>`, auto mode, and the `<style>` fallback for
+ * browsers without constructable stylesheets) while a securitypolicyviolation
+ * listener records every violation.
+ */
+export async function cspSuite({ browser, origin, same, check, paintOf, themes }) {
+  const { rose, green, tokenMap } = themes;
+  const GREEN_RGB = 'rgb(22, 163, 74)';
+  const BLUE_RGB = 'rgb(37, 99, 235)';
+  for (const [path, policy] of Object.entries(CSP_POLICIES)) {
+    const nonced = policy.includes('nonce-');
+    console.log(`\n# ${path} (strict CSP header: ${policy})`);
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(recordViolations);
+    await page.goto(`${origin}${path}`, { waitUntil: 'load' });
+    // Violation events are queued as tasks: let any pending one arrive before reading.
+    const violations = async () => {
+      await page.waitForTimeout(100);
+      return page.evaluate(() => globalThis.__violations.splice(0).join('; '));
+    };
+    const primary = () => page.evaluate(() => getComputedStyle(document.querySelector('#primary')).backgroundColor);
+    const paint0 = await paintOf(page);
+    same('fixture sanity: the page itself raises no violation', await violations(), '');
+    const blocked = await page.evaluate(() => {
+      const probe = Object.assign(document.createElement('style'), { textContent: '#primary{outline-color:red}' });
+      document.head.append(probe);
+      const applied = getComputedStyle(document.querySelector('#primary')).outlineColor === 'rgb(255, 0, 0)';
+      probe.remove();
+      return !applied;
+    });
+    check('fixture sanity: CSP header in force (inline <style> blocked and reported)', blocked && (await violations()).includes('style-src-elem'));
+
+    await page.evaluate(async ([spec, map]) => {
+      window.theme = await RightLabel.applyTheme(spec, { tokenMap: map });
+    }, [rose, tokenMap]);
+    same('applyTheme: themed', await primary(), ROSE_RGB);
+    check('applyTheme: data: logo painted', (await page.evaluate(() => getComputedStyle(document.querySelector('img.logo')).backgroundImage)).startsWith('url("data:image/svg+xml'));
+    await page.evaluate((spec) => window.theme.update(spec), green);
+    same('update(): follows the new spec', await primary(), GREEN_RGB);
+    await page.evaluate(() => window.theme.remove());
+    same('remove(): every computed value restored', await paintOf(page), paint0);
+    same('applyTheme apply/update/remove: zero CSP violations', await violations(), '');
+
+    same('<right-label-theme>: fetch, apply, update, remove', await runElement(page, null), `${ROSE_RGB} | ${GREEN_RGB} | ${BLUE_RGB}`);
+    same('<right-label-theme>: zero CSP violations', await violations(), '');
+
+    await page.evaluate(async (spec) => {
+      window.theme = await RightLabel.applyTheme(spec);
+    }, rose);
+    same('auto mode (detect): themed', await primary(), ROSE_RGB);
+    await page.evaluate(() => window.theme.remove());
+    same('auto mode: remove() restores everything', await paintOf(page), paint0);
+    same('auto mode apply/remove: zero CSP violations', await violations(), '');
+
+    // Browsers without constructable stylesheets (Safari < 16.4, Firefox < 101) get a <style> element.
+    await page.evaluate(() => {
+      window.RealCSSStyleSheet = window.CSSStyleSheet;
+      window.CSSStyleSheet = function () {
+        throw new TypeError('Illegal constructor');
+      };
+    });
+    if (nonced) {
+      await page.evaluate(async ([spec, map, nonce]) => {
+        window.theme = await RightLabel.applyTheme(spec, { tokenMap: map, nonce });
+      }, [rose, tokenMap, CSP_NONCE]);
+      same('<style> fallback with the nonce option: themed', await primary(), ROSE_RGB);
+      await page.evaluate((spec) => window.theme.update(spec), green);
+      same('<style> fallback: update() follows', await primary(), GREEN_RGB);
+      await page.evaluate(() => window.theme.remove());
+      same('<style> fallback: remove() restores everything', await paintOf(page), paint0);
+      same('<style> fallback with nonce option: zero CSP violations', await violations(), '');
+      same('<right-label-theme nonce> on the <style> fallback: apply, update, remove', await runElement(page, CSP_NONCE), `${ROSE_RGB} | ${GREEN_RGB} | ${BLUE_RGB}`);
+      same('<right-label-theme nonce> fallback: zero CSP violations', await violations(), '');
+    } else {
+      await page.evaluate(async ([spec, map]) => {
+        window.theme = await RightLabel.applyTheme(spec, { tokenMap: map });
+      }, [rose, tokenMap]);
+      check("<style> fallback under style-src 'self' without a nonce is blocked (documented: needs a nonce)", (await primary()) === BLUE_RGB && (await violations()).includes('style-src-elem'));
+      await page.evaluate(() => window.theme.remove());
+    }
+    await page.evaluate(() => {
+      window.CSSStyleSheet = window.RealCSSStyleSheet;
+    });
+    same('no page error', errors.join('; '), '');
+    await page.close();
+  }
+}
