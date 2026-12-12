@@ -27,6 +27,12 @@ export interface ApplyOptions extends DetectOptions {
   readonly root?: Document;
   /** Re-apply after host re-renders and stylesheet changes. Default true. */
   readonly observe?: boolean;
+  /**
+   * CSP nonce, used only where the browser lacks constructable stylesheets and
+   * the theme falls back to a `<style>` element. Defaults to the nonce of the
+   * page's first nonce'd `<style>` or `<script>`.
+   */
+  readonly nonce?: string;
 }
 
 export interface ThemeHandle {
@@ -64,7 +70,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
   const view = root.defaultView;
   let compiled: CompiledTheme = compileTheme(spec, tokenMap, TIER1);
   let removed = false;
-  const sheet = createThemeSheet(root);
+  const sheet = createThemeSheet(root, options.nonce);
   const patches = new AttributePatches();
   /** Parsed copies of stylesheets the CSSOM will not expose, by href. Null: unavailable. */
   const fetched = new Map<string, SheetLike | null>();
@@ -108,6 +114,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
       ? null
       : observeHost(root, {
           isOwn: sheet.ownsNode,
+          sheets: () => hostSheets(root).filter((other) => !sheet.owns(other)),
           onLogos: renderLogos,
           onStyles: () => {
             void fetchUnreadable().then(() => {

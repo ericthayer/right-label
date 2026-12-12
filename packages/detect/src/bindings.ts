@@ -2,10 +2,11 @@
 import { COLOR_ROLES, type ColorRole, type Oklch, type RoleBinding } from '@right-label/core';
 import { collapseBindings } from './collapse.js';
 import { BRAND_ROLES, draftsFor, findForeground, paintedScopes, quietMember, valueSources, type Draft, type Drafts } from './drafts.js';
-import { composite, hueDistance, inRamp, isBrandChromatic, MIN_SATURATION, RAMP_HUE_TOLERANCE, saturation } from './color-values.js';
+import { composite, hueDistance, inRamp, isBrandChromatic, MIN_SATURATION, opaqueHex, RAMP_HUE_TOLERANCE, saturation } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, RulePairing, UsageStats } from './model.js';
 import { classifyName, isNeutralName, isSemanticName, isSemanticSelector, nameLayer } from './name-hints.js';
 import { semanticHexes, type RoleSources } from './roles.js';
+import { aliasTarget, isStatusVariable, statusAliasTargets } from './status.js';
 
 export interface BindingInput {
   readonly sources: RoleSources;
@@ -97,10 +98,6 @@ export function farGreyStep(name: string, color: Oklch, source: Oklch): boolean 
  * that role, since re-declaring the target would recolour the neutral scale,
  * so it is bound itself (with its resolved colour as the value).
  */
-function aliasTarget(value: string): string | null {
-  return /^\s*var\(\s*(--[\w-]+)\s*[,)]/i.exec(value)?.[1] ?? null;
-}
-
 function aliasRole(variable: DiscoveredVariable, drafts: Drafts, sources: RoleSources): Draft | null {
   const hint = classifyName(variable.name);
   if (!hint || hint.kind === 'foreground' || !BRAND_ROLES.includes(hint.role)) return null;
@@ -115,6 +112,7 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
   const unassigned: DiscoveredVariable[] = [];
   const aliases: { variable: DiscoveredVariable; draft: Draft }[] = [];
   const byValue = valueSources(drafts);
+  const statusTargets = statusAliasTargets(input.variables);
   const neutralOnly: RoleSources = {
     ...(byValue.surface ? { surface: byValue.surface } : {}),
     ...(byValue.text ? { text: byValue.text } : {}),
@@ -153,6 +151,8 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
     const neutral = isNeutralName(variable.name);
     const role = roleByColor(variable, neutral ? neutralOnly : byValue, nameLayer(variable.name));
     const draft = role ? drafts[role] : undefined;
+    // A status scale joins no role by hue, unless it is the role's own colour (a red brand's red).
+    if (draft && isStatusVariable(variable, statusTargets) && opaqueHex(variable.hex) !== opaqueHex(draft.source.hex)) continue;
     if (draft) draft.variables.push(variable);
     else unassigned.push(variable);
   }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme CRM · Pipeline</title>
+<!-- A stand-in for "your product": its own CSS, its own brand (#2563eb), no Right Label markup.
+     The landing page themes it from outside with the real runtime, in auto mode. -->
+<link rel="icon" href="./acme-icon.svg">
+<link rel="stylesheet" href="./app.css">
+<script type="module" src="./host.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Acme CRM home"><img class="logo" src="./acme-logo.svg" alt="Acme CRM" width="132" height="28"></a>
+    <label class="search"><span class="vh">Search</span><input type="search" placeholder="Search deals, accounts…"></label>
+    <span class="avatar" aria-hidden="true">JL</span>
+  </header>
+  <nav class="sidebar" aria-label="Main">
+    <a href="#top" class="nav-item">Home</a>
+    <a href="#top" class="nav-item active" aria-current="page">Pipeline</a>
+    <a href="#top" class="nav-item">Accounts</a>
+    <a href="#top" class="nav-item">Reports</a>
+    <a href="#top" class="nav-item">Settings</a>
+  </nav>
+  <main class="main" id="top">
+    <div class="page-head">
+      <div>
+        <h1>Pipeline</h1>
+        <p class="sub">Q4 · 42 open deals</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-outline" type="button">Export</button>
+        <button class="btn btn-primary" type="button">New deal</button>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Deal stage">
+      <button class="tab on" role="tab" aria-selected="true" type="button">Open</button>
+      <button class="tab" role="tab" aria-selected="false" type="button">Won</button>
+      <button class="tab" role="tab" aria-selected="false" type="button">Lost</button>
+    </div>
+
+    <section class="kpis" aria-label="Summary">
+      <article class="kpi"><h2>Pipeline value</h2><p class="kpi-value">$1.28M</p><p class="kpi-note up">+12% vs last quarter</p></article>
+      <article class="kpi"><h2>Win rate</h2><p class="kpi-value">31%</p><div class="meter" aria-hidden="true"><span class="meter-fill"></span></div></article>
+      <article class="kpi"><h2>Avg. cycle</h2><p class="kpi-value">24 days</p><p class="kpi-note down">+3 days</p></article>
+    </section>
+
+    <section class="card" aria-labelledby="deals-title">
+      <div class="card-head"><h2 id="deals-title">Deals closing this month</h2><a class="link" href="#top">View all</a></div>
+      <table>
+        <thead><tr><th scope="col">Deal</th><th scope="col">Owner</th><th scope="col">Value</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          <tr><td><a class="link" href="#top">Sample deal A</a></td><td>J. Lee</td><td>$84,000</td><td><span class="badge ok">On track</span></td></tr>
+          <tr><td><a class="link" href="#top">Sample deal B</a></td><td>R. Diaz</td><td>$52,500</td><td><span class="badge warn">At risk</span></td></tr>
+          <tr><td><a class="link" href="#top">Sample deal C</a></td><td>M. Chen</td><td>$31,200</td><td><span class="badge bad">Stalled</span></td></tr>
+          <tr><td><a class="link" href="#top">Sample deal D</a></td><td>J. Lee</td><td>$27,900</td><td><span class="badge ok">On track</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card notice" aria-label="Tip">
+      <p><strong>Tip:</strong> deals with a next step set close 2× faster. <a class="link" href="#top">Add next steps</a></p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

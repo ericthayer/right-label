@@ -54,7 +54,14 @@ export const COLOR_PROPERTIES = [
 export type ColorProperty = (typeof COLOR_PROPERTIES)[number];
 
 export interface LogoAsset {
-  /** URL or data URL. SVG must be sanitised before it gets here. */
+  /**
+   * An `https:` URL, a same-origin relative path, or a
+   * `data:image/(png|jpeg|gif|webp|svg+xml)` URL (`logoSrcProblem`);
+   * `compileTheme` drops any other. Content rules (≤ `MAX_LOGO_BYTES`,
+   * rasters ≤ `MAX_LOGO_DIMENSION` px, SVG passing `isSafeSvg`) are enforced
+   * where a spec is accepted: the studio sanitises uploads (`sanitizeSvg`),
+   * and a store should run `validateThemeSpec`. See docs/logo-safety.md.
+   */
   readonly src: string;
   readonly alt?: string;
 }

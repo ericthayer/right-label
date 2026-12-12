@@ -233,6 +233,33 @@ await check('cross-origin.html', { label: 'cross-origin.html (fetchStylesheet)',
   has(names(map.roles.surface.variables), '--page-bg@:root', 'surface variable');
 });
 
+await check('css-in-js.html', { label: 'css-in-js.html (rules only in the CSSOM, one more inserted before detect)', before: () => window.__lateRule() }, (map, stats) => {
+  assert.equal(stats.unreadableStylesheets, 0);
+  assert.equal(stats.stylesheets, 2, 'the insertRule <style> and the adopted constructed sheet');
+  const { primary, surface } = map.roles;
+  assert.equal(primary?.source, '#7c3aed', 'primary read from insertRule-only rules');
+  for (const hex of ['#7c3aed', '#6d28d9', '#5b21b6']) has(primary.literals, hex, 'primary ramp (incl. the late insertRule and adopted rules)');
+  for (const hex of ['#b91c1c', '#fef2f2', '#6b7280', '#1f2937']) lacks(primary.literals, hex, 'not in primary ramp');
+  assert.equal(primary.foreground, '#ffffff');
+  assert.ok(['#ffffff', '#fcfcfd'].includes(surface?.source), `surface from insertRule rules, got ${surface?.source}`);
+});
+
+await check('shoelace.html', {}, (map) => {
+  const { primary, secondary } = map.roles;
+  assert.equal(primary?.source, '#0284c7');
+  has(names(primary.variables), '--sl-color-sky-600@:root, :host, .sl-theme-light', 'primary palette step behind the primary alias');
+  // The orange promo colour becomes secondary; the red danger scale is within its hue ramp but is a status scale.
+  assert.equal(secondary?.source, '#cd491c');
+  has(names(secondary.variables), '--action-color@#promo', 'secondary variable');
+  const all = Object.values(map.roles).flatMap((binding) => names(binding.variables));
+  for (const step of ['500', '600', '700', '800']) {
+    lacks(all, `--sl-color-red-${step}@:root, :host, .sl-theme-light`, 'danger scale joins no role');
+    lacks(all, `--sl-color-danger-${step}@:root, :host, .sl-theme-light`, 'danger alias joins no role');
+  }
+  lacks(all, '--sl-color-green-600@:root, :host, .sl-theme-light', 'success scale joins no role');
+  assert.equal(map.roles.accent, undefined, 'no accent guessed from status colours');
+});
+
 await browser.close();
 local.server.close();
 remote.server.close();

@@ -95,6 +95,9 @@ in the output is escaped as `\3c `, so nothing can close the `<style>` element
 or open a comment. Hostile inputs (`</style><script>`, `javascript:` logos,
 selector break-outs) are covered in `packages/server/src/head.test.ts`.
 
+For the CSP directives the server style and the runtime need, see
+[Content Security Policy](content-security-policy.md).
+
 ## Proof
 
 `node packages/server/scripts/verify-browser.mjs` serves a fixture with a

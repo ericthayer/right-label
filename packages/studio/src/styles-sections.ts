@@ -52,11 +52,14 @@ export const SECTION_CSS = `
 .pick::-moz-color-swatch { border: 0; border-radius: 0 6px 6px 0; }
 .pick.empty::-webkit-color-swatch { opacity: 0; }
 .pick.empty::-moz-color-swatch { opacity: 0; }
+/* WCAG 1.4.11: an empty picker has no fill, so its outline must reach 3:1. */
+.swatch:has(.pick.empty) { box-shadow: 0 0 0 1px var(--_input-border); }
 .meta { display: flex; flex-direction: column; min-width: 0; }
 .name { font-weight: 500; }
 .detect {
   font-size: 11px; color: var(--_muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  /* WCAG 1.4.10/1.4.12: wrap rather than truncate when the text does not fit. */
+  overflow-wrap: anywhere;
 }
 .detect.mono { font-family: var(--_mono); }
 .hex-wrap { display: flex; align-items: center; gap: 4px; }
@@ -91,6 +94,8 @@ export const SECTION_CSS = `
 .notice-text > span { display: block; }
 
 :host(:not([variant="embedded"])) .spacer { min-height: 20px; }
+/* WCAG 2.4.11: keep a focused control clear of the sticky footer when it scrolls into view. */
+:host(:not([variant="embedded"])) .section :is(button, input) { scroll-margin-bottom: calc(var(--_footer-space, 80px) + 8px); }
 
 /* Embedded overrides */
 :host([variant="embedded"]) .section { gap: 10px; padding: 0; }

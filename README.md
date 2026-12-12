@@ -31,6 +31,7 @@ to colour properties.
 | `packages/server` | `@right-label/server` | `renderThemeHead`: the theme in the first HTML response (Node, edge, static) |
 | `packages/cli` | `@right-label/cli` | `right-label scan` / `check`: pinned maps from a running app, drift checks in CI |
 | `apps/extension` | private | Chrome MV3 side panel for authoring on any URL |
+| `apps/site` | private | Preview site and live demo, deployed to Netlify (`netlify.toml`). Build with `node apps/site/scripts/build.mjs` |
 
 Dependencies flow one way: `core` ← `detect` ← `runtime` ← `studio` ← `extension`;
 `server` uses `core` and the runtime's DOM-free logo CSS; `cli` uses `core` and bundles
@@ -58,10 +59,14 @@ node packages/cli/scripts/verify-browser.mjs
 node packages/server/scripts/verify-browser.mjs
 ```
 
+CI runs all four in the `browser` job of `.github/workflows/ci.yml`, with a pinned Playwright installed outside the workspace and found through `NODE_PATH`.
+
 ## Docs
 
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
 - [Flash-free first paint](docs/first-paint.md): render the theme on the server; what can and cannot be in the first frame.
+- [Logo safety](docs/logo-safety.md): what a logo source may be, the SVG sanitiser, and where each rule is enforced.
+- [Content Security Policy](docs/content-security-policy.md): what runtime, server, studio and logos need a strict CSP (no `'unsafe-inline'`) to allow.
 
 ## Status
 

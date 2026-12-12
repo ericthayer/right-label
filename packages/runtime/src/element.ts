@@ -12,8 +12,9 @@ async function fetchJson(url: string, base: string): Promise<unknown> {
  * around `applyTheme` for hosts that prefer markup over a script call.
  *
  * `token-map` optionally names a pinned TokenMap JSON; without it the token
- * map is detected. Dispatches `theme-applied` (detail: contrast warnings) and
- * `theme-error` (detail: the error). Renders nothing.
+ * map is detected. A `nonce` attribute is passed on as `ApplyOptions.nonce`.
+ * Dispatches `theme-applied` (detail: contrast warnings) and `theme-error`
+ * (detail: the error). Renders nothing.
  */
 export class RightLabelThemeElement extends HTMLElement {
   static readonly tagName = 'right-label-theme';
@@ -76,7 +77,8 @@ export class RightLabelThemeElement extends HTMLElement {
 
   #apply(spec: ThemeSpec, tokenMap: TokenMap | undefined): Promise<ThemeHandle> {
     const root = this.ownerDocument;
-    return applyTheme(spec, tokenMap ? { tokenMap, root } : { root });
+    const nonce = this.nonce || undefined;
+    return applyTheme(spec, { root, ...(tokenMap && { tokenMap }), ...(nonce && { nonce }) });
   }
 }
 

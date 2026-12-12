@@ -149,6 +149,19 @@ describe('renderThemeHead: injection', () => {
     expect(html).toContain('url("data:image/svg+xml,\\3c svg');
   });
 
+  it('renders no logo whose source is outside the logo policy', () => {
+    for (const src of ['javascript:alert(1)', 'http://evil.example/x.png', '//evil.example/x.png', 'data:text/html,<b>x</b>', 'vbscript:x']) {
+      expect(renderThemeCss(spec({}, { header: { src } }), MAP)).toBe('');
+    }
+  });
+
+  it('keeps quotes, parens and markup in an https source inside one CSS string', () => {
+    const css = renderThemeCss(spec({}, { header: { src: 'https://cdn.example.com/a"b)c</style><script>x</script>.png' } }), MAP);
+    expect(css).not.toMatch(/<\/style|<script/i);
+    const url = /url\("([^"]*)"\)!important/.exec(css)?.[1];
+    expect(url).toBe('https://cdn.example.com/a%22b)c%3C/style%3E%3Cscript%3Ex%3C/script%3E.png');
+  });
+
   it('drops the hostile primary colour instead of echoing it', () => {
     const html = renderThemeHead(hostileSpec, MAP);
     expect(html).not.toContain('--primary');
