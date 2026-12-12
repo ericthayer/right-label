@@ -112,7 +112,12 @@ export interface RoleBinding {
   readonly foregroundVariables?: readonly VariableBinding[];
 }
 
-export const LOGO_TECHNIQUES = ['img', 'inline-svg', 'background-image', 'link-icon'] as const;
+/**
+ * How a logo slot is painted. `text` is a wordmark with no image (a site name,
+ * possibly with an icon-font glyph): the tenant logo is painted over its box
+ * and its text and children are hidden, the box itself untouched.
+ */
+export const LOGO_TECHNIQUES = ['img', 'inline-svg', 'background-image', 'link-icon', 'text'] as const;
 export type LogoTechnique = (typeof LOGO_TECHNIQUES)[number];
 
 export interface LogoSlot {
@@ -129,6 +134,15 @@ export interface LogoSlot {
    * else's content. Optional: maps without it are not count-checked.
    */
   readonly matches?: number;
+  /**
+   * Header slots on a page without a `header`/`[role=banner]` landmark around
+   * the logo: a selector for the bar that serves as the page header (a
+   * full-width top or sticky bar holding the logo). The runtime and the
+   * server confine the slot to it exactly as they confine others to
+   * `HEADER_LANDMARK`. Optional: without it such a slot is only count-checked
+   * by the runtime, and the server does not paint it.
+   */
+  readonly region?: string;
 }
 
 /**

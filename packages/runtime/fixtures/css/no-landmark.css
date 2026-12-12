@@ -1,0 +1,10 @@
+body { margin: 0; font-family: Arial, sans-serif; }
+.topbar { position: sticky; top: 0; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 16px; background: #0f172a; }
+.topbar a { color: #fff; text-decoration: none; }
+.home { font-weight: 700; font-size: 20px; padding: 4px 8px; }
+.home img, .sponsor img, .wall img, .side img, .foot img, #later img { width: 120px; height: 32px; display: block; }
+.layout { display: flex; }
+.side { width: 200px; padding: 16px; }
+.wall { display: flex; gap: 16px; padding: 0 16px; }
+.filler { height: 600px; }
+.foot { padding: 16px; }

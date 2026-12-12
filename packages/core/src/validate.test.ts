@@ -94,6 +94,13 @@ describe('isTokenMap', () => {
     }
   });
 
+  it('accepts text wordmark slots and an optional header region, a string', () => {
+    const slot = full.logoSlots[0];
+    expect(isTokenMap(withSlot({ ...slot, technique: 'text' }))).toBe(true);
+    expect(isTokenMap(withSlot({ ...slot, region: 'div.topbar' }))).toBe(true);
+    for (const region of [null, 1, ['div'], {}]) expect(isTokenMap(withSlot({ ...slot, region })), String(region)).toBe(false);
+  });
+
   it('rejects coverage outside 0..1', () => {
     for (const coverage of [-0.1, 1.1, Number.NaN, '0.5', null]) expect(isTokenMap({ ...full, coverage })).toBe(false);
   });

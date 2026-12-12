@@ -86,6 +86,12 @@ function delta(/** @type {Rec} */ before, /** @type {Rec} */ after) {
   return out;
 }
 
+const HIDDEN_TEXT = new Set(['-webkit-text-fill-color', 'text-decoration-color']);
+const TRANSPARENT = /^rgba\(\d+, \d+, \d+, 0\)$/;
+/** The change adds a background image where there was none: the tenant logo. */
+const logoGained = (/** @type {Record<string, [string, string]>} */ changes) =>
+  !!changes['background-image'] && changes['background-image'][1].includes('url(') && !changes['background-image'][0].includes('url(');
+
 const FOREGROUND = new Set(['color', 'fill', 'stroke', '-webkit-text-fill-color', 'text-decoration-color']);
 const contains = (/** @type {number[]} */ o, /** @type {number[]} */ i) =>
   o[0] <= i[0] && o[1] <= i[1] && o[0] + o[2] >= i[0] + i[2] && o[1] + o[3] >= i[1] + i[3];
@@ -117,7 +123,7 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
     changed: 0,
     /** Neutral text/icons whose colour changed because the background behind them did (contrast fix): expected. */
     contrastAdjusted: 0,
-    /** Elements whose only change is the logo image: expected. */
+    /** Elements whose only change is the logo image (for a text wordmark, plus its text hidden): expected. */
     logoSwap: 0,
     /** Chromatic, non-interactive, non-status elements that changed (illustrations, code, badges): informational. */
     otherChromaticChanged: 0,
@@ -128,6 +134,9 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
     remove: { mismatches: 0, examples: /** @type {any[]} */ ([]) },
   };
   const behind = backdrops(B);
+  /** Boxes that gained the tenant logo as a background: text logos hide what is inside them. */
+  const logoBoxes = B.flatMap((b, i) => (b && C[i] && logoGained(delta(b, /** @type {Rec} */ (C[i]))) ? [b.rect] : []));
+  const insideLogo = (/** @type {Rec} */ b) => logoBoxes.some((rect) => contains(rect, b.rect));
   for (let i = 0; i < B.length; i++) {
     const [a, b, c, d] = [A[i], B[i], C[i], D[i]];
     if (!a || !b || !c || !d) {
@@ -141,7 +150,10 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources }) {
     out.stable++;
     const changes = delta(b, c);
     const props = Object.keys(changes);
-    if (props.length && props.every((p) => p === 'background-image') && changes['background-image'][1].includes('url(') && !changes['background-image'][0].includes('url(')) {
+    // A text wordmark swap also makes its text and underline transparent (their own colours, not `color`);
+    // its descendants inherit the transparent text fill, invisible anyway (they are hidden with opacity).
+    const hidden = (/** @type {string} */ p) => HIDDEN_TEXT.has(p) && TRANSPARENT.test(changes[p][1]);
+    if (props.length && (logoGained(changes) || (insideLogo(b) && props.every(hidden))) && props.every((p) => p === 'background-image' || hidden(p))) {
       out.logoSwap++;
       continue;
     }

@@ -53,7 +53,9 @@ dev server keeps working. A sheet that is refused is counted as unreadable.
 The map is written with `"pinned": true` and without `coverage` (an auto-mode
 estimate). The review summary on stdout lists, per role, the source colour, the
 bound variables and literal count, and the foreground; then the logo slots with
-selector, technique and size; then everything detect was unsure about:
+selector, technique, size and, for a header slot on a page without a header
+landmark, the `region` (the bar the slot is confined to); then everything
+detect was unsure about:
 
 - variables named for a brand role whose colour is off that role's hue (left unbound),
 - bindings dropped by detect's per-role caps, or a scan cut short on a huge page,
@@ -160,7 +162,7 @@ drift.
 | `source-changed` | error | A role's source colour appears on none of the pages (stylesheets, painted colours, the canvas) and detect no longer reads any role with that source. The message says what detect reads now. |
 | `logo-invalid` | error | The browser rejects a slot's selector. |
 | `logo-missing` | error | A slot's selector matches nothing on every checked page. |
-| `logo-ambiguous` | error (warning for `link-icon`) | A slot's selector matches more elements than the slot's `matches` (1 when absent) on any page, counted as the runtime counts: for a header slot with a match inside `header`/`[role=banner]`, only the matches inside one count, because the runtime confines the slot there. So `img.logo` in both the header and the footer passes. This is the gate for server rendering, which cannot count matches itself. Several favicon links are normal; the runtime patches each. |
+| `logo-ambiguous` | error (warning for `link-icon`) | A slot's selector matches more elements than the slot's `matches` (1 when absent) on any page, counted as the runtime counts: for a header slot with a match inside `header`/`[role=banner]` (or inside the slot's `region`, when it names one), only the matches inside it count, because the runtime confines the slot there. So `img.logo` in both the header and the footer passes. This is the gate for server rendering, which cannot count matches itself. Several favicon links are normal; the runtime patches each. |
 | `new-literals` | error | Detect finds hard-coded colours in a brand role's ramp (primary, secondary, accent; matched by source colour, not role name) that are not in the map's literals, variables or `check.ignoreLiterals`. |
 | `logo-resized` | warning | A slot's single match renders more than 2 px off the pinned size. |
 | `stale-literals` | warning | A pinned literal appears on no page any more. Harmless; prune it. |

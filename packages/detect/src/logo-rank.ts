@@ -20,6 +20,8 @@ export interface LogoFeatures {
   readonly inHomeLink: boolean;
   /** Inside a link to another site: a sponsor, partner or social mark, never the host's logo. */
   readonly linksOffSite: boolean;
+  /** In a carousel or a row or grid of alike images: a logo wall of other companies' marks. */
+  readonly inLogoWall?: boolean;
   /** "logo"/"brand" in the element's own class or id. */
   readonly ownLogoName: boolean;
   /** "logo"/"brand" in the class or id of a near ancestor. */
@@ -75,13 +77,13 @@ export function logoKind(f: LogoFeatures): LogoSlotKind {
 
 /**
  * Page logos, best first. Ties keep document order. Marks linking to another
- * site are dropped. Each slot records `matches: 1`: its selector was verified
+ * site and marks in a logo wall or carousel are dropped. Each slot records `matches: 1`: its selector was verified
  * to match its element alone, and the runtime refuses to paint more.
  */
 export function rankLogos(candidates: readonly LogoFeatures[]): LogoSlot[] {
   const seen = new Set<string>();
   return candidates
-    .filter((features) => !features.linksOffSite)
+    .filter((features) => !features.linksOffSite && features.inLogoWall !== true)
     .map((features) => ({ features, score: scoreLogo(features) }))
     .filter((entry) => entry.score >= LOGO_THRESHOLD)
     .sort((a, b) => b.score - a.score || a.features.order - b.features.order)

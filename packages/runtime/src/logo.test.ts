@@ -1,6 +1,6 @@
 import { compileTheme, type LogoReplacement, type LogoSlot, type ThemeSpec, type TokenMap } from '@right-label/core';
 import { describe, expect, it } from 'vitest';
-import { AttributePatches, applyLogoAttributes, guardLogos, logoCss, safeLogoUrl } from './logo.js';
+import { AttributePatches, applyLogoAttributes, guardLogos, logoCss, safeLogoUrl, serverLogoRules } from './logo.js';
 
 const BASE = 'https://app.test/dash/';
 
@@ -93,6 +93,16 @@ describe('logoCss', () => {
     expect(logoCss([logo('inline-svg', '/a.svg', 'header svg')], baseDoc())).toBe(
       `header svg{background-image:url("https://app.test/a.svg")!important;${background}}\nheader svg>*{opacity:0!important}`,
     );
+  });
+
+  it('paints a text wordmark in its content box, hiding its text, underline and children, never its colour', () => {
+    const background =
+      'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
+    expect(logoCss([logo('text', '/a.svg', 'a.brand')], baseDoc())).toBe(
+      `a.brand{background-image:url("https://app.test/a.svg")!important;${background};background-origin:content-box!important;` +
+        '-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important}\na.brand>*{opacity:0!important}',
+    );
+    expect(logoCss([logo('text', '/a.svg', 'a.brand')], baseDoc())).not.toMatch(/[{;]color:/);
   });
 
   it('emits no CSS for favicons, unsafe sources or unsafe selectors', () => {
@@ -203,6 +213,46 @@ describe('guardLogos', () => {
 
   it('drops unsafe and unparsable selectors', () => {
     expect(guardLogos(host(), [guarded('img.logo{}', 'header'), guarded('img:has(', 'header')])).toEqual([]);
+  });
+
+  describe('a header slot with a region (no header landmark on the page)', () => {
+    const BAR = `<div class="topbar"><a href="/"><img class="logo" id="own" src="/l.png" alt="Acme"></a></div>
+      <main><aside><a href="https://sponsor.test/"><img class="logo" id="sponsor" src="/s.png"></a></aside></main>
+      <div class="foot"><img class="logo" id="footer" src="/f.png"></div>`;
+    const inBar = (selector: string, matches?: number): LogoReplacement => {
+      const base = guarded(selector, 'header', matches);
+      return { slot: { ...base.slot, region: 'div.topbar' }, asset: base.asset };
+    };
+
+    it('is confined to the region, like a header slot to header landmarks', () => {
+      expect(painted(host(BAR), [inBar('img.logo')])).toEqual(['own']);
+      const [scoped] = guardLogos(host(BAR), [inBar('img.logo', 1)]);
+      expect(scoped?.slot.selector).toBe(':where(div.topbar) :is(img.logo)');
+      expect(scoped?.slot.region).toBe('div.topbar');
+    });
+
+    it('counts matches inside the region only, and refuses two there', () => {
+      expect(painted(host(BAR), [inBar('img.logo', 1)])).toEqual(['own']);
+      const twice = host(BAR.replace('</a></div>', '</a><img class="logo" id="second"></div>'));
+      expect(guardLogos(twice, [inBar('img.logo', 1)])).toEqual([]);
+    });
+
+    it('falls back to the count check when the region is gone, and drops an unparsable region', () => {
+      const gone = host(BAR.replace('topbar', 'other'));
+      expect(guardLogos(gone, [inBar('img.logo', 1)])).toEqual([]);
+      expect(painted(gone, [inBar('#own', 1)])).toEqual(['own']);
+      const broken = { ...inBar('img.logo', 1), slot: { ...inBar('img.logo', 1).slot, region: 'div:has(' } };
+      expect(guardLogos(host(BAR), [broken])).toEqual([]);
+    });
+
+    it('is confined to the region on the server too, and the CSS paints nothing else', () => {
+      const css = serverLogoRules([inBar('img.logo', 1)], BASE);
+      expect(css).toMatch(/^:where\(div\.topbar\) :is\(img\.logo\)\{background-image/);
+      const doc = host(BAR);
+      expect(Array.from(doc.querySelectorAll(':where(div.topbar) :is(img.logo)'), (e) => e.id)).toEqual(['own']);
+      // A slot without a region keeps the landmark confinement on the server.
+      expect(serverLogoRules([guarded('img.logo', 'header', 1)], BASE)).toMatch(/^:where\(header,\[role="banner"\]\) :is\(img\.logo\)\{/);
+    });
   });
 
   it('logoCss and applyLogoAttributes paint only what the guard keeps', () => {
