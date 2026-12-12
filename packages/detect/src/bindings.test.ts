@@ -175,6 +175,27 @@ describe('unnamed roles need paint on controls', () => {
 });
 
 describe('palette demos', () => {
+  it('do not take a hue painted only on severity variant controls (PrimeNG help purple), and keep it out of every role', () => {
+    const help = (n: number): ReturnType<typeof sample>[] =>
+      Array.from({ length: n }, () =>
+        sample({ background: 'rgb(168, 85, 247)', backgroundArea: 4000, text: 'rgb(255, 255, 255)', textArea: 800, textBackground: 'rgb(168, 85, 247)', interactive: true, variant: true }),
+      );
+    const input = (variant: boolean): AnalysisInput => ({
+      rules: [rule(':root', { '--p-primary-color': '#10b981', '--p-purple-500': '#a855f7' })],
+      samples: [
+        ...page,
+        ...buttons('rgb(16, 185, 129)', 'rgb(255, 255, 255)', 8),
+        ...(variant ? help(6) : help(6).map((s) => ({ ...s, variant: undefined }))),
+      ],
+      page: WHITE_PAGE,
+    });
+    expect(analyze(input(false)).roles.secondary?.source).toBe('#a855f7');
+    const { roles } = analyze(input(true));
+    expect(roles.primary?.source).toBe('#10b981');
+    expect(roles.secondary).toBeUndefined();
+    expect(roles.accent).toBeUndefined();
+  });
+
   it('do not turn one swatch among many into a secondary', () => {
     const swatches = ['rgb(169, 227, 75)', 'rgb(201, 42, 42)', 'rgb(76, 110, 245)', 'rgb(21, 170, 191)'];
     const { roles } = analyze({

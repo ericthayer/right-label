@@ -34,6 +34,8 @@ const CLUSTER_CONTROLS = 3;
 const PRIMARY_SHARE = 0.25;
 /** Hues besides the primary's, each on >= CLUSTER_CONTROLS controls, from which on the page shows a palette, not roles. */
 const PALETTE_HUES = 4;
+/** ...and no more than this share of that paint may sit on severity or palette variant controls (`p-button-help`). */
+const VARIANT_SHARE = 0.5;
 /** ...and the last hue taken must outweigh the first one left out by this factor: one swatch of a palette demo is not a role. */
 const STAND_OUT = 1.5;
 
@@ -201,6 +203,11 @@ function ratio(part: number, whole: number): number {
  * (`--fg-error: var(--red-600)` makes the red scale the error scale) is ranked
  * like any other, so it can still show that the page is a palette demo, but
  * is never taken: the role stays empty rather than going to the next hue.
+ * Nor is a hue painted mostly (> 50% of its paint on controls) on controls
+ * marked as a severity or palette variant that is not a brand role
+ * (PrimeNG's purple `p-button-help`, `data-palette="pink"`): it shows the
+ * component's palette, not the host's roles. Unlike a status scale it is
+ * left out before ranking, so the role can go to the next hue.
  */
 function unnamedRoles(
   input: RoleInput,
@@ -226,6 +233,7 @@ function unnamedRoles(
         share(cluster) >= CLUSTER_SHARE &&
         (!home || relative(cluster) >= PRIMARY_SHARE) &&
         cluster.controls >= CLUSTER_CONTROLS &&
+        cluster.variant <= VARIANT_SHARE * controlPaint(cluster) &&
         cluster.declared,
     )
     .sort((a, b) => relative(b) - relative(a));
