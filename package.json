@@ -11,9 +11,12 @@
     "typecheck": "tsc -b",
     "test": "tsc -b && vitest run",
     "test:watch": "vitest",
-    "clean": "tsc -b --clean && rm -rf apps/extension/dist"
+    "clean": "tsc -b --clean && rm -rf apps/extension/dist",
+    "changeset": "changeset",
+    "version-packages": "changeset version"
   },
   "devDependencies": {
+    "@changesets/cli": "~3.1.0",
     "@types/chrome": "^0.3.9",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",

@@ -1,0 +1,133 @@
+name: Release
+# Changesets release flow (see CONTRIBUTING.md, "How releases happen").
+#
+#   select-mode  reads .changeset/ on main:
+#                - changesets present -> "version": open or update the
+#                  "chore: version packages" PR
+#                - none, and package versions not yet on the registry -> "publish"
+#                - otherwise -> "none"
+#   version      opens or updates the version PR (bumps versions, writes
+#                CHANGELOG.md files, deletes the consumed changesets)
+#   pack/publish publishes to npm with provenance. GATED OFF: these jobs run
+#                only when the repository variable NPM_PUBLISH is 'true'
+#                (Settings > Secrets and variables > Actions > Variables).
+#                Nothing is published until the registry and auth are decided
+#                (roadmap M3-2).
+#
+# Each job declares its own permissions; only publish gets id-token: write.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  select-mode:
+    name: Select mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.select-mode.outputs.mode }}
+      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      # No dependency cache in release jobs, to rule out cache poisoning.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: Select mode
+        id: select-mode
+        uses: changesets/action/select-mode@v2.1.2
+
+  version:
+    name: Version PR
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the changeset-release/main branch
+      pull-requests: write # open or update the version PR
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: Open or update the version PR
+        uses: changesets/action/version@v2.1.2
+        with:
+          script: pnpm run version-packages
+          pr-title: "chore: version packages"
+          commit-message: "chore: version packages"
+
+  pack:
+    name: Pack
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - name: Pack the packages in the publish plan
+        id: pack
+        uses: changesets/action/pack@v2.1.2
+        with:
+          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+
+  publish:
+    name: Publish
+    needs: [select-mode, pack]
+    if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Add required reviewers to this environment to make every publish wait for
+    # a maintainer's approval.
+    environment: npm
+    permissions:
+      contents: write # push release tags and create GitHub releases
+      id-token: write # npm trusted publishing (OIDC) and provenance
+    env:
+      NPM_CONFIG_PROVENANCE: "true"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      # Node 24 ships npm 11, which trusted publishing needs.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: Publish to npm
+        uses: changesets/action/publish@v2.1.2
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}

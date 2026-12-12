@@ -1,0 +1,33 @@
+name: PR title
+# PRs are squash-merged, so the PR title becomes the commit subject on main.
+# This checks it follows Conventional Commits (see CONTRIBUTING.md). It uses
+# the pull_request event (no secrets, read-only token) and runs again when the
+# title is edited, so a failing PR is fixed by editing its title.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  conventional-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check the title follows Conventional Commits
+        env:
+          # Passed through the environment, never interpolated into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node .github/scripts/check-pr-title.mjs
