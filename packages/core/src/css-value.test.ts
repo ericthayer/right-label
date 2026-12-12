@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { parseColor, toHex, type Oklch } from './color.js';
-import { parseVariableValue, serializeValue, type ParsedValue } from './css-value.js';
+import {
+  channelOfName,
+  groupSplitChannels,
+  parseChannelValue,
+  parseVariableValue,
+  serializeChannel,
+  serializeValue,
+  type ParsedValue,
+} from './css-value.js';
 
 function must(value: string): ParsedValue {
   const parsed = parseVariableValue(value);
@@ -111,5 +119,54 @@ describe('serializeValue', () => {
         expect(serializeValue(c, must(format).format)).toMatch(/^[#0-9a-f.%, /deg]+$/);
       }
     }
+  });
+});
+
+describe('split HSL channels', () => {
+  const bulma = [
+    { name: '--bulma-primary-h', scope: ':root', value: '171deg' },
+    { name: '--bulma-primary-s', scope: ':root', value: '100%' },
+    { name: '--bulma-primary-l', scope: ':root', value: '41%' },
+    { name: '--bulma-primary-light-l', scope: ':root', value: 'var(--bulma-primary-90-l)' },
+    { name: '--bulma-link-h', scope: ':root', value: '233' },
+    { name: '--bulma-link-s', scope: ':root', value: '100%' },
+    { name: '--bulma-scheme-h', scope: ':root', value: '221' },
+    { name: '--bulma-scheme-s', scope: ':root', value: '14%' },
+  ];
+
+  it('reads channel names and values', () => {
+    expect(channelOfName('--bulma-primary-h')).toBe('h');
+    expect(channelOfName('--brand-saturation')).toBe('s');
+    expect(channelOfName('--brand-lightness')).toBe('l');
+    expect(channelOfName('--brand')).toBeNull();
+    expect(parseChannelValue('171deg', 'h')).toEqual({ value: 171, degrees: true });
+    expect(parseChannelValue('0.5turn', 'h')?.value).toBe(180);
+    expect(parseChannelValue('41%', 'l')?.value).toBeCloseTo(0.41);
+    expect(parseChannelValue('41', 'l')).toBeNull();
+    expect(parseChannelValue('50%', 'h')).toBeNull();
+    expect(parseChannelValue('var(--x)', 's')).toBeNull();
+  });
+
+  it('groups complete sibling triples in one scope only', () => {
+    const groups = groupSplitChannels(bulma, (v) => channelOfName(v.name));
+    expect(groups.map((g) => g.stem)).toEqual(['--bulma-primary']);
+    const [group] = groups;
+    expect(toHex(group!.color)).toBe('#00d1b2');
+    expect(group!.degrees).toBe(true);
+    const elsewhere = groupSplitChannels(
+      [bulma[0]!, bulma[1]!, { ...bulma[2]!, scope: '.dark' }],
+      (v) => channelOfName(v.name),
+    );
+    expect(elsewhere).toEqual([]);
+  });
+
+  it('writes channels that compose back to the colour', () => {
+    const target = color('#e8590c');
+    const parts = (['h', 's', 'l'] as const).map((channel) => serializeChannel(target, channel, true));
+    expect(parts[0]).toMatch(/^\d+(\.\d)?deg$/);
+    expect(toHex(color(`hsl(${parts.join(' ')})`))).toBe('#e8590c');
+    expect(serializeChannel(target, 'h', false)).toMatch(/^\d+(\.\d)?$/);
+    const odd = { l: Number.NaN, c: 1e9, h: -1e9, alpha: 1 };
+    for (const channel of ['h', 's', 'l'] as const) expect(serializeChannel(odd, channel, true)).toMatch(/^[0-9.%deg]+$/);
   });
 });

@@ -9,6 +9,7 @@ function boundKeys(bindings: readonly VariableBinding[]): Set<string> {
   const keys = new Set<string>();
   for (const binding of bindings) {
     keys.add(`${binding.name}|${binding.scope}`);
+    if (binding.hostScope !== undefined) keys.add(`${binding.name}|${binding.hostScope}`);
     if (binding.scope.includes(', ')) for (const scope of binding.scope.split(', ')) keys.add(`${binding.name}|${scope}`);
   }
   return keys;
@@ -29,6 +30,9 @@ export function computeCoverage(roles: Partial<Record<ColorRole, RoleBinding>>, 
   const bound = boundKeys(bindings);
   for (const variable of input.variables) {
     if (bound.has(`${variable.name}|${variable.scope}`)) hexes.add(opaqueHex(variable.hex));
+  }
+  for (const split of input.splitColors ?? []) {
+    if (bound.has(`${split.parts.h.name}|${split.scope}`)) hexes.add(opaqueHex(split.hex));
   }
   let total = 0;
   let covered = 0;

@@ -2,7 +2,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_LOGO_BYTES, readLogoFile } from './logo-file.js';
 import { frame, mount, q, record, SPEC } from './test-helpers.js';
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+/** A PNG signature and IHDR header: what the upload's type and size sniff reads. */
+function pngHeader(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  new DataView(bytes.buffer).setUint32(16, width);
+  new DataView(bytes.buffer).setUint32(20, height);
+  return bytes;
+}
+const PNG = pngHeader(120, 32);
+const svgOf = (src: string): string => new TextDecoder().decode(Uint8Array.from(atob(src.split(',')[1] ?? ''), (c) => c.charCodeAt(0)));
 
 async function pick(input: HTMLInputElement, file: File): Promise<void> {
   Object.defineProperty(input, 'files', { configurable: true, value: [file] });
@@ -25,13 +34,40 @@ describe('readLogoFile', () => {
     expect(result.ok && result.src.startsWith('data:image/svg+xml')).toBe(true);
   });
 
-  it('rejects other types and files over 512 KB', async () => {
+  it('rejects other types and files over 256 KB', async () => {
     expect(await readLogoFile(new File(['x'], 'a.html', { type: 'text/html' }))).toEqual({
       ok: false,
       message: 'Use a PNG, JPEG, GIF, WebP or SVG image.',
     });
     const big = await readLogoFile(new File([new Uint8Array(MAX_LOGO_BYTES + 1)], 'big.png', { type: 'image/png' }));
-    expect(big).toEqual({ ok: false, message: 'That file is 513 KB. Logos can be up to 512 KB.' });
+    expect(big).toEqual({ ok: false, message: 'That file is 257 KB. Logos can be up to 256 KB.' });
+  });
+
+  it('rejects rasters whose bytes are not the claimed type, or larger than 2048 px', async () => {
+    const html = new File(['<html><script>alert(1)</script></html>'], 'logo.png', { type: 'image/png' });
+    expect(await readLogoFile(html)).toEqual({ ok: false, message: 'That file is not a valid PNG image. Try another one.' });
+    const wide = new File([pngHeader(4000, 300)], 'wide.png', { type: 'image/png' });
+    expect(await readLogoFile(wide)).toEqual({ ok: false, message: 'That image is 4000 × 300 px. Logos can be up to 2048 × 2048 px.' });
+  });
+
+  it('sanitises an SVG before it becomes the logo', async () => {
+    const hostile =
+      '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script>' +
+      '<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>' +
+      '<use href="https://evil.example/x.svg#a"/><path d="M0 0h10"/></svg>';
+    const result = await readLogoFile(new File([hostile], 'logo.svg', { type: 'image/svg+xml' }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.src.startsWith('data:image/svg+xml;base64,')).toBe(true);
+    expect(svgOf(result.src)).toBe('<svg xmlns="http://www.w3.org/2000/svg"><use/><path d="M0 0h10"/></svg>');
+  });
+
+  it('refuses an SVG that cannot be made safe, saying why', async () => {
+    const xxe = '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"><text>&x;</text></svg>';
+    expect(await readLogoFile(new File([xxe], 'logo.svg'))).toEqual({
+      ok: false,
+      message: "That SVG can't be used. The SVG declares entities in a DOCTYPE, which is not allowed. Export it again, or use a PNG.",
+    });
   });
 });
 
@@ -68,7 +104,7 @@ describe('logo section', () => {
     const input = q<HTMLInputElement>(studio, 'input[type="file"]');
     await pick(input, new File([new Uint8Array(MAX_LOGO_BYTES + 1024)], 'huge.png', { type: 'image/png' }));
     const error = q(studio, '[data-ref="logoError"]');
-    expect(error.textContent).toBe('That file is 513 KB. Logos can be up to 512 KB.');
+    expect(error.textContent).toBe('That file is 257 KB. Logos can be up to 256 KB.');
     expect(error.getAttribute('role')).toBe('alert');
     expect(events).toEqual([]);
   });

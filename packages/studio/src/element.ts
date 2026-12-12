@@ -2,7 +2,7 @@ import { compileTheme, emptyThemeSpec, isThemeSpec, type ThemeSpec, type TokenMa
 import { ColorRows } from './colors.js';
 import type { StudioEventMap } from './events.js';
 import { LogoSection } from './logo.js';
-import { noticeCopy } from './notice.js';
+import { noticeCopy, nothingToThemeCopy } from './notice.js';
 import { cloneSpec, coveragePercent } from './state.js';
 import { studioStyleSheet } from './styles.js';
 import { buildStudio, type StudioRefs } from './template.js';
@@ -33,6 +33,9 @@ export class RightLabelStudioElement extends HTMLElement {
   #canCapture = false;
   #changeQueued = false;
   #compileTimer: ReturnType<typeof setTimeout> | undefined;
+  /** What the notices last showed, so unchanged copy is not re-announced on every edit. */
+  #noticeKey = '';
+  #footerObserver: ResizeObserver | null = null;
 
   readonly #root: ShadowRoot;
   readonly #refs: StudioRefs;
@@ -65,6 +68,7 @@ export class RightLabelStudioElement extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#observeFooter();
     // Properties set before the element was defined live on the instance; re-route them.
     for (const name of UPGRADED_PROPERTIES) {
       if (!Object.hasOwn(this, name)) continue;
@@ -76,6 +80,22 @@ export class RightLabelStudioElement extends HTMLElement {
 
   disconnectedCallback(): void {
     clearTimeout(this.#compileTimer);
+    this.#footerObserver?.disconnect();
+    this.#footerObserver = null;
+  }
+
+  /**
+   * The panel footer is sticky; its height feeds `scroll-margin-bottom` on the
+   * controls above it so a control focused by Tab is never hidden behind it
+   * (WCAG 2.4.11).
+   */
+  #observeFooter(): void {
+    if (this.#footerObserver !== null || typeof ResizeObserver !== 'function') return;
+    const { footer } = this.#refs;
+    this.#footerObserver = new ResizeObserver((): void => {
+      footer.parentElement?.style.setProperty('--_footer-space', `${String(Math.ceil(footer.offsetHeight))}px`);
+    });
+    this.#footerObserver.observe(footer);
   }
 
   attributeChangedCallback(name: string): void {
@@ -241,7 +261,7 @@ export class RightLabelStudioElement extends HTMLElement {
   #scheduleCompile(): void {
     clearTimeout(this.#compileTimer);
     if (this.#tokenMap === null) {
-      this.#renderNotices([], []);
+      this.#renderNotices([], [], null);
       return;
     }
     this.#compileTimer = setTimeout((): void => {
@@ -250,14 +270,18 @@ export class RightLabelStudioElement extends HTMLElement {
       if (tokenMap === null) return;
       try {
         const copy = noticeCopy(compileTheme(this.#spec, tokenMap).warnings, tokenMap);
-        this.#renderNotices(copy.fixed, copy.unfixed);
+        this.#renderNotices(copy.fixed, copy.unfixed, copy.empty);
       } catch {
-        this.#renderNotices([], []);
+        this.#renderNotices([], [], nothingToThemeCopy(tokenMap));
       }
     }, COMPILE_DELAY_MS);
   }
 
-  #renderNotices(fixed: readonly string[], unfixed: readonly string[]): void {
+  #renderNotices(fixed: readonly string[], unfixed: readonly string[], empty: string | null): void {
+    // The notices are a live region: only touch them when the copy changes.
+    const key = JSON.stringify([fixed, unfixed, empty]);
+    if (key === this.#noticeKey) return;
+    this.#noticeKey = key;
     const refs = this.#refs;
     const lines = (texts: readonly string[]): HTMLSpanElement[] =>
       texts.map((text) => {
@@ -267,9 +291,11 @@ export class RightLabelStudioElement extends HTMLElement {
       });
     refs.fixedText.replaceChildren(...lines(fixed));
     refs.warnText.replaceChildren(...lines(unfixed));
+    refs.emptyText.textContent = empty ?? '';
     refs.fixedNotice.hidden = fixed.length === 0;
     refs.warnNotice.hidden = unfixed.length === 0;
-    refs.notices.classList.toggle('has-items', fixed.length + unfixed.length > 0);
+    refs.emptyNotice.hidden = empty === null;
+    refs.notices.classList.toggle('has-items', fixed.length + unfixed.length > 0 || empty !== null);
   }
 }
 

@@ -9,6 +9,7 @@
  *   logo(selector)     box and image of the logo slot
  *   intend(selectors)  pins the elements the logo rules match before apply
  *   logoPaint(marker)  every element painted with the tenant logo after apply
+ *   headerLogos()      logo-like elements the page shows in its header, found without detect
  *
  * The probe only reads. It never writes attributes or styles to the page.
  */
@@ -16,7 +17,11 @@
 /**
  * @typedef {[number, number, number, number]} Rgba
  * @typedef {{ sel: string, kind: string | null, status: string | null, inline: boolean,
- *   rect: number[], font: string[], paint: Record<string, string>, cols: Record<string, Rgba[]> }} ElementRecord
+ *   rect: number[], font: string[], paint: Record<string, string>, cols: Record<string, Rgba[]>,
+ *   back?: Rgba | null }} ElementRecord
+ * `back`: the background colour behind the element, from its nearest ancestor (across shadow
+ * hosts) that paints one with at least 50% alpha; white when none does (the canvas); null when an
+ * ancestor on the way paints a background image (the backdrop is not one colour).
  */
 
 export function installProbe() {
@@ -111,6 +116,19 @@ export function installProbe() {
     return getComputedStyle(el).visibility === 'visible';
   };
 
+  /** Parent element, crossing from a shadow root to its host. */
+  const parentOf = (/** @type {Element} */ el) => el.parentElement ?? /** @type {any} */ (el.getRootNode()).host ?? null;
+  /** Colour behind the element (see ElementRecord.back). */
+  const backOf = (/** @type {Element} */ el) => {
+    for (let node = parentOf(el); node; node = parentOf(node)) {
+      const s = getComputedStyle(node);
+      if (s.backgroundImage !== 'none') return null;
+      const c = rgba(s.backgroundColor);
+      if (c && c[3] >= 0.5) return c;
+    }
+    return [255, 255, 255, 1];
+  };
+
   /** Colour properties that actually paint something on this element right now. */
   const paintOf = (/** @type {Element} */ el, /** @type {CSSStyleDeclaration} */ s) => {
     /** @type {Record<string, string>} */
@@ -185,6 +203,7 @@ export function installProbe() {
           font: [s.fontFamily, s.fontSize, s.fontWeight, s.lineHeight, s.letterSpacing],
           paint,
           cols,
+          back: backOf(el),
         };
       });
     },
@@ -240,6 +259,47 @@ export function installProbe() {
         }
       };
       visit(document, 0);
+      return out;
+    },
+    /**
+     * Logo-like elements the page shows in its header, judged without detect so a page
+     * with no logo is not blamed for a missing slot. In the header (inside a header/banner
+     * landmark, or with its top within 200 px of the document top) and visible, either an
+     * image (img, svg, picture, or a background-image url) inside a link to the site's home
+     * page, or any element whose class/id/alt/aria-label/title (or a parent's) says
+     * logo/brand/wordmark/site-name/site-title.
+     */
+    headerLogos() {
+      const HINT = /logo|brand|wordmark|site-?name|site-?title/i;
+      const home = (/** @type {Element} */ el) => {
+        const a = el.closest('a[href]');
+        if (!a) return false;
+        try {
+          const url = new URL(a.getAttribute('href') ?? '', document.baseURI);
+          return url.origin === location.origin && /^\/?(index\.\w+)?$/.test(url.pathname) && !url.hash;
+        } catch {
+          return false;
+        }
+      };
+      const hinted = (/** @type {Element} */ el) => {
+        /** @type {Element | null} */
+        let node = el;
+        for (let i = 0; node && i < 3; i++, node = node.parentElement) {
+          const words = ['class', 'id', 'alt', 'aria-label', 'title'].map((a) => node?.getAttribute(a) ?? '').join(' ');
+          if (HINT.test(words)) return true;
+        }
+        return false;
+      };
+      const out = [];
+      for (const el of Array.from(document.querySelectorAll('body *'))) {
+        if (SKIP.has(el.localName) || (el.closest('svg') && el.localName !== 'svg') || !visible(el)) continue;
+        const r = el.getBoundingClientRect();
+        const inHeader = !!el.closest('header, [role="banner"]') || r.top + scrollY < 200;
+        if (!inHeader || r.width < 8 || r.height < 8 || el.closest('footer, [role="contentinfo"]')) continue;
+        const image = matches(el, 'img, svg, picture') || /url\(/.test(getComputedStyle(el).backgroundImage);
+        if ((image && home(el)) || hinted(el)) out.push(describe(el));
+        if (out.length >= 10) break;
+      }
       return out;
     },
     /** @param {string} selector */

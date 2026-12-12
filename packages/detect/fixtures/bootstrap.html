@@ -33,7 +33,10 @@ a { color: rgba(var(--bs-primary-rgb), 1); }
 .container { padding: 24px; }
 .btn { display: inline-block; padding: 6px 12px; border: 1px solid var(--bs-btn-border-color); border-radius: 6px; color: var(--bs-btn-color); background-color: var(--bs-btn-bg); font-size: 1rem; }
 .btn:hover { color: var(--bs-btn-hover-color); background-color: var(--bs-btn-hover-bg); }
-.btn-primary { --bs-btn-color: #fff; --bs-btn-bg: #0d6efd; --bs-btn-border-color: #0d6efd; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0b5ed7; --bs-btn-focus-shadow-rgb: 49, 132, 253; }
+.btn:disabled, .btn.disabled { color: var(--bs-btn-disabled-color); background-color: var(--bs-btn-disabled-bg); border-color: var(--bs-btn-disabled-border-color); opacity: 0.65; }
+.btn-primary { --bs-btn-color: #fff; --bs-btn-bg: #0d6efd; --bs-btn-border-color: #0d6efd; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0b5ed7; --bs-btn-focus-shadow-rgb: 49, 132, 253; --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #0d6efd; --bs-btn-disabled-border-color: #0d6efd; }
+.btn-outline-primary { --bs-btn-color: #0d6efd; --bs-btn-border-color: #0d6efd; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0d6efd; --bs-btn-focus-shadow-rgb: 13, 110, 253; --bs-btn-disabled-color: #0d6efd; --bs-btn-disabled-bg: transparent; --bs-btn-disabled-border-color: #0d6efd; }
+.btn-outline-danger { --bs-btn-color: #dc3545; --bs-btn-border-color: #dc3545; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #dc3545; --bs-btn-disabled-color: #dc3545; --bs-btn-disabled-border-color: #dc3545; }
 .btn-secondary { --bs-btn-color: #fff; --bs-btn-bg: #6c757d; --bs-btn-border-color: #6c757d; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #5c636a; }
 .btn-danger { --bs-btn-color: #fff; --bs-btn-bg: #dc3545; --bs-btn-border-color: #dc3545; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #bb2d3b; }
 .btn-primary:focus { box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.5); }
@@ -61,6 +64,10 @@ a { color: rgba(var(--bs-primary-rgb), 1); }
   <button class="btn btn-primary">Export</button>
   <button class="btn btn-secondary">Filter</button>
   <button class="btn btn-danger">Cancel all</button>
+  <button class="btn btn-outline-primary">Print</button>
+  <button class="btn btn-outline-primary" disabled>Archive</button>
+  <button class="btn btn-primary" disabled>Ship</button>
+  <button class="btn btn-outline-danger">Delete</button>
 </div>
 </body>
 </html>

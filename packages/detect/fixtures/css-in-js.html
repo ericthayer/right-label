@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Plum - CSS-in-JS dashboard</title>
+<script>
+  // Emotion "speedy" mode (production): an empty <style data-emotion>, every
+  // rule added with insertRule, so no CSS text ever reaches the DOM. Plus a
+  // JSS-like constructed sheet adopted by the document.
+  (() => {
+    const tag = document.createElement('style');
+    tag.setAttribute('data-emotion', 'css');
+    tag.setAttribute('data-s', '');
+    document.head.append(tag);
+    const insert = (rule) => tag.sheet.insertRule(rule, tag.sheet.cssRules.length);
+    insert('body{margin:0;font-family:sans-serif;color:#1f2937;background-color:#fcfcfd}');
+    insert('.css-hdr{display:flex;align-items:center;gap:12px;padding:12px 20px;background-color:#ffffff;border-bottom:1px solid #e5e7eb}');
+    insert('.css-btn{display:inline-block;background-color:#7c3aed;color:#ffffff;border:1px solid #6d28d9;padding:8px 16px;border-radius:6px}');
+    insert('.css-btn:hover{background-color:#6d28d9}');
+    insert('@media (min-width:1px){.css-link{color:#7c3aed}}');
+    insert('.css-err{color:#b91c1c;background-color:#fef2f2;border:1px solid #fecaca;padding:8px}');
+    insert('.css-muted{color:#6b7280}');
+    const jss = new CSSStyleSheet();
+    jss.replaceSync('.jss-tab-active{color:#7c3aed;border-bottom:2px solid #7c3aed;padding:6px 10px}');
+    document.adoptedStyleSheets = [jss];
+    window.__lateRule = () => {
+      insert('.css-late{background-color:#5b21b6;color:#ffffff;padding:6px 12px}');
+      jss.insertRule('.jss-chip{background-color:#ede9fe;color:#5b21b6}', 1);
+      document.querySelector('.slot').className = 'css-late';
+      document.querySelector('.chip-slot').className = 'jss-chip';
+    };
+  })();
+</script>
+</head>
+<body>
+<header class="css-hdr">
+  <a href="/" id="brand"><svg width="120" height="32" viewBox="0 0 120 32" role="img" aria-label="Plum"><rect width="32" height="32" rx="6" fill="#7c3aed"/></svg></a>
+  <nav><a class="jss-tab-active" href="/overview">Overview</a> <a class="css-link" href="/reports">Reports</a></nav>
+</header>
+<main style="padding:20px">
+  <p class="css-muted">Last synced 2 minutes ago. See <a class="css-link" href="/help">help</a>.</p>
+  <p><button class="css-btn">Create report</button> <button class="css-btn">Invite</button> <a class="css-btn" href="/export">Export</a></p>
+  <p class="css-err">Two reports failed to sync.</p>
+  <p><span class="slot">Late</span> <span class="chip-slot">chip</span></p>
+</main>
+</body>
+</html>

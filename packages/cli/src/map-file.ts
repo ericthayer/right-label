@@ -1,5 +1,4 @@
 /** Reading and writing pinned map files. */
-import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { isTokenMap, type TokenMap } from '@right-label/core';
 import { hexOf } from './colors.js';
@@ -58,8 +57,14 @@ export function serializeMap(map: TokenMap): string {
 
 /** Writes a map, refusing to overwrite a (possibly hand-reviewed) file unless forced. */
 export async function writeMapFile(path: string, map: TokenMap, force: boolean): Promise<void> {
-  if (!force && existsSync(path)) {
-    throw new CliError(`${path} exists and may hold reviewed edits; pass --force to overwrite it, or --out another file and diff`);
+  try {
+    // `wx` creates the file or fails if it exists, in one step: no window
+    // between a check and the write in which another file could appear.
+    await writeFile(path, serializeMap(map), { encoding: 'utf8', flag: force ? 'w' : 'wx' });
+  } catch (error) {
+    if (!force && (error as NodeJS.ErrnoException | undefined)?.code === 'EEXIST') {
+      throw new CliError(`${path} exists and may hold reviewed edits; pass --force to overwrite it, or --out another file and diff`);
+    }
+    throw error;
   }
-  await writeFile(path, serializeMap(map), 'utf8');
 }

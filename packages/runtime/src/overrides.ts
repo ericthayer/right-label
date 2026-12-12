@@ -12,7 +12,7 @@
  * every earlier override of that property is limited, with `:not(:where(…))`,
  * to elements it cannot style. Only colour longhands are ever emitted.
  */
-import { COLOR_PROPERTIES } from '@right-label/core';
+import { COLOR_PROPERTIES, isStatusSelector } from '@right-label/core';
 import { rewriteValue, type Literals } from './rewrite.js';
 import { excluding, originatingElements } from './selector.js';
 
@@ -123,6 +123,9 @@ function rewrite(walk: Walk, value: string): string | null {
 
 function emit(walk: Walk, selector: string, style: StyleLike, wraps: readonly string[], base: string): void {
   const declarations: Array<[string, string]> = [];
+  // Status UI (`.btn-danger`, `.ui.positive`, `[aria-invalid=true]`, nested under one) keeps its colours
+  // whatever their hue: a literal it shares with a brand rule is themed only outside it.
+  const status = isStatusSelector(selector) || wraps.some((wrap) => (wrap[0] !== '@' || wrap.startsWith('@scope')) && isStatusSelector(wrap));
   for (let i = 0; i < style.length; i++) {
     const property = style.item(i);
     if (!PROPERTIES.has(property)) continue;
@@ -142,7 +145,7 @@ function emit(walk: Walk, selector: string, style: StyleLike, wraps: readonly st
       list.push([walk.out.length, relative ? '*' : originatingElements(selector)]);
       continue;
     }
-    let themed = rewrite(walk, value);
+    let themed = status ? null : rewrite(walk, value);
     if (themed !== null) walk.touched.add(key);
     // An override moves a declaration to the end of the cascade. Re-emitting the
     // host's later declarations of the same key keeps their relative order.

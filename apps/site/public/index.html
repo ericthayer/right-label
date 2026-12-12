@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Right Label: your customers' brand on your product, without a fork</title>
+<meta name="description" content="Right Label swaps the logo and brand colours of any running web app, in any framework, without a rebuild. Live demo and project status.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./landing.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="wordmark" href="#top" aria-label="Right Label, top of page">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5.5" width="13" height="13" rx="2.5" stroke="currentColor" stroke-width="1.5"/><rect x="8.5" y="5.5" width="13" height="13" rx="2.5" fill="currentColor"/></svg>
+      <span>Right Label</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul class="nav">
+        <li><a href="#demo">Demo</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#proof">Results</a></li>
+        <li><a href="#status">Status</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-ghost" href="https://github.com/ericthayer/right-label">GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" id="top" aria-labelledby="hero-title">
+    <p class="eyebrow">White labelling for any web app</p>
+    <h1 id="hero-title">Your customers' brand.<br>Your product. No fork.</h1>
+    <p class="lede">Right Label puts each customer's logo and brand colours on a running web app, in any framework, without a rebuild. Fonts, layout and behaviour stay exactly as you shipped them.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#demo">Try the live demo</a>
+      <a class="btn" href="#how">How it works</a>
+    </div>
+  </section>
+
+  <section class="demo" id="demo" aria-labelledby="demo-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="demo-title">Pick a customer. Watch the app change.</h2>
+        <p>The app below is a stand-in for your product. It has its own CSS and its own blue brand, and no Right Label code in its markup. Each button applies a customer theme with the real runtime in auto mode: it detects how the app expresses its brand, then overrides only that.</p>
+      </div>
+
+      <div class="demo-grid">
+        <div class="controls">
+          <fieldset class="tenants">
+            <legend>Customer</legend>
+            <div class="tenant-list" id="tenant-list">
+              <button type="button" class="tenant" data-tenant="original" aria-pressed="true">
+                <span class="swatch swatch-original" aria-hidden="true"></span>As shipped
+              </button>
+            </div>
+          </fieldset>
+          <p class="status" id="demo-status" role="status" aria-live="polite">Showing the app as shipped.</p>
+
+          <details class="customize" id="customize">
+            <summary>Build your own theme</summary>
+            <p class="hint">The same editor your customers would use. Changes apply to the app as you make them.</p>
+            <div class="studio-slot" id="studio-slot"></div>
+          </details>
+        </div>
+
+        <figure class="browser">
+          <div class="browser-bar" aria-hidden="true"><span></span><span></span><span></span><em>app.acme-crm.example/pipeline</em></div>
+          <iframe id="demo-frame" src="./demo/app.html" title="Demo app: Acme CRM pipeline (sample data)" loading="eager"></iframe>
+          <figcaption>Sample app and data. Brands shown are invented.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap problem" aria-labelledby="problem-title">
+    <div class="section-head">
+      <h2 id="problem-title">Why this is hard today</h2>
+      <p>Customers ask to see their brand in the tools they buy. The usual ways to say yes all cost engineering time on every product, every release.</p>
+    </div>
+    <ul class="cards three">
+      <li class="card"><h3>Fork the CSS per customer</h3><p>A stylesheet per tenant that drifts from the product with every release.</p></li>
+      <li class="card"><h3>Refactor to design tokens first</h3><p>Months of design system work before the first customer sees a logo.</p></li>
+      <li class="card"><h3>Build per tenant</h3><p>A build and deploy for each customer, and a support matrix to match.</p></li>
+    </ul>
+    <p class="pull">Right Label is a layer on top: it reads the CSS your app already ships and overrides colour and logos only. Nothing in your codebase has to change first.</p>
+  </section>
+
+  <section class="wrap how" id="how" aria-labelledby="how-title">
+    <div class="section-head">
+      <h2 id="how-title">How it works</h2>
+      <p>A theme holds brand intent only: colours by role, logos by slot. A token map says where your app keeps those. Compile one onto the other and apply.</p>
+    </div>
+    <ol class="steps">
+      <li class="step"><span class="step-n">1</span><h3>Detect</h3><p>Reads the live page's stylesheets to find which variables and hard-coded colours carry the brand, and where the logo sits.</p></li>
+      <li class="step"><span class="step-n">2</span><h3>Map</h3><p>Records that as a token map. Auto mode detects on every load; pinned mode uses a map you review and commit.</p></li>
+      <li class="step"><span class="step-n">3</span><h3>Compile</h3><p>Turns the customer's theme into an override sheet limited to colour, with text contrast checked and fixed to WCAG AA.</p></li>
+      <li class="step"><span class="step-n">4</span><h3>Apply</h3><p>Adds one stylesheet and swaps the logo in CSS. <code>remove()</code> puts the page back exactly as it was.</p></li>
+    </ol>
+    <div class="code-pair">
+      <div class="code">
+        <p class="code-label">Add it to your app</p>
+<pre><code>&lt;script type="module" src="/right-label/runtime.js"&gt;&lt;/script&gt;
+&lt;right-label-theme src="/api/tenant/theme.json"&gt;&lt;/right-label-theme&gt;</code></pre>
+      </div>
+      <div class="code">
+        <p class="code-label">A customer theme</p>
+<pre><code>{ "version": 1, "name": "Kestrel Freight",
+  "colors": { "primary": "#E8590C", "secondary": "#1F3A5F" },
+  "logos": { "header": { "src": "/kestrel.svg" } } }</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap proof" id="proof" aria-labelledby="proof-title">
+    <div class="section-head">
+      <h2 id="proof-title">Tested on 24 real sites</h2>
+      <p>We replay recorded copies of public sites built with the libraries enterprise apps use, apply a test theme, and compare every element before and after. Results from the latest run on <code>main</code>.</p>
+    </div>
+    <dl class="stats">
+      <div class="stat"><dt>Failures</dt><dd>0</dd></div>
+      <div class="stat"><dt>Layout changes</dt><dd>0</dd></div>
+      <div class="stat"><dt>Logos on the wrong element</dt><dd>0</dd></div>
+      <div class="stat"><dt>Runtime, pinned mode</dt><dd>11.5<small> KB gzip</small></dd></div>
+    </dl>
+    <p class="honest"><strong>9 of 24 pass every check. The other 15 pass with warnings:</strong> mostly brand colours on a page that the detected map does not reach yet (colours set inline or in CSS-in-JS), and a few sites with no header logo to swap. Closing those gaps is the next milestone. A held-out set of 6 sites we did not tune for: 2 pass, 4 warn, 0 fail.</p>
+    <ul class="chips" aria-label="UI libraries in the test set">
+      <li>shadcn/ui</li><li>MUI</li><li>Ant Design</li><li>Angular Material</li><li>PrimeNG</li><li>PrimeVue</li><li>Vuetify</li><li>Bootstrap</li><li>Chakra UI</li><li>Mantine</li><li>Radix Themes</li><li>Carbon</li><li>Tailwind</li><li>daisyUI</li><li>GOV.UK Frontend</li><li>Plain CSS</li>
+    </ul>
+  </section>
+
+  <section class="wrap built" aria-labelledby="built-title">
+    <div class="section-head">
+      <h2 id="built-title">What's built</h2>
+      <p>Standard web components and plain TypeScript, so it drops into React, Angular, Vue or server-rendered apps alike.</p>
+    </div>
+    <ul class="cards">
+      <li class="card"><h3>Runtime</h3><p><code>&lt;right-label-theme&gt;</code> applies a theme in the browser, in auto or pinned mode.</p></li>
+      <li class="card"><h3>Studio</h3><p>The theme editor above: colours, logo upload, contrast checks. Embeds in your settings page.</p></li>
+      <li class="card"><h3>First paint</h3><p>Renders the theme into the first HTML response, so customers never see your brand flash first.</p></li>
+      <li class="card"><h3>CLI</h3><p><code>scan</code> writes a reviewed token map; <code>check</code> fails CI when a release breaks it.</p></li>
+      <li class="card"><h3>Chrome extension</h3><p>Themes any URL from a side panel, for sales demos and quick checks.</p></li>
+    </ul>
+  </section>
+
+  <section class="wrap status-section" id="status" aria-labelledby="status-title">
+    <div class="section-head">
+      <h2 id="status-title">Where it stands</h2>
+    </div>
+    <div class="status-grid">
+      <div class="panel">
+        <h3>Done</h3>
+        <ul class="ticks">
+          <li>MVP feature-complete across all five parts</li>
+          <li>790+ automated tests, plus real-browser suites</li>
+          <li>Security review of the CLI and server rendering, fixes in review</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Not yet</h3>
+        <ul class="ticks open">
+          <li>Validated on one of our production apps</li>
+          <li>Brand colours set inline or in CSS-in-JS</li>
+          <li>Published packages and a hosted theme service</li>
+        </ul>
+      </div>
+      <div class="panel panel-strong">
+        <h3>Proposed next step</h3>
+        <p>Pilot it on one product in pinned mode with a small set of customers, and measure setup time and theme coverage against a real backlog of branding requests.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Right Label · internal preview · sample data only</p>
+  </div>
+</footer>
+</body>
+</html>

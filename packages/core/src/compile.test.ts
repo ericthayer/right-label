@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, parseColor, type Oklch } from './color.js';
+import { contrastRatio, parseColor, toHex, type Oklch } from './color.js';
 import { compileTheme, isSafeVariableName } from './compile.js';
 import { isSafeScope } from './scope.js';
 import type { RoleBinding, ThemeSpec, TokenMap } from './types.js';
@@ -303,5 +303,96 @@ describe('compileTheme: important', () => {
     expect(compileTheme(spec({ primary: '#e11d48' }), host, { important: true }).css).toBe(
       ':root {\n  --primary: #e11d48 !important;\n}\n',
     );
+  });
+});
+
+describe('compileTheme: split HSL channels (Bulma)', () => {
+  const bulma = map({
+    primary: {
+      source: '#00d1b2',
+      variables: [
+        { name: '--bulma-primary-rgb', scope: ':root', value: '0, 209.1, 177.735' },
+        { name: '--bulma-primary-h', scope: ':root', value: '171deg', channel: 'h' },
+        { name: '--bulma-primary-s', scope: ':root', value: '100%', channel: 's' },
+        { name: '--bulma-primary-l', scope: ':root', value: '41%', channel: 'l' },
+        // Incomplete or mislabelled groups are never written.
+        { name: '--bulma-link-h', scope: ':root', value: '233deg', channel: 'h' },
+        { name: '--bulma-link-s', scope: ':root', value: '100%', channel: 's' },
+        { name: '--odd-x', scope: ':root', value: '10%', channel: 'l' },
+        { name: '--odd-h', scope: ':root', value: '10', channel: 'q' as 'h' },
+      ],
+      literals: [],
+    },
+  });
+
+  it('re-declares all three siblings so they compose the brand colour', () => {
+    const out = compileTheme(spec({ primary: '#e8590c' }), bulma);
+    expectOnlyCustomProperties(out.css);
+    const value = (name: string): string => new RegExp(`${name}: ([^;]+);`).exec(out.css)?.[1] ?? '';
+    const composed = `hsl(${value('--bulma-primary-h')} ${value('--bulma-primary-s')} ${value('--bulma-primary-l')})`;
+    expect(value('--bulma-primary-h')).toMatch(/deg$/);
+    expect(toHexOf(composed)).toBe('#e8590c');
+    expect(out.css).not.toContain('--bulma-link');
+    expect(out.css).not.toContain('--odd');
+  });
+
+  it('is ignored by the channel-triplet reader, so older maps and runtimes are unaffected', () => {
+    const plain = map({ primary: { ...bulma.roles.primary!, variables: bulma.roles.primary!.variables.map(({ channel: _, ...rest }) => rest) } });
+    const out = compileTheme(spec({ primary: '#e8590c' }), plain);
+    expect(out.css).toContain('--bulma-primary-rgb');
+    expect(out.css).not.toContain('--bulma-primary-h');
+  });
+});
+
+function toHexOf(input: string): string {
+  return toHex(color(input));
+}
+
+describe('compileTheme: brand text on its backdrop (textOn)', () => {
+  // Python.org: a yellow secondary written on the dark blue band the primary paints.
+  const python = (textOn: RoleBinding['textOn']): TokenMap =>
+    map({
+      primary: { source: '#3776ab', variables: [], literals: ['#1c3b56'] },
+      secondary: { source: '#ffd343', variables: [], literals: [], ...(textOn ? { textOn } : {}) },
+    });
+  const theme = spec({ primary: '#E8590C', secondary: '#1F3A5F' });
+  const pair = [{ text: '#ffd343', background: '#1c3b56' }];
+  const ratio = (out: ReturnType<typeof compileTheme>): number =>
+    contrastRatio(color(out.literals['#ffd343'] ?? ''), color(out.literals['#1c3b56'] ?? ''));
+
+  it('maps as before without textOn, leaving the yellow-on-blue text unreadable', () => {
+    const out = compileTheme(theme, python(undefined));
+    expect(out.literals['#ffd343']).toBe('#1f3a5f');
+    expect(ratio(out)).toBeLessThan(1.5);
+    expect(out.warnings).toEqual([]);
+  });
+
+  it('moves the role to the nearest readable shade of the brand colour, and says so', () => {
+    const out = compileTheme(theme, python(pair));
+    const shade = color(out.literals['#ffd343'] ?? '');
+    expect(ratio(out)).toBeGreaterThanOrEqual(3);
+    expect(Math.abs(shade.h - color('#1F3A5F').h)).toBeLessThan(10);
+    expect(out.warnings).toEqual([expect.objectContaining({ role: 'secondary', foreground: '#1f3a5f', background: toHex(color(out.literals['#1c3b56'] ?? '')), required: 3, fixed: true })]);
+  });
+
+  it('only warns in warn mode', () => {
+    const out = compileTheme(theme, python(pair), { contrastMode: 'warn' });
+    expect(out.literals['#ffd343']).toBe('#1f3a5f');
+    expect(out.warnings).toEqual([expect.objectContaining({ role: 'secondary', fixed: false })]);
+  });
+
+  it('leaves a pair the host itself could not read and a same-ramp backdrop alone', () => {
+    for (const textOn of [[{ text: '#ffd343', background: '#ffffff' }], [{ text: '#ffd343', background: '#ffd343' }]]) {
+      const out = compileTheme(theme, python(textOn));
+      expect(out.literals['#ffd343'], JSON.stringify(textOn)).toBe('#1f3a5f');
+      expect(out.warnings).toEqual([]);
+    }
+  });
+
+  it('leaves the brand colour alone when the text is merely weaker than on the host (above half its contrast)', () => {
+    // Yellow on the primary blue is 3.4:1 on the host; #2a4a7a on the new orange is 2.5:1, more than half of that.
+    const out = compileTheme(spec({ primary: '#E8590C', secondary: '#2a4a7a' }), python([{ text: '#ffd343', background: '#3776ab' }]));
+    expect(out.literals['#ffd343']).toBe('#2a4a7a');
+    expect(out.warnings).toEqual([]);
   });
 });

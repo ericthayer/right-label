@@ -66,7 +66,15 @@ const runtimeJs = await bundle(join(repo, 'packages/runtime/src/index.ts'), { fo
 const serverJs = await bundle(join(repo, 'packages/server/src/index.ts'), { format: 'iife', globalName: 'RightLabelServer', platform: 'neutral' });
 const edge = vm.createContext({ URL });
 vm.runInContext(serverJs, edge);
-const head = (nonce) => vm.runInContext(`RightLabelServer.renderThemeHead(${JSON.stringify(SPEC)}, ${JSON.stringify(MAP)}, ${JSON.stringify({ nonce })})`, edge);
+const head = (nonce, map = MAP) => vm.runInContext(`RightLabelServer.renderThemeHead(${JSON.stringify(SPEC)}, ${JSON.stringify(map)}, ${JSON.stringify({ nonce })})`, edge);
+/** No header landmark (M1-9): the header slots name the div bar they sit in as their region. */
+const BAR_MAP = {
+  ...MAP,
+  logoSlots: [
+    { kind: 'header', selector: 'img.logo', technique: 'img', width: 120, height: 32, matches: 1, region: 'div.topbar' },
+    { kind: 'header', selector: 'a.name', technique: 'text', width: 120, height: 20, matches: 1, region: 'div.topbar' },
+  ],
+};
 
 // ---- server ----------------------------------------------------------------
 const VARIANTS = {
@@ -96,9 +104,16 @@ const server = createServer(async (request, response) => {
     });
     return response.end(html);
   }
+  if (path === '/bar' && variant) {
+    const html = readFileSync(join(fixtures, 'no-landmark.html'), 'utf8')
+      .replace('<!--RIGHT-LABEL-HEAD-->', variant.head ? head(NONCE, BAR_MAP) : '')
+      .replace('<!--RIGHT-LABEL-ELEMENT-->', variant.runtime ? '<right-label-theme src="/theme.json" token-map="/map-bar.json"></right-label-theme>' : '');
+    response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store', 'content-security-policy': `default-src 'self'; style-src 'self' 'nonce-${NONCE}'; img-src 'self' data:; script-src 'self'` });
+    return response.end(html);
+  }
   if (path === '/slow.css') await delay(1000);
   if (path === '/theme.json') await delay(1500);
-  const body = path === '/theme.json' ? JSON.stringify(SPEC) : path === '/map.json' ? JSON.stringify(MAP) : path === '/runtime.js' ? runtimeJs : null;
+  const body = path === '/theme.json' ? JSON.stringify(SPEC) : path === '/map.json' ? JSON.stringify(MAP) : path === '/map-bar.json' ? JSON.stringify(BAR_MAP) : path === '/runtime.js' ? runtimeJs : null;
   try {
     response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/plain', 'cache-control': 'no-store' });
     response.end(body ?? readFileSync(join(fixtures, path.slice(1))));
@@ -112,6 +127,9 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 // ---- capture ---------------------------------------------------------------
 /** Installed before any page script; reads what each rendered frame will paint. */
 function recorder() {
+  const violations = [];
+  globalThis.__violations = violations;
+  document.addEventListener('securitypolicyviolation', (event) => violations.push(`${event.effectiveDirective} ${event.blockedURI || '(inline)'}`));
   const frames = [];
   globalThis.__frames = frames;
   const start = performance.now();
@@ -128,6 +146,7 @@ function recorder() {
       chip: pick('#chip', 'background-color'),
       border: pick('header', 'border-bottom-color'),
       logo: pick('img.logo', 'background-image'),
+      sponsor: pick('#sponsor', 'background-image'),
       tier2: pick('#tier2', 'color'),
       ssr: document.querySelector('style[data-right-label-ssr]') !== null,
       adopted: document.adoptedStyleSheets.length,
@@ -202,10 +221,17 @@ async function capture(variant) {
       const r = document.querySelector(s).getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     };
+    // Inside the padding, clear of the label: a centre pixel can land on a glyph whose
+    // anti-aliasing depends on the system fonts installed (it did on GitHub runners).
+    const fill = (s) => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      return [r.x + 3, r.y + r.height / 2];
+    };
     const header = document.querySelector('header').getBoundingClientRect();
-    return { tier1: center('#tier1'), chip: center('#chip'), border: [header.width / 2, header.bottom - 4], logo: center('img.logo') };
+    return { tier1: fill('#tier1'), chip: fill('#chip'), border: [header.width / 2, header.bottom - 4], logo: center('img.logo') };
   });
-  const result = { recorded, pixels: await sample(frames, points), layout: await layoutOf(page), errors, hits: { ...hits } };
+  const violations = await page.evaluate(() => globalThis.__violations);
+  const result = { recorded, pixels: await sample(frames, points), layout: await layoutOf(page), errors, violations, hits: { ...hits } };
   return result;
 }
 
@@ -245,12 +271,17 @@ check('ssr: the first styled rAF frame computes tenant colours with the server s
 check('ssr: the logo is the tenant logo from the first frame, never the host logo', ssr.pixels.every((f) => !near(f.logo, HOST_LOGO, 12)) && near(firstPainted?.logo ?? [], TENANT_LOGO), JSON.stringify(ssr.pixels.map((f) => f.logo)));
 check('ssr: tier 2 (hard-coded literal) is not in first paint, as documented', near(rgbOf(firstStyled?.tier2), HOST, 2), firstStyled?.tier2);
 
+for (const variant of ['ssr', 'ssr-only', 'control']) {
+  const painted = runs[variant].recorded.filter((f) => f.sponsor !== null && f.sponsor !== 'none');
+  check(`${variant}: the look-alike outside the header never gets the tenant logo, in any frame`, painted.length === 0, JSON.stringify(painted[0]));
+}
+
 const last = ssr.recorded.at(-1);
 check('ssr: once the runtime applies, its adopted sheet replaces the server style', last.ssr === false && last.adopted === 1, JSON.stringify(last));
 check('ssr: tier 2 is layered on once the runtime has the CSSOM', !near(rgbOf(last.tier2), HOST, 2) && near(rgbOf(last.tier2), TENANT, 2), last.tier2);
 const handover = ssr.recorded.filter((f) => f.styled && !f.ssr && f.adopted === 0);
 check('ssr: no frame between the server style leaving and the runtime sheet arriving', handover.length === 0, JSON.stringify(handover[0]));
-check('ssr: tier 1 stays tenant through the handover (last frame)', PROBES.every((p) => near(rgbOf(last[p]), TENANT, 2)), JSON.stringify(last));
+check('ssr: tier 1 stays tenant through the handover despite a more specific host --primary rule (last frame)', PROBES.every((p) => near(rgbOf(last[p]), TENANT, 2)), JSON.stringify(last));
 
 const flash = (run) => {
   const first = run.recorded.find((f) => f.styled);
@@ -269,6 +300,36 @@ const bad = runs['bad-nonce'].recorded.find((f) => f.styled);
 check('bad-nonce: CSP blocks the style, so the nonce is what lets it through', near(rgbOf(bad?.tier1), HOST, 2) && runs['bad-nonce'].errors.some((e) => /Content Security Policy/i.test(e)), JSON.stringify([bad, runs['bad-nonce'].errors]));
 check('<right-label-theme> upgrade fetches the theme and map once each (not once per attribute)', ssr.hits['/theme.json'] === 1 && ssr.hits['/map.json'] === 1, JSON.stringify(ssr.hits));
 check('ssr: no console errors (CSP accepted the nonce)', ssr.errors.length === 0, ssr.errors.join('\n'));
+for (const variant of ['plain', 'control', 'ssr', 'ssr-only']) {
+  check(`${variant}: zero securitypolicyviolation events (no 'unsafe-inline' in the policy)`, runs[variant].violations.length === 0, runs[variant].violations.join('; '));
+}
+check('bad-nonce: the violation is reported as style-src-elem', runs['bad-nonce'].violations.some((v) => v.startsWith('style-src-elem')), runs['bad-nonce'].violations.join('; '));
+
+// ---- no header landmark: the slots' region (runtime and server parity) ------
+/** What each element of the bar page paints once loaded (and, without the runtime, what the server style alone paints). */
+async function barState(variant) {
+  const page = await browser.newPage({ viewport: { width: 800, height: 400 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto(`${origin}/bar?v=${variant}`, { waitUntil: 'load' });
+  await page.waitForTimeout(VARIANTS[variant].runtime ? 3000 : 1200);
+  const state = await page.evaluate(() =>
+    Object.fromEntries(['own', 'name', 'sponsor', 'sponsor-name'].map((id) => {
+      const style = getComputedStyle(document.getElementById(id));
+      return [id, `${style.backgroundImage.startsWith('url(') ? 'tenant' : 'none'}|${style.webkitTextFillColor === 'rgba(0, 0, 0, 0)' ? 'hidden' : 'shown'}`];
+    })),
+  );
+  const layout = await layoutOf(page);
+  await page.close();
+  return { state, layout, errors };
+}
+const bar = { plain: await barState('plain'), 'ssr-only': await barState('ssr-only'), ssr: await barState('ssr') };
+const BAR_WANT = JSON.stringify({ own: 'tenant|shown', name: 'tenant|hidden', sponsor: 'none|shown', 'sponsor-name': 'none|shown' });
+check('no landmark, ssr-only: the server style alone swaps the logo and the wordmark in the bar, never the look-alikes outside it', JSON.stringify(bar['ssr-only'].state) === BAR_WANT, JSON.stringify(bar['ssr-only'].state));
+check('no landmark, ssr + runtime: the runtime paints the same elements as the server', JSON.stringify(bar.ssr.state) === BAR_WANT, JSON.stringify(bar.ssr.state));
+check('no landmark: the unthemed page paints neither', JSON.stringify(bar.plain.state) === JSON.stringify({ own: 'none|shown', name: 'none|shown', sponsor: 'none|shown', 'sponsor-name': 'none|shown' }), JSON.stringify(bar.plain.state));
+check('no landmark: fonts and every box identical to the unthemed page', bar['ssr-only'].layout === bar.plain.layout && bar.ssr.layout === bar.plain.layout);
+check('no landmark: no console errors', [...bar['ssr-only'].errors, ...bar.ssr.errors].length === 0, [...bar['ssr-only'].errors, ...bar.ssr.errors].join('\n'));
 
 await browser.close();
 server.close();

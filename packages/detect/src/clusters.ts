@@ -13,6 +13,8 @@ export interface Cluster extends ParsedColor {
   readonly background: number;
   /** Interactive elements painting any member. */
   readonly controls: number;
+  /** Of `interactiveBackground + interactiveText`, the part painted on severity or palette variant controls. */
+  readonly variant: number;
   /** True when a stylesheet declares one of the members, so the runtime can theme it. */
   readonly declared: boolean;
 }
@@ -76,6 +78,7 @@ export function hueClusters(entries: readonly UsageEntry[], declared: ReadonlySe
       interactiveText: sum((e) => e.interactiveTextArea),
       background: sum((e) => e.backgroundArea),
       controls: sum((e) => e.interactiveCount),
+      variant: sum((e) => e.variantArea),
       declared: members.some((entry) => declared.has(opaqueHex(entry.hex))),
     });
   }

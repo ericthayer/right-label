@@ -35,6 +35,19 @@ export interface DetectionStats {
    * most 20. They are not bound to the role their name suggests.
    */
   readonly offHueVariables: readonly string[];
+  /**
+   * Present when detect found no brand role (primary, secondary or accent),
+   * so auto mode changes no brand colour on this page. `reason` says why:
+   * `neutral`, the page paints no chromatic colour a stylesheet declares (a
+   * black-and-white design); `unreachable`, its brand colour is painted only
+   * by HTML attributes (`bgcolor`) or inline styles, which a theme cannot
+   * override. `colors` lists such unreachable colours, heaviest first, at
+   * most 3. The logo can still be replaced.
+   */
+  readonly nothingToTheme?: {
+    readonly reason: 'neutral' | 'unreachable';
+    readonly colors: readonly string[];
+  };
 }
 
 export interface DetectionReport {
@@ -84,6 +97,7 @@ async function run(root: Document, options: DetectOptions): Promise<DetectionRep
       truncated: collected.truncated || sampled.truncated || capped > 0,
       cappedBindings: capped,
       offHueVariables: analysis.binding.offHueNamed.slice(0, 20),
+      ...(analysis.nothingToTheme ? { nothingToTheme: analysis.nothingToTheme } : {}),
     },
   };
 }

@@ -66,10 +66,11 @@ const STUDIO_MARKUP = `
   <div class="notices" role="status" aria-live="polite" data-ref="notices">
     <div class="notice" data-ref="fixedNotice" hidden>${HALF_CIRCLE}<div class="notice-body"><span class="notice-title">Contrast corrected</span><span class="notice-text" data-ref="fixedText"></span></div></div>
     <div class="notice notice-warn" data-ref="warnNotice" hidden>${TRIANGLE}<div class="notice-body"><span class="notice-title">Contrast too low</span><span class="notice-text" data-ref="warnText"></span></div></div>
+    <div class="notice notice-warn" data-ref="emptyNotice" hidden>${TRIANGLE}<div class="notice-body"><span class="notice-title">Nothing to theme</span><span class="notice-text" data-ref="emptyText"></span></div></div>
   </div>
 
   <div class="spacer"></div>
-  <div class="footer">
+  <div class="footer" data-ref="footer">
     <div class="host-actions" data-ref="hostActions" hidden><slot name="actions" data-ref="slot"></slot></div>
     <div class="buttons" data-ref="buttons">
       <button type="button" class="btn btn-ghost" data-ref="reset">Reset</button>
@@ -84,7 +85,7 @@ const STUDIO_MARKUP = `
 const ROW_MARKUP = `
 <div class="row">
   <div class="swatch">
-    <span class="cur" data-ref="current"></span>
+    <span class="cur" data-ref="current" role="img" aria-hidden="true"></span>
     <input type="color" class="pick" data-ref="pick">
   </div>
   <div class="meta">
@@ -95,15 +96,15 @@ const ROW_MARKUP = `
     <button type="button" class="clear" data-ref="clear" hidden><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     <input type="text" class="hex" data-ref="hex" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="#RRGGBB">
   </div>
-  <p class="error row-error" data-ref="error" hidden></p>
+  <p class="error row-error" data-ref="error" role="alert"></p>
 </div>`;
 
 const STUDIO_REFS = [
   'origin', 'originText', 'coverage', 'coverageValue', 'meter', 'meterFill',
   'logoHeading', 'logoCard', 'currentImg', 'currentPh', 'yoursImg', 'yoursPh',
   'logoActions', 'replace', 'capture', 'file', 'logoHelp', 'logoError',
-  'colorsHeading', 'rows', 'notices', 'fixedNotice', 'fixedText', 'warnNotice', 'warnText',
-  'hostActions', 'slot', 'buttons', 'reset', 'grow', 'export', 'save', 'status',
+  'colorsHeading', 'rows', 'notices', 'fixedNotice', 'fixedText', 'warnNotice', 'warnText', 'emptyNotice', 'emptyText',
+  'footer', 'hostActions', 'slot', 'buttons', 'reset', 'grow', 'export', 'save', 'status',
 ] as const;
 const ROW_REFS = ['current', 'pick', 'label', 'detect', 'clear', 'hex', 'error'] as const;
 

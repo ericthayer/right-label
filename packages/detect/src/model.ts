@@ -73,6 +73,8 @@ export interface ElementSample {
   readonly oversized?: boolean;
   /** Set inside code samples (syntax highlighting) and status UI (alerts, error text, danger buttons). */
   readonly context?: SampleContext;
+  /** Set on controls inside a severity or palette variant that is not a brand role (`p-button-help`). */
+  readonly variant?: boolean;
 }
 
 export type SampleContext = 'code' | 'status';
@@ -88,6 +90,8 @@ export interface UsageEntry extends ParsedColor {
   /** Area painted inside code samples and inside status UI. */
   codeArea: number;
   statusArea: number;
+  /** Area painted on controls (background and text) that sit in a severity or palette variant. */
+  variantArea: number;
 }
 
 export interface UsageStats {

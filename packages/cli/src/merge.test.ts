@@ -36,6 +36,32 @@ describe('mergeScans', () => {
     expect(notes).toEqual([]);
   });
 
+  it('keeps the channel of split HSL channel bindings', () => {
+    const channels = [
+      { name: '--brand-h', scope: ':root', value: '171deg', channel: 'h' as const },
+      { name: '--brand-s', scope: ':root', value: '100%', channel: 's' as const },
+      { name: '--brand-l', scope: ':root', value: '41%', channel: 'l' as const },
+    ];
+    const page = map({ roles: { primary: { ...PRIMARY, variables: [...PRIMARY.variables, ...channels] } } });
+    const { tokenMap } = mergeScans([scanned('http://a/', page)]);
+    expect(tokenMap.roles.primary?.variables.slice(-3)).toEqual(channels);
+  });
+
+  it('keeps the first page\'s text pairs', () => {
+    const textOn = [{ text: '#2563eb', background: '#0f172a' }];
+    const first = map({ roles: { primary: { ...PRIMARY, textOn } } });
+    const second = map({ roles: { primary: { ...PRIMARY, textOn: [{ text: '#2563eb', background: '#ffffff' }] } } });
+    const { tokenMap } = mergeScans([scanned('http://a/', first), scanned('http://a/b', second)]);
+    expect(tokenMap.roles.primary?.textOn).toEqual(textOn);
+    expect(mergeScans([scanned('http://a/', map())]).tokenMap.roles.primary?.textOn).toBeUndefined();
+  });
+
+  it('keeps the host scope of placed bindings', () => {
+    const placed = { name: '--primary', scope: '.bg-primary', value: '#2563eb', hostScope: ':root' };
+    const page = map({ roles: { primary: { ...PRIMARY, variables: [placed] } } });
+    expect(mergeScans([scanned('http://a/', page)]).tokenMap.roles.primary?.variables).toEqual([placed]);
+  });
+
   it('keeps the first source and reports conflicts', () => {
     const other = map({
       roles: { primary: { ...PRIMARY, source: '#16a34a', literals: ['#15803d'] } },

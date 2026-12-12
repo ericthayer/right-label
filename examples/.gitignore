@@ -1,0 +1,12 @@
+# Tarballs written by pack.mjs; rebuilt from packages/ on demand.
+.packs/
+node_modules/
+# Framework build output
+.next/
+next-env.d.ts
+.nuxt/
+.output/
+.angular/
+dist/
+# Written by `next dev` on every start
+nextjs/AGENTS.md

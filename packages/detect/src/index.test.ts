@@ -58,6 +58,7 @@ describe('detectTokenMap in a DOM without layout', () => {
     const report = await detectWithReport(doc);
     expect(report.tokenMap.version).toBe(1);
     expect(report.tokenMap.roles.primary).toBeUndefined();
+    expect(report.stats.nothingToTheme).toEqual({ reason: 'neutral', colors: [] });
     expect(doc.documentElement.outerHTML).toBe(before);
   });
 

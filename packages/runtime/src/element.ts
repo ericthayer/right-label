@@ -8,14 +8,22 @@ async function fetchJson(url: string, base: string): Promise<unknown> {
 }
 
 /**
+ * The element's base class. Resolved, not referenced, at module load so that
+ * importing the runtime during server rendering (Node, no DOM) does not throw;
+ * there the class extends an empty stand-in and is never defined or created.
+ */
+const Base: typeof HTMLElement = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
+
+/**
  * `<right-label-theme src="/api/tenant/theme.json">` — declarative wrapper
  * around `applyTheme` for hosts that prefer markup over a script call.
  *
  * `token-map` optionally names a pinned TokenMap JSON; without it the token
- * map is detected. Dispatches `theme-applied` (detail: contrast warnings) and
- * `theme-error` (detail: the error). Renders nothing.
+ * map is detected. A `nonce` attribute is passed on as `ApplyOptions.nonce`.
+ * Dispatches `theme-applied` (detail: contrast warnings) and `theme-error`
+ * (detail: the error). Renders nothing.
  */
-export class RightLabelThemeElement extends HTMLElement {
+export class RightLabelThemeElement extends Base {
   static readonly tagName = 'right-label-theme';
   static readonly observedAttributes: readonly string[] = ['src', 'token-map'];
 
@@ -76,7 +84,8 @@ export class RightLabelThemeElement extends HTMLElement {
 
   #apply(spec: ThemeSpec, tokenMap: TokenMap | undefined): Promise<ThemeHandle> {
     const root = this.ownerDocument;
-    return applyTheme(spec, tokenMap ? { tokenMap, root } : { root });
+    const nonce = this.nonce || undefined;
+    return applyTheme(spec, { root, ...(tokenMap && { tokenMap }), ...(nonce && { nonce }) });
   }
 }
 

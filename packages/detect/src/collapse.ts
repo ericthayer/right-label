@@ -7,7 +7,7 @@ export const MAX_BINDINGS_PER_ROLE = 400;
 /** Longest selector list one collapsed binding may carry (core accepts scopes up to 512 characters). */
 const MAX_SCOPE_LIST = 480;
 /** Scopes collapse only when a declaration repeats in at least this many of them. */
-const MIN_REPEATS = 3;
+const MIN_REPEATS = 2;
 /**
  * Scopes safe to join into one selector list. A list rule is dropped whole
  * when one selector in it is invalid, so only plain compound selectors
@@ -52,24 +52,17 @@ interface Entry {
   readonly base: boolean;
 }
 
-/** Names declared with one value in every plain scope: their declarations can merge without reordering conflicts. */
-function uniform(variables: readonly DiscoveredVariable[]): Map<string, string[]> {
-  const values = new Map<string, string | null>();
-  const scopes = new Map<string, string[]>();
-  for (const variable of variables) {
-    const scope = variable.scope.trim();
-    if (!PLAIN_SCOPE.test(scope)) continue;
-    const seen = values.get(variable.name);
-    values.set(variable.name, seen === undefined || seen === variable.value ? variable.value : null);
-    const list = scopes.get(variable.name) ?? [];
-    if (!list.includes(scope)) list.push(scope);
-    scopes.set(variable.name, list);
-  }
-  const out = new Map<string, string[]>();
-  for (const [name, list] of scopes) {
-    if (values.get(name) !== null && list.length >= MIN_REPEATS) out.set(name, list);
-  }
-  return out;
+/**
+ * Consecutive declarations of one name with one value in plain scopes. Only
+ * a declaration of the same name with another value ends a run: names never
+ * interact, and moving a declaration past one that sets the same value cannot
+ * change which value wins.
+ */
+interface Run {
+  readonly name: string;
+  readonly value: string;
+  readonly scopes: string[];
+  base: boolean;
 }
 
 /** Drops `overflow` entries, scoped declarations from the end first, then document-wide ones. */
@@ -87,23 +80,44 @@ function trim(entries: readonly Entry[], overflow: number): Entry[] {
 /**
  * Turns a role's variables into bindings, in first-seen order (later scopes
  * of equal specificity must still win). A name declared with the same value
- * in many plain scopes (Ant Design's per-instance `.css-var-_R_*` classes)
- * becomes one binding per selector list instead of one per scope. When the
- * cap still applies, scoped declarations are dropped before document-wide ones.
+ * in several plain scopes in a row becomes one binding per selector list
+ * instead of one per scope: Ant Design's per-instance `.css-var-_R_*`
+ * classes, and theme-zone classes that each re-declare the whole token set
+ * (Carbon's `.cds--white`, `.cds--g10`, …, where neighbouring themes share
+ * most values). A run ends only at a declaration of the same name with
+ * another value, so no element sees a different winner. When the cap still
+ * applies, scoped declarations are dropped before document-wide ones.
  */
 export function collapseBindings(variables: readonly DiscoveredVariable[], max = MAX_BINDINGS_PER_ROLE): CollapsedBindings {
-  const merged = uniform(variables);
-  const emitted = new Set<string>();
-  const entries: Entry[] = [];
+  const slots: (Entry | Run)[] = [];
+  const open = new Map<string, Run>();
   for (const variable of variables) {
-    const scopes = merged.get(variable.name);
-    if (scopes && PLAIN_SCOPE.test(variable.scope.trim())) {
-      if (emitted.has(variable.name)) continue;
-      emitted.add(variable.name);
-      for (const scope of chunk(scopes)) entries.push({ binding: { name: variable.name, scope, value: bindingValue(variable) }, base: false });
+    const value = bindingValue(variable);
+    const scope = variable.scope.trim();
+    const run = open.get(variable.name);
+    if (!PLAIN_SCOPE.test(scope)) {
+      if (run && run.value !== value) open.delete(variable.name);
+      slots.push({ binding: { name: variable.name, scope: variable.scope, value }, base: variable.baseScope });
       continue;
     }
-    entries.push({ binding: { name: variable.name, scope: variable.scope, value: bindingValue(variable) }, base: variable.baseScope });
+    if (run && run.value === value) {
+      if (!run.scopes.includes(scope)) run.scopes.push(scope);
+      run.base &&= variable.baseScope;
+      continue;
+    }
+    const next: Run = { name: variable.name, value, scopes: [scope], base: variable.baseScope };
+    open.set(variable.name, next);
+    slots.push(next);
+  }
+  const entries: Entry[] = [];
+  for (const slot of slots) {
+    if ('binding' in slot) {
+      entries.push(slot);
+    } else if (slot.scopes.length < MIN_REPEATS) {
+      for (const scope of slot.scopes) entries.push({ binding: { name: slot.name, scope, value: slot.value }, base: slot.base });
+    } else {
+      for (const scope of chunk(slot.scopes)) entries.push({ binding: { name: slot.name, scope, value: slot.value }, base: false });
+    }
   }
   const overflow = Math.max(0, entries.length - max);
   const kept = overflow > 0 ? trim(entries, overflow) : entries;

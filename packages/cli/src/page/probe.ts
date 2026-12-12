@@ -3,7 +3,7 @@
  * what `check` needs to know about the pinned map's variables and logo
  * selectors, and lists every colour the page declares or paints.
  */
-import { COLOR_PROPERTIES } from '@right-label/core';
+import { COLOR_PROPERTIES, HEADER_LANDMARK } from '@right-label/core';
 import { colorsIn } from '../colors.js';
 import type { PageProbe, ProbeRequest, SlotObservation, VariableObservation } from '../types.js';
 
@@ -142,7 +142,7 @@ function observeSlot(root: Document, selector: string): SlotObservation {
   try {
     elements = Array.from(root.querySelectorAll(selector));
   } catch {
-    return { selector, matches: -1, width: null, height: null };
+    return { selector, matches: -1, inHeader: 0, width: null, height: null };
   }
   const only = elements.length === 1 ? elements[0] : undefined;
   const box = only?.getBoundingClientRect();
@@ -150,6 +150,7 @@ function observeSlot(root: Document, selector: string): SlotObservation {
   return {
     selector,
     matches: elements.length,
+    inHeader: elements.filter((element) => !!element.parentElement?.closest(HEADER_LANDMARK)).length,
     width: sized ? Math.round(box.width) : null,
     height: sized ? Math.round(box.height) : null,
   };
@@ -173,7 +174,10 @@ function paintedColors(root: Document, into: Set<string>): void {
 /** Observes the page for `check`. Never rejects. */
 export async function probePage(root: Document, request: ProbeRequest, fetchText?: FetchText): Promise<PageProbe> {
   const wanted = new Map<string, string[]>();
-  for (const { name, scope } of request.variables) wanted.set(key(name, normalize(scope)), []);
+  // A binding detect collapsed onto a selector list (`.btn-primary, .btn-outline-primary`) is declared
+  // in each of those rules on its own: every part of the list is looked for too.
+  const parts = (scope: string): string[] => [...new Set([normalize(scope), ...selectorList(normalize(scope))])];
+  for (const { name, scope } of request.variables) for (const part of parts(scope)) wanted.set(key(name, part), []);
   const walk: Walk = { wanted, colors: new Set(), fetchText, seen: new Set(), fetched: new Set(), rules: 0, unreadable: 0 };
   try {
     const sheets = [...Array.from(root.styleSheets), ...(root.adoptedStyleSheets ?? [])];
@@ -188,7 +192,7 @@ export async function probePage(root: Document, request: ProbeRequest, fetchText
   const variables: VariableObservation[] = request.variables.map(({ name, scope }) => ({
     name,
     scope,
-    values: [...new Set(wanted.get(key(name, normalize(scope))) ?? [])],
+    values: [...new Set(parts(scope).flatMap((part) => wanted.get(key(name, part)) ?? []))],
   }));
   return {
     variables,

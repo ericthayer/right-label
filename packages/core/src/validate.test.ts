@@ -25,7 +25,14 @@ describe('isTokenMap', () => {
     version: 1,
     pinned: false,
     roles: {
-      primary: { source: '#0000ff', variables: [variable], literals: ['#0000ee'], foreground: '#ffffff', foregroundVariables: [variable] },
+      primary: {
+        source: '#0000ff',
+        variables: [variable],
+        literals: ['#0000ee'],
+        foreground: '#ffffff',
+        foregroundVariables: [variable],
+        textOn: [{ text: '#0000ff', background: '#ffffff' }],
+      },
       text: { source: '#111111', variables: [], literals: [] },
     },
     logoSlots: [
@@ -65,6 +72,14 @@ describe('isTokenMap', () => {
     expect(isTokenMap(withPrimary({ source: '#000', variables: ['--p'], literals: [] }))).toBe(false);
     expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], foreground: 0 }))).toBe(false);
     expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], foregroundVariables: [{}] }))).toBe(false);
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], textOn: [{ text: '#000' }] }))).toBe(false);
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], textOn: {} }))).toBe(false);
+  });
+
+  it('accepts split channel bindings and rejects unknown channels', () => {
+    const channel = { name: '--p-h', scope: ':root', value: '171deg', channel: 'h' };
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [channel], literals: [] }))).toBe(true);
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [{ ...channel, channel: 'x' }], literals: [] }))).toBe(false);
   });
 
   it('rejects malformed logo slots', () => {
@@ -86,6 +101,13 @@ describe('isTokenMap', () => {
     for (const matches of [0, -1, 1.5, '1', null, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(isTokenMap(withSlot({ ...slot, matches })), String(matches)).toBe(false);
     }
+  });
+
+  it('accepts text wordmark slots and an optional header region, a string', () => {
+    const slot = full.logoSlots[0];
+    expect(isTokenMap(withSlot({ ...slot, technique: 'text' }))).toBe(true);
+    expect(isTokenMap(withSlot({ ...slot, region: 'div.topbar' }))).toBe(true);
+    for (const region of [null, 1, ['div'], {}]) expect(isTokenMap(withSlot({ ...slot, region })), String(region)).toBe(false);
   });
 
   it('rejects coverage outside 0..1', () => {

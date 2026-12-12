@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "pinned": true,
+  "roles": {
+    "primary": {
+      "source": "#2563eb",
+      "variables": [
+        {
+          "name": "--brand",
+          "scope": ":root",
+          "value": "#2563eb"
+        }
+      ],
+      "literals": [],
+      "foreground": "#ffffff",
+      "foregroundVariables": [
+        {
+          "name": "--brand-contrast",
+          "scope": ":root",
+          "value": "#ffffff"
+        }
+      ]
+    }
+  },
+  "logoSlots": [
+    {
+      "kind": "header",
+      "selector": "img.logo",
+      "technique": "img",
+      "width": 120,
+      "height": 32,
+      "matches": 1
+    }
+  ]
+}

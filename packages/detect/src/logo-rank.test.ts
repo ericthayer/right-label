@@ -82,6 +82,17 @@ describe('rankLogos', () => {
     expect(rankLogos([sponsor])).toEqual([]);
   });
 
+  it('drops marks in a logo wall or carousel, however logo-like', () => {
+    const partner = features({ selector: '#partner', ownLogoName: true, labelSaysLogo: true, top: 140, inLogoWall: true });
+    expect(scoreLogo(partner)).toBeGreaterThanOrEqual(LOGO_THRESHOLD);
+    expect(rankLogos([partner])).toEqual([]);
+  });
+
+  it('ranks a text wordmark like any other slot', () => {
+    const word = features({ selector: 'a.navbar-brand', technique: 'text', inBanner: true, ownLogoName: true, width: 240, height: 48 });
+    expect(rankLogos([word])).toEqual([{ kind: 'header', selector: 'a.navbar-brand', technique: 'text', width: 240, height: 48, matches: 1 }]);
+  });
+
   it('classifies kind by position', () => {
     expect(logoKind(features({ inBanner: true, inHeader: true, top: 900 }))).toBe('header');
     // Corpus (Element Plus): a nav far down the page is a sidebar or table of contents, not the page header.

@@ -1,0 +1,16 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# The preview site: landing page plus live demo (apps/site). Before this file,
+# Netlify published the raw repository root, which has no index.html.
+[build]
+  command = "node apps/site/scripts/build.mjs"
+  publish = "apps/site/dist"
+  environment = { NODE_VERSION = "22" }
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Robots-Tag = "noindex"

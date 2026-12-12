@@ -27,8 +27,10 @@ nothing or either input is malformed (both are validated with `isThemeSpec` /
 | Option | Meaning |
 |---|---|
 | `nonce` | CSP nonce for the `<style>`. Must be base64 or base64url; anything else throws a `TypeError` (a server bug, not tenant data). |
-| `baseUrl` | URL of the page being rendered, so relative logo sources resolve exactly as the runtime resolves them. Without it they resolve against the site root. Absolute and `data:` sources need neither. |
-| `minContrast`, `contrastMode` | As in `compileTheme`; keep them equal to what the runtime uses. |
+| `baseUrl` | URL of the page being rendered, so relative logo sources resolve exactly as the runtime resolves them. Required for relative sources: without it, a logo with a relative source is left out of the first paint and the runtime paints it on load. Absolute and `data:` sources need neither. |
+
+There are no contrast options. The server compiles exactly as the runtime
+does, so the first paint never differs from what the runtime applies.
 
 `renderThemeCss(spec, tokenMap, options?)` returns only the stylesheet text,
 for frameworks that render their own `<style>`. Mark that element with
@@ -55,8 +57,8 @@ in the nonce'd element per request.
 
 | Part of the theme | First paint | Why |
 |---|---|---|
-| Tier 1: CSS custom property overrides | **Yes** | Pure CSS from spec + map. Declared `!important`, so it wins wherever the `<style>` sits in `<head>`, even before your own stylesheets. |
-| Logo swap for `img`, `background-image` and `inline-svg` slots | **Yes** | Pure CSS (the same `logoCss` the runtime uses, so the handover cannot move a logo). |
+| Tier 1: CSS custom property overrides | **Yes** | Pure CSS from spec + map. Declared `!important`, so it wins wherever the `<style>` sits in `<head>`, even before your own stylesheets. The runtime declares them `!important` too, so a host rule that is more specific (or an inline style) cannot win back after load. |
+| Logo swap for `img`, `background-image`, `inline-svg` and `text` slots | **Yes**, header slots only inside `header`/`[role=banner]`, or inside the slot's `region` | Pure CSS, the same rules the runtime writes. The server has no DOM, so it always confines header slots to header landmarks: look-alikes elsewhere (sponsors, partner walls, the footer) are never painted, even without JavaScript. On a page without a header landmark, detect names the bar that serves as the header (a full-width top or sticky bar holding the logo) as the slot's `region`, and the server and the runtime confine the slot to it instead. A header logo in neither (no landmark, no bar, such as a logo in a side column) is swapped by the runtime on load instead. The server also cannot count matches, so run `right-label check` in CI: it fails a map whose selector would paint more than one element. |
 | Contrast fixes on foreground variables | **Yes** | Part of tier 1. |
 | Tier 2: hard-coded colour literals | **No** | A theme stores no host selectors by design. The runtime finds the rules that hard-code a brand colour by reading the live CSSOM after your stylesheets load. Those elements show your colour until the runtime applies. If that matters, move them onto variables. |
 | Favicon `href`, logo `alt` | **No** | Attributes, not CSS. The runtime sets them; neither is page paint. |
@@ -79,8 +81,11 @@ Without a pinned map (auto mode), the runtime removes the server style
 colours as yours. That brings the flash back, so do not mix server rendering
 with auto mode.
 
-The bundle cost of adoption in the runtime is 91 B gzip. The runtime-only
-bundle is 5,170 B, under its 5,376 B budget.
+The bundle cost of adoption in the runtime is 91 B gzip. The runtime's
+first-paint core (the entry chunk of a code-split build plus the chunks it
+imports statically, core and detect external) is 5,225 B gzip, under its
+5,376 B budget; the on-demand `style-element` and `refetch` chunks are not
+counted.
 
 ## Security
 
@@ -92,6 +97,9 @@ and are written only as quoted, escaped CSS strings. On top of that, every `<`
 in the output is escaped as `\3c `, so nothing can close the `<style>` element
 or open a comment. Hostile inputs (`</style><script>`, `javascript:` logos,
 selector break-outs) are covered in `packages/server/src/head.test.ts`.
+
+For the CSP directives the server style and the runtime need, see
+[Content Security Policy](content-security-policy.md).
 
 ## Proof
 

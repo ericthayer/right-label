@@ -35,6 +35,20 @@ describe('formatReview', () => {
   });
 });
 
+describe('nothing to theme', () => {
+  it('says why a page has no brand colour to theme', () => {
+    const empty = map({ roles: {} });
+    const neutral = [scanned('http://a/', empty, { nothingToTheme: { reason: 'neutral', colors: [] } })];
+    const neutralText = formatReview(neutral, mergeScans(neutral), 'm.json');
+    expect(neutralText).toContain('http://a/: nothing to theme');
+    expect(neutralText).toContain('a neutral design');
+    const attribute = [scanned('http://b/', empty, { nothingToTheme: { reason: 'unreachable', colors: ['#ff6600'] } })];
+    expect(uncertainties(attribute, mergeScans(attribute)).join('\n')).toContain(
+      'Its brand colour (#ff6600) is set by HTML attributes or inline styles, which a theme cannot override',
+    );
+  });
+});
+
 describe('check report', () => {
   const findings: Finding[] = [
     { severity: 'error', code: 'logo-missing', message: 'header logo img.logo matches nothing on any checked page', urls: [] },

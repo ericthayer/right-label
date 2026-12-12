@@ -1,0 +1,26 @@
+{
+  "name": "right-label-example-nextjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@right-label/core": "file:../.packs/core.tgz",
+    "@right-label/detect": "file:../.packs/detect.tgz",
+    "@right-label/runtime": "file:../.packs/runtime.tgz",
+    "@right-label/server": "file:../.packs/server.tgz",
+    "next": "~16.5.1",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.12.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~6.0.2"
+  }
+}

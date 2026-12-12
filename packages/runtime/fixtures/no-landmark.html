@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta property="og:site_name" content="Acme">
+<title>Projects · Acme</title>
+<link rel="stylesheet" href="css/no-landmark.css">
+<script src="/runtime.js"></script>
+</head>
+<body>
+<!-- No header or [role=banner] landmark anywhere: the page header is a sticky div. -->
+<div class="topbar" id="bar">
+  <a href="/" class="home"><img class="logo" id="own" src="logo.svg" alt="Acme"></a>
+  <a href="/projects">Projects</a>
+  <a href="/billing">Billing</a>
+  <!-- A sponsor look-alike in the bar itself: logo-named, the same image, linking to another site. -->
+  <a href="https://sponsor.example/" class="sponsor"><img class="logo" id="sponsor" src="logo.svg" alt="Acme sponsor logo"></a>
+</div>
+<div class="layout">
+  <nav class="side"><a href="https://partner.example/"><img class="logo" id="side-partner" src="logo.svg" alt="Partner logo"></a></nav>
+  <main>
+    <h1>Projects</h1>
+    <!-- A partner wall near the top of the page: alike, logo-named images. -->
+    <section class="wall">
+      <img class="logo" id="wall-1" src="logo.svg" alt="Partner one logo">
+      <img class="logo" id="wall-2" src="logo.svg" alt="Partner two logo">
+      <img class="logo" id="wall-3" src="logo.svg" alt="Partner three logo">
+      <img class="logo" id="wall-4" src="logo.svg" alt="Partner four logo">
+    </section>
+    <p class="filler">Project list.</p>
+  </main>
+</div>
+<div class="foot"><img class="logo" id="footer" src="logo.svg" alt="Partner logo"></div>
+<section id="later"></section>
+</body>
+</html>

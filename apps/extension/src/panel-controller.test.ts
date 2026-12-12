@@ -1,4 +1,4 @@
-import { emptyThemeSpec, type ThemeSpec, type TokenMap } from '@right-label/core';
+import { emptyThemeSpec, svgDataUrl, type ThemeSpec, type TokenMap } from '@right-label/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ContentMessage, PanelMessage } from './messages.js';
 import { PanelController, type PanelElements, type StudioLike } from './panel-controller.js';
@@ -8,7 +8,8 @@ import { installFakeChrome, type FakeChrome } from './test/fake-chrome.js';
 const ORIGIN = 'https://app.example.com';
 const PATTERN = 'https://app.example.com/*';
 const tokenMap: TokenMap = { version: 1, pinned: false, roles: {}, logoSlots: [] };
-const LOGO = 'data:image/png;base64,iVBORw0KGgo=';
+/** A PNG signature and IHDR header (120 × 32): enough for the logo policy's sniff. */
+const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAAgAAAAAAAAAAAA';
 const saved: ThemeSpec = { ...emptyThemeSpec('Saved'), colors: { primary: '#00ff00' } };
 
 class FakeStudio extends EventTarget implements StudioLike {
@@ -313,6 +314,21 @@ describe('PanelController studio integration', () => {
     };
     expect(studio.spec).toEqual(expected);
     expect(applies().at(-1)).toEqual(expected);
+  });
+
+  it('sanitises a captured inline SVG logo, and refuses one outside the policy', async () => {
+    const { controller, studio } = setup();
+    await controller.start();
+    const markup = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><path d="M0 0"/></svg>';
+    page = (): ContentMessage => ({ type: 'logo', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}` });
+    studio.dispatchEvent(new CustomEvent('logo-capture', { detail: null }));
+    await settle();
+    expect(studio.spec.logos.header?.src).toBe(svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>'));
+
+    page = (): ContentMessage => ({ type: 'logo', src: 'http://plain.example/logo.png' });
+    studio.dispatchEvent(new CustomEvent('logo-capture', { detail: null }));
+    await settle();
+    expect(studio.status).toBe("Could not use this page's logo. Logo URLs must use https: (got http:).");
   });
 
   it('reports a page without a usable logo', async () => {

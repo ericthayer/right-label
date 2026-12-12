@@ -27,8 +27,44 @@ describe('collapseBindings', () => {
       variable('--primary', '.dark', '#3b82f6'),
       variable('--primary', '.a', '#0d6efd'),
       variable('--primary', '.b', '#0d6efd'),
+      variable('--primary', '.c:hover', '#0d6efd'),
+      variable('--primary', '.d:hover', '#0d6efd'),
     ];
-    expect(collapseBindings(variables).bindings.map((b) => b.scope)).toEqual([':root', '.dark', '.a', '.b']);
+    expect(collapseBindings(variables).bindings.map((b) => b.scope)).toEqual([':root', '.dark', '.a, .b', '.c:hover', '.d:hover']);
+  });
+
+  it('merges theme zones that re-declare a token set, one run per value, without moving a value past another', () => {
+    // Carbon: every theme class re-declares every token; neighbouring themes share values.
+    const themes: [string, string][] = [
+      ['.cds--white', '#0f62fe'],
+      ['.cds--g10', '#0f62fe'],
+      ['.cds--g90', '#4589ff'],
+      ['.cds--g100', '#4589ff'],
+      ['.cds--chart-holder', '#0f62fe'],
+      ['.cds--chart-holder[data-carbon-theme=g10]', '#0f62fe'],
+    ];
+    const names = Array.from({ length: 50 }, (_, i) => `--cds-token-${i}`);
+    const variables = themes.flatMap(([scope, value]) => names.map((name) => variable(name, scope, value)));
+    const { bindings, dropped } = collapseBindings(variables, 400);
+    expect(dropped).toBe(0);
+    expect(bindings).toHaveLength(150);
+    expect(bindings.filter((b) => b.name === '--cds-token-0')).toEqual([
+      { name: '--cds-token-0', scope: '.cds--white, .cds--g10', value: '#0f62fe' },
+      { name: '--cds-token-0', scope: '.cds--g90, .cds--g100', value: '#4589ff' },
+      { name: '--cds-token-0', scope: '.cds--chart-holder, .cds--chart-holder[data-carbon-theme=g10]', value: '#0f62fe' },
+    ]);
+  });
+
+  it('ends a run at a pseudo-class scope with another value, but not at one with the same value', () => {
+    const variables = [
+      variable('--x', '.a', '#0d6efd'),
+      variable('--x', '.a:hover', '#0d6efd'),
+      variable('--x', '.b', '#0d6efd'),
+      variable('--x', '.b:hover', '#3b82f6'),
+      variable('--x', '.c', '#0d6efd'),
+      variable('--x', '.d', '#0d6efd'),
+    ];
+    expect(collapseBindings(variables).bindings.map((b) => b.scope)).toEqual(['.a, .b', '.a:hover', '.b:hover', '.c, .d']);
   });
 
   it('caps the list, dropping scoped declarations before document-wide ones, and says how many', () => {

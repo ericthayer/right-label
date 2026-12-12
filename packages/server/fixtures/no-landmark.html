@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>No header landmark</title>
+<!--RIGHT-LABEL-HEAD-->
+<link rel="stylesheet" href="/slow.css">
+<script defer src="/runtime.js"></script>
+<script defer src="/boot.js"></script>
+</head>
+<body>
+<!-- No header or [role=banner] landmark: the page header is a div bar. The map names it as the slots' region. -->
+<div class="topbar"><img class="logo" id="own" src="/logo.svg" alt="Acme" width="120" height="32"><a href="/" class="name" id="name">Acme Console</a></div>
+<main>
+  <button class="btn" id="tier1">Save</button>
+  <p class="body">Body text that must keep its font and box.</p>
+</main>
+<!-- Look-alikes outside the bar (same class as the logo, a link named like the site): never painted. -->
+<aside><img class="logo" id="sponsor" src="/logo.svg" alt="Sponsor" width="120" height="32"><a href="https://sponsor.example/" class="name" id="sponsor-name">Acme Console</a></aside>
+<!--RIGHT-LABEL-ELEMENT-->
+</body>
+</html>

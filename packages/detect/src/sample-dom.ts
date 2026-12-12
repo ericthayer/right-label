@@ -32,6 +32,8 @@ interface Frame {
   readonly behind: string | null;
   readonly interactive: boolean;
   readonly context: SampleContext | null;
+  /** Inside a severity or palette variant that is not a brand role: see `variantOf`. */
+  readonly variant: boolean;
 }
 
 /** Labels of destructive actions, which hosts paint in their danger colour. */
@@ -65,6 +67,35 @@ export function contextOf(element: Element, inherited: SampleContext | null, int
   if (STATUS_WORD.test(statusHints(element)) || element.getAttribute('aria-invalid') === 'true') return 'status';
   const label = interactive ? (element.textContent ?? '').trim() : '';
   return label.length <= 30 && DESTRUCTIVE_LABEL.test(label) ? 'status' : null;
+}
+
+/** Severity levels that are neither status nor a brand role (PrimeNG's `help`, `contrast`). */
+const VARIANT_WORD = /(?:^|\w-{1,2}|\w__)(?:help|contrast)$/i;
+/** Palette hue names, as a whole class token (Fomantic's `ui purple button`). */
+const HUE_WORD =
+  /^(?:red|orange|amber|yellow|olive|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brown)$/i;
+/** Attributes that name a control's severity or palette (`data-p-severity`, `data-palette`, `data-color-palette`). */
+const VARIANT_ATTRIBUTE = /(?:^|-)(?:severity|palette|colou?r-?palette|colou?r-?scheme)$/i;
+/** Values of those attributes that name a brand role or no hue at all: these are the brand, not a variant. */
+const ROLE_VALUE = /^(?:|primary|secondary|accent|tertiary|brand|default|base|neutral|none)$/i;
+
+/**
+ * True when the element names a severity or palette variant that is not a
+ * brand role: a class modifier `help`/`contrast` (`p-button-help`), a bare
+ * hue-name class (`purple`), or a severity/palette attribute whose value is
+ * not a role word (`data-p-severity="help"`, `data-palette="pink"`). Controls
+ * in such a variant show the component's palette, not the host's roles.
+ * Asked of controls and what they contain only.
+ */
+export function variantOf(element: Element, inherited: boolean): boolean {
+  if (inherited) return true;
+  for (const token of currentClasses(element).split(' ')) {
+    if (VARIANT_WORD.test(token) || HUE_WORD.test(token)) return true;
+  }
+  for (const attribute of Array.from(element.attributes)) {
+    if (VARIANT_ATTRIBUTE.test(attribute.name) && attribute.value.length <= 30 && !ROLE_VALUE.test(attribute.value.trim())) return true;
+  }
+  return false;
 }
 
 function matches(element: Element, selector: string): boolean {
@@ -118,6 +149,7 @@ function sampleElement(element: Element, style: CSSStyleDeclaration, frame: Fram
     interactive: frame.interactive,
     ...(frame.interactive && (area > MAX_CONTROL_AREA || rect.height > MAX_CONTROL_HEIGHT) ? { oversized: true } : {}),
     ...(frame.context === null ? {} : { context: frame.context }),
+    ...(frame.interactive && frame.variant ? { variant: true } : {}),
   };
 }
 
@@ -142,7 +174,7 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     // Leave the page colours unknown.
   }
 
-  const stack: Frame[] = [{ element: html, behind: pageBackground, interactive: false, context: null }];
+  const stack: Frame[] = [{ element: html, behind: pageBackground, interactive: false, context: null, variant: false }];
   let visited = 0;
   while (stack.length > 0 && samples.length < MAX_SAMPLES && visited < MAX_VISITED) {
     const frame = stack.pop();
@@ -153,10 +185,12 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     let behind = frame.behind;
     const interactive = frame.interactive || matches(element, INTERACTIVE);
     const context = contextOf(element, frame.context, interactive && !frame.interactive);
+    // Only a control's own classes say it is a variant: a hue-named section (`section.purple`) is the host's design.
+    const variant = interactive && variantOf(element, frame.variant);
     try {
       const style = view.getComputedStyle(element);
       if (style.display === 'none') continue;
-      const sample = sampleElement(element, style, { element, behind, interactive, context }, viewportArea);
+      const sample = sampleElement(element, style, { element, behind, interactive, context, variant }, viewportArea);
       if (sample) {
         samples.push(sample);
         behind = sample.textBackground;
@@ -169,7 +203,7 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     const children = [...Array.from(shadow?.children ?? []), ...Array.from(element.children)];
     for (let i = children.length - 1; i >= 0; i--) {
       const child = children[i];
-      if (child) stack.push({ element: child, behind, interactive, context });
+      if (child) stack.push({ element: child, behind, interactive, context, variant });
     }
   }
   return {

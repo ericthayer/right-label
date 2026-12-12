@@ -40,18 +40,30 @@ function isString(value: unknown): value is string {
 }
 
 function isVariableBinding(value: unknown): value is VariableBinding {
-  return isRecord(value) && isString(value['name']) && isString(value['scope']) && isString(value['value']);
+  if (!isRecord(value)) return false;
+  const channel = value['channel'];
+  return (
+    isString(value['name']) &&
+    isString(value['scope']) &&
+    isString(value['value']) &&
+    (channel === undefined || channel === 'h' || channel === 's' || channel === 'l')
+  );
+}
+
+function isTextPair(value: unknown): value is { text: string; background: string } {
+  return isRecord(value) && isString(value['text']) && isString(value['background']);
 }
 
 function isRoleBinding(value: unknown): value is RoleBinding {
   if (!isRecord(value)) return false;
-  const { foreground, foregroundVariables } = value;
+  const { foreground, foregroundVariables, textOn } = value;
   return (
     isString(value['source']) &&
     isArrayOf(value['variables'], isVariableBinding) &&
     isArrayOf(value['literals'], isString) &&
     (foreground === undefined || isString(foreground)) &&
-    (foregroundVariables === undefined || isArrayOf(foregroundVariables, isVariableBinding))
+    (foregroundVariables === undefined || isArrayOf(foregroundVariables, isVariableBinding)) &&
+    (textOn === undefined || isArrayOf(textOn, isTextPair))
   );
 }
 
@@ -69,7 +81,8 @@ function isLogoSlot(value: unknown): value is LogoSlot {
     isString(value['selector']) &&
     isSize(value['width']) &&
     isSize(value['height']) &&
-    (value['matches'] === undefined || (Number.isInteger(value['matches']) && Number(value['matches']) >= 1))
+    (value['matches'] === undefined || (Number.isInteger(value['matches']) && Number(value['matches']) >= 1)) &&
+    (value['region'] === undefined || isString(value['region']))
   );
 }
 

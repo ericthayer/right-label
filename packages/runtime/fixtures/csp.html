@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- No meta CSP: verify-browser.mjs serves this page as /csp-self.html and /csp-nonce.html with a
+     strict Content-Security-Policy header (CSP_POLICIES in verify-browser-suites.mjs). No inline
+     script or style, no nonce'd element: the nonce lives only in the header. -->
+<title>Strict CSP</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/variables.css">
+<script src="/runtime.js"></script>
+</head>
+<body>
+<header><img class="logo" src="logo.svg" alt="Acme"><span>Acme Console</span></header>
+<main>
+  <button class="btn" id="primary">Save</button>
+  <span class="chip">Chip</span>
+  <p class="muted">Muted grey text</p>
+  <p class="error">Error red text</p>
+</main>
+</body>
+</html>

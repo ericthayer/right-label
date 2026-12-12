@@ -55,6 +55,8 @@ function maskEscapes(text: string): string | null {
  * other than a newline, a control character or a raw `{ } ; <`. An escaped
  * quote, bracket or parenthesis is an identifier character and does not
  * count toward balance.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function isSafeScope(scope: unknown): scope is string {
   if (typeof scope !== 'string') return false;

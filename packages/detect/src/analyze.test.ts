@@ -98,7 +98,7 @@ describe('analyze: usage only (no variables)', () => {
     ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3),
     sample({ text: 'rgb(230, 126, 34)', textArea: 1500, textBackground: 'rgb(253, 253, 253)', interactive: true }),
     sample({ background: 'rgb(22, 160, 133)', backgroundArea: 120_000, text: 'rgb(255, 255, 255)', textArea: 5000, textBackground: 'rgb(22, 160, 133)' }),
-    ...Array.from({ length: 3 }, () => sample({ text: 'rgb(22, 160, 133)', textArea: 600, textBackground: 'rgb(253, 253, 253)', interactive: true })),
+    ...buttons('rgb(22, 160, 133)', 'rgb(255, 255, 255)', 3),
     sample({ text: 'rgb(192, 57, 43)', textArea: 6000, textBackground: 'rgb(253, 253, 253)', border: 'rgb(231, 76, 60)', borderArea: 1500 }),
     sample({ background: 'rgb(238, 238, 238)', backgroundArea: 90_000 }),
   ];
@@ -223,6 +223,7 @@ describe('analyze: restraint', () => {
       coverage: 0,
       colorVariables: 0,
       binding: { offHueNamed: [], cappedVariables: 0, cappedLiterals: 0 },
+      nothingToTheme: { reason: 'neutral', colors: [] },
     });
   });
 
@@ -272,5 +273,241 @@ describe('analyze: restraint', () => {
     expect(roles.accent?.literals).toHaveLength(1);
     expect(roles.primary?.literals).toHaveLength(1);
     expect(roles.accent?.literals[0]).not.toBe(roles.primary?.literals[0]);
+  });
+});
+
+describe('analyze: status colours never join a brand role', () => {
+  /** Shoelace: the danger scale is the red palette, reached through aliases; an orange secondary sits near it in hue. */
+  const shoelace = (withDangerAliases: boolean): AnalysisInput => ({
+    rules: [
+      rule(':root', {
+        '--sl-color-sky-600': '#0284c7',
+        '--sl-color-red-600': '#dc2626',
+        '--sl-color-red-700': '#b91c1c',
+        '--sl-color-primary-600': 'var(--sl-color-sky-600)',
+        '--secondary': '#cd491c',
+        ...(withDangerAliases ? { '--sl-color-danger-600': 'var(--sl-color-red-600)', '--sl-color-danger-700': 'var(--sl-color-red-700)' } : {}),
+      }),
+      rule('.button--danger', { 'background-color': 'var(--sl-color-danger-600)' }),
+    ],
+    samples: [...bodySamples, ...buttons('rgb(2, 132, 199)', 'rgb(255, 255, 255)'), ...buttons('rgb(205, 73, 28)', 'rgb(255, 255, 255)')],
+    page: WHITE_PAGE,
+  });
+
+  it('keeps a palette scale that danger aliases point at out of a nearby-hue role (Shoelace)', () => {
+    const { roles } = analyze(shoelace(true));
+    expect(roles.primary?.source).toBe('#0284c7');
+    expect(roles.secondary?.source).toBe('#cd491c');
+    expect(names(roles.secondary)).not.toContain('--sl-color-red-600@:root');
+    expect(names(roles.secondary)).not.toContain('--sl-color-red-700@:root');
+  });
+
+  it('lets the same scale join by hue when nothing marks it as status (control)', () => {
+    const { roles } = analyze(shoelace(false));
+    expect(names(roles.secondary)).toContain('--sl-color-red-600@:root');
+  });
+
+  it('keeps a red brand red: the step the brand name points at stays, the danger-only step does not', () => {
+    const { roles } = analyze({
+      rules: [
+        rule(':root', {
+          '--red-600': '#dc2626',
+          '--red-700': '#b91c1c',
+          '--primary': 'var(--red-600)',
+          '--danger': 'var(--red-600)',
+          '--danger-hover': 'var(--red-700)',
+        }),
+        rule('.btn-danger', { 'background-color': '#dc2626' }),
+      ],
+      samples: [...bodySamples, ...buttons('rgb(220, 38, 38)', 'rgb(255, 255, 255)')],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#dc2626');
+    expect(names(roles.primary)).toContain('--red-600@:root');
+    expect(names(roles.primary)).not.toContain('--red-700@:root');
+    expect(roles.primary?.literals).toContain('#dc2626');
+  });
+
+  it('never guesses an unnamed secondary from a status scale', () => {
+    const input = (alias: boolean): AnalysisInput => ({
+      rules: [
+        rule(':root', { '--primary': '#2563eb', '--green-600': '#16a34a', ...(alias ? { '--fg-success': 'var(--green-600)' } : {}) }),
+        rule('.tag', { 'background-color': 'var(--green-600)' }),
+      ],
+      samples: [...bodySamples, ...buttons('rgb(37, 99, 235)', 'rgb(255, 255, 255)', 3), ...buttons('rgb(22, 163, 74)', 'rgb(255, 255, 255)', 3)],
+      page: WHITE_PAGE,
+    });
+    expect(analyze(input(false)).roles.secondary?.source).toBe('#16a34a');
+    expect(analyze(input(true)).roles.secondary).toBeUndefined();
+  });
+});
+
+describe('analyze: a grey primary that is also the text colour (shadcn)', () => {
+  const rules = [
+    rule(':root', {
+      '--background': '#fff',
+      '--foreground': '#000',
+      '--primary': '#000',
+      '--primary-foreground': '#fff',
+      '--color-primary': 'var(--primary)',
+    }),
+    rule('.dark', { '--primary': '#e5e5e5', '--primary-foreground': '#171717' }),
+    rule('.bg-primary', { 'background-color': 'var(--primary)' }),
+    rule('.hover\\:bg-primary\\/90:hover', { 'background-color': 'color-mix(in oklab, var(--primary) 90%, transparent)' }),
+    rule('.bg-brand', { background: 'var(--color-primary)' }),
+    rule('.text-primary', { color: 'var(--primary)' }),
+    rule('.text-primary-foreground', { color: 'var(--primary-foreground)' }),
+  ];
+  const page = { background: 'rgb(255, 255, 255)', text: 'rgb(0, 0, 0)' };
+  const headings = [
+    sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
+    sample({ text: 'rgb(0, 0, 0)', textArea: 40_000, textBackground: 'rgb(255, 255, 255)' }),
+    sample({ text: 'rgb(0, 0, 0)', textArea: 2_000, textBackground: 'rgb(255, 255, 255)', interactive: true }),
+  ];
+
+  it('re-declares the primary only on the rules that fill with it, keeping where the host declares it', () => {
+    const { roles } = analyze({ rules, samples: headings, page });
+    expect(roles.primary?.source).toBe('#000000');
+    expect(roles.primary?.variables).toEqual([
+      { name: '--primary', scope: '.bg-primary', value: '#000', hostScope: ':root' },
+      { name: '--primary', scope: '.hover\\:bg-primary\\/90:hover', value: '#000', hostScope: ':root' },
+      { name: '--color-primary', scope: '.bg-brand', value: '#000000', hostScope: ':root' },
+    ]);
+    expect(names(roles.primary, 'foregroundVariables')).toEqual([
+      '--primary-foreground@.bg-primary',
+      '--primary-foreground@.hover\\:bg-primary\\/90:hover',
+      '--primary-foreground@.bg-brand',
+    ]);
+  });
+
+  it('keeps document-wide bindings for a grey primary that mostly fills controls', () => {
+    const fills = [...headings, ...buttons('rgb(0, 0, 0)', 'rgb(255, 255, 255)', 20)];
+    const { roles } = analyze({ rules, samples: fills, page });
+    expect(names(roles.primary)).toEqual(['--primary@:root', '--primary@.dark']);
+  });
+});
+
+describe('analyze: a near-black primary whose ramp is also the text ramp (PrimeNG noir)', () => {
+  const rules = [
+    rule(':root', {
+      '--p-surface-600': '#475569',
+      '--p-surface-950': '#020617',
+      '--p-primary-600': '#475569',
+      '--p-primary-800': '#1e293b',
+      '--p-primary-950': '#020617',
+      '--p-primary-color': 'var(--p-primary-950)',
+      '--p-primary-contrast-color': '#ffffff',
+      '--primary-text-color': 'var(--p-primary-600)',
+    }),
+    rule('.p-button', { background: 'var(--p-primary-color)', color: 'var(--p-primary-contrast-color)' }),
+    rule('.p-button:hover', { background: 'var(--p-primary-800)' }),
+    rule('.bg-primary-600', { 'background-color': 'var(--p-primary-600)' }),
+    rule('.menu a.active', { color: 'var(--primary-text-color)' }),
+  ];
+  const page = { background: 'rgb(255, 255, 255)', text: 'rgb(2, 6, 23)' };
+  const samples = [
+    sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
+    sample({ text: 'rgb(71, 85, 105)', textArea: 20_000, textBackground: 'rgb(255, 255, 255)' }),
+    ...Array.from({ length: 4 }, () => sample({ text: 'rgb(71, 85, 105)', textArea: 600, textBackground: 'rgb(255, 255, 255)', interactive: true })),
+    ...Array.from({ length: 20 }, () =>
+      sample({ background: 'rgb(2, 6, 23)', backgroundArea: 4000, text: 'rgb(255, 255, 255)', textArea: 800, textBackground: 'rgb(2, 6, 23)', interactive: true }),
+    ),
+  ];
+
+  it('keeps the fills document-wide but places the text steps only on the rules that fill with them', () => {
+    const { roles } = analyze({ rules, samples, page });
+    expect(roles.primary?.source).toBe('#020617');
+    expect(roles.primary?.variables).toEqual([
+      { name: '--p-primary-800', scope: ':root', value: '#1e293b' },
+      { name: '--p-primary-950', scope: ':root', value: '#020617' },
+      { name: '--p-primary-600', scope: '.bg-primary-600', value: '#475569', hostScope: ':root' },
+    ]);
+    expect(names(roles.primary, 'foregroundVariables')).toEqual(['--p-primary-contrast-color@:root']);
+  });
+});
+
+describe('analyze: nothing to theme', () => {
+  const greyPage = [
+    sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
+    sample({ text: 'rgb(24, 24, 27)', textArea: 40_000, textBackground: 'rgb(255, 255, 255)' }),
+    ...buttons('rgb(24, 24, 27)', 'rgb(255, 255, 255)', 4),
+  ];
+
+  it('says a black-and-white design is neutral', () => {
+    const result = analyze({
+      rules: [rule(':root', { '--color-zinc-900': '#18181b' }), rule('.btn', { background: 'var(--color-zinc-900)' })],
+      samples: greyPage,
+      page: { background: 'rgb(255, 255, 255)', text: 'rgb(24, 24, 27)' },
+    });
+    expect(result.roles.primary).toBeUndefined();
+    expect(result.nothingToTheme).toEqual({ reason: 'neutral', colors: [] });
+  });
+
+  it('names a brand colour only an HTML attribute paints as unreachable', () => {
+    const result = analyze({
+      rules: [rule('body', { color: '#000' }), rule('a', { color: '#828282' })],
+      samples: [
+        ...greyPage,
+        sample({ background: 'rgb(255, 102, 0)', backgroundArea: 30_000 }),
+        ...Array.from({ length: 5 }, () => sample({ text: 'rgb(130, 130, 130)', textArea: 400, textBackground: 'rgb(255, 255, 255)', interactive: true })),
+      ],
+      page: { background: 'rgb(255, 255, 255)', text: 'rgb(0, 0, 0)' },
+    });
+    expect(result.roles.primary).toBeUndefined();
+    expect(result.nothingToTheme).toEqual({ reason: 'unreachable', colors: ['#ff6600'] });
+  });
+
+  it('is null once a brand role is found', () => {
+    const result = analyze({
+      rules: [rule('.btn', { background: '#e67e22' })],
+      samples: [...greyPage, ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3)],
+      page: WHITE_PAGE,
+    });
+    expect(result.roles.primary?.source).toBe('#e67e22');
+    expect(result.nothingToTheme).toBeNull();
+  });
+});
+
+describe('analyze: declarations in a @media block that does not apply now (Django dark scheme)', () => {
+  const rules = [
+    rule(':root', { '--primary': '#44b78b', '--card-bg': '#c9f0dd', '--card-dark': '#0c4b33' }),
+    rule('html:not([data-theme="light"])', { '--card-bg': '#0c4b33', '--only-dark': '#2b8c67' }, true),
+    rule('.btn', { background: 'var(--primary)' }),
+  ];
+  const samples = [...bodySamples, ...buttons('rgb(68, 183, 139)', 'rgb(255, 255, 255)', 6)];
+  const readActiveValues = () => new Map([['--primary', '#44b78b'], ['--card-bg', '#c9f0dd'], ['--card-dark', '#0c4b33']]);
+
+  it('binds no declaration that would replace, unconditionally, the value the page takes now', () => {
+    const { roles } = analyze({ rules, samples, page: WHITE_PAGE, readActiveValues });
+    expect(names(roles.primary)).toContain('--card-bg@:root');
+    expect(names(roles.primary)).not.toContain('--card-bg@html:not([data-theme="light"])');
+    // A name the page takes from nowhere else stays bound: it can clobber nothing.
+    expect(names(roles.primary)).toContain('--only-dark@html:not([data-theme="light"])');
+  });
+});
+
+describe('analyze: where a brand role is written as text (textOn)', () => {
+  const rules = [
+    rule(':root', { '--blue': '#3776ab', '--band': '#1c3b56', '--yellow': '#ffd343' }),
+    rule('.btn', { background: 'var(--blue)' }),
+    rule('.cta', { background: 'var(--yellow)' }),
+    rule('.band h1', { color: 'var(--yellow)' }),
+  ];
+  const samples = [
+    ...bodySamples,
+    ...buttons('rgb(55, 118, 171)', 'rgb(255, 255, 255)', 8),
+    ...buttons('rgb(255, 211, 67)', 'rgb(77, 77, 77)', 4),
+    sample({ background: 'rgb(28, 59, 86)', backgroundArea: 200_000 }),
+    sample({ text: 'rgb(255, 211, 67)', textArea: 9000, textBackground: 'rgb(28, 59, 86)' }),
+    sample({ text: 'rgb(255, 211, 67)', textArea: 3000, textBackground: 'rgb(28, 59, 86)', interactive: true }),
+    sample({ text: 'rgb(255, 211, 67)', textArea: 500, textBackground: 'rgb(255, 255, 255)' }),
+  ];
+
+  it('records the readable pairs, heaviest first, and not the grey labels the ramp sits under', () => {
+    const { roles } = analyze({ rules, samples, page: WHITE_PAGE });
+    expect(roles.secondary?.source).toBe('#ffd343');
+    // Yellow on white (1.5:1) was never readable; the grey label on the yellow button is not the role written as text.
+    expect(roles.secondary?.textOn).toEqual([{ text: '#ffd343', background: '#1c3b56' }]);
+    expect(roles.primary?.textOn).toBeUndefined();
   });
 });

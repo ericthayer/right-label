@@ -1,0 +1,31 @@
+{
+  "name": "right-label-example-angular",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "ng serve",
+    "build": "ng build",
+    "typecheck": "ngc -p tsconfig.app.json --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "~22.3.0",
+    "@angular/compiler": "~22.3.0",
+    "@angular/core": "~22.3.0",
+    "@angular/platform-browser": "~22.3.0",
+    "@angular/platform-server": "~22.3.0",
+    "@angular/router": "~22.3.0",
+    "@angular/ssr": "~22.3.1",
+    "@right-label/core": "file:../.packs/core.tgz",
+    "@right-label/detect": "file:../.packs/detect.tgz",
+    "@right-label/runtime": "file:../.packs/runtime.tgz",
+    "@right-label/server": "file:../.packs/server.tgz",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "~22.3.1",
+    "@angular/cli": "~22.3.1",
+    "@angular/compiler-cli": "~22.3.0",
+    "typescript": "~6.0.2"
+  }
+}

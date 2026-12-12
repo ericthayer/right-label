@@ -7,7 +7,17 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import type { PageOptions } from './args.js';
 import { CliError } from './errors.js';
-import { FETCH_BRIDGE, PAGE_GLOBAL, type CheckedPage, type PageApi, type ProbeRequest, type ScannedPage } from './types.js';
+import { createStylesheetFetcher, type StylesheetFetcher } from './stylesheet-fetch.js';
+import {
+  PAGE_GLOBAL,
+  type CheckedPage,
+  type PageApi,
+  type ProbeRequest,
+  type ScanReport,
+  type ScannedPage,
+  type StylesheetTexts,
+  type WithMissing,
+} from './types.js';
 
 interface PwResponse {
   status(): number;
@@ -20,7 +30,6 @@ interface PwPage {
   waitForTimeout(ms: number): Promise<void>;
   addScriptTag(options: { content: string }): Promise<unknown>;
   evaluate<R, A>(fn: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
-  exposeFunction(name: string, fn: (href: string) => Promise<string>): Promise<void>;
 }
 interface PwContext {
   newPage(): Promise<PwPage>;
@@ -38,8 +47,10 @@ const INSTALL_HINT =
   'Playwright is required: npm i -D playwright && npx playwright install chromium (it is an optional peer dependency of @right-label/cli)';
 const NETWORK_IDLE_MS = 10_000;
 const SETTLE_MS = 500;
-const STYLESHEET_TIMEOUT_MS = 15_000;
-const MAX_STYLESHEET_BYTES = 5 * 1024 * 1024;
+/** Rounds of fetching sheets the page asked for: its own sheets, then nested `@import`s. */
+const MAX_FETCH_ROUNDS = 6;
+/** Stylesheets fetched per page, all rounds together. */
+const MAX_FETCHED_SHEETS = 300;
 
 function isChromium(value: unknown): value is PwChromium {
   return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'launch') === 'function';
@@ -85,19 +96,26 @@ async function verifyStorageState(path: string): Promise<void> {
 }
 
 /**
- * Fetches a stylesheet the page cannot read (cross-origin without CORS), like
- * the extension's service worker: http(s) only, no cookies, CSS only, capped.
+ * Runs a page-side read until it stops asking for stylesheets it could not
+ * read, fetching each one from Node under the rules in stylesheet-fetch.ts.
  */
-export async function fetchStylesheet(href: string): Promise<string> {
-  const url = new URL(href);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('unsupported protocol');
-  const response = await fetch(url, { signal: AbortSignal.timeout(STYLESHEET_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`status ${response.status}`);
-  const type = response.headers.get('content-type') ?? '';
-  if (!/text\/css/i.test(type) && !/\.css$/i.test(url.pathname)) throw new Error('not a stylesheet');
-  const text = await response.text();
-  if (text.length > MAX_STYLESHEET_BYTES) throw new Error('stylesheet too large');
-  return text;
+async function withStylesheets<T>(
+  fetchSheet: StylesheetFetcher,
+  read: (texts: StylesheetTexts) => Promise<WithMissing<T>>,
+): Promise<T> {
+  const texts: Record<string, string | null> = {};
+  let outcome = await read(texts);
+  for (let round = 0; round < MAX_FETCH_ROUNDS && outcome.missing.length > 0; round++) {
+    const room = MAX_FETCHED_SHEETS - Object.keys(texts).length;
+    const wanted = outcome.missing.filter((href) => !Object.hasOwn(texts, href)).slice(0, Math.max(0, room));
+    if (wanted.length === 0) break;
+    const fetched = await Promise.all(wanted.map(fetchSheet));
+    wanted.forEach((href, i) => {
+      texts[href] = fetched[i] ?? null;
+    });
+    outcome = await read(texts);
+  }
+  return outcome.result;
 }
 
 export interface Session {
@@ -112,7 +130,7 @@ export async function openSession(options: PageOptions, log: (line: string) => v
   if (options.storageState !== undefined) await verifyStorageState(options.storageState);
   const browser = await chromium.launch({ headless: true });
 
-  async function withPage<T>(url: string, read: (page: PwPage) => Promise<T>): Promise<T> {
+  async function withPage<T>(url: string, read: (page: PwPage, fetchSheet: StylesheetFetcher) => Promise<T>): Promise<T> {
     const context = await browser.newContext({
       viewport: options.viewport,
       deviceScaleFactor: 1,
@@ -123,7 +141,6 @@ export async function openSession(options: PageOptions, log: (line: string) => v
     });
     try {
       const page = await context.newPage();
-      await page.exposeFunction(FETCH_BRIDGE, fetchStylesheet);
       const response = await page.goto(url, { waitUntil: 'load', timeout: options.timeoutMs }).catch((error: unknown) => {
         throw new CliError(`cannot load ${url}: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`);
       });
@@ -140,26 +157,39 @@ export async function openSession(options: PageOptions, log: (line: string) => v
       await page.evaluate(() => document.fonts.ready.then(() => true), null);
       await page.waitForTimeout(SETTLE_MS);
       await page.addScriptTag({ content: bundle });
-      return await read(page);
+      // Private addresses are allowed only on the host the user named.
+      const fetchOnce = createStylesheetFetcher([url]);
+      const cache = new Map<string, Promise<string | null>>();
+      const fetchSheet: StylesheetFetcher = (href) => {
+        const known = cache.get(href) ?? fetchOnce(href);
+        cache.set(href, known);
+        return known;
+      };
+      return await read(page, fetchSheet);
     } finally {
       await context.close();
     }
   }
 
+  const scanPage = (page: PwPage, texts: StylesheetTexts): Promise<WithMissing<ScanReport>> =>
+    page.evaluate(([global, given]) => (Reflect.get(globalThis, global) as PageApi).scan(given), [PAGE_GLOBAL, texts] as const);
+
   return {
     scan: (url) =>
-      withPage(url, async (page) => {
+      withPage(url, async (page, fetchSheet) => {
         log(`scanning ${url}`);
-        const report = await page.evaluate((global) => (Reflect.get(globalThis, global) as PageApi).scan(true), PAGE_GLOBAL);
+        const report = await withStylesheets(fetchSheet, (texts) => scanPage(page, texts));
         return { url, report };
       }),
     check: (url, request) =>
-      withPage(url, async (page) => {
+      withPage(url, async (page, fetchSheet) => {
         log(`checking ${url}`);
-        const report = await page.evaluate((global) => (Reflect.get(globalThis, global) as PageApi).scan(true), PAGE_GLOBAL);
-        const probe = await page.evaluate(
-          ([global, ask]) => (Reflect.get(globalThis, global) as PageApi).probe(ask, true),
-          [PAGE_GLOBAL, request] as const,
+        const report = await withStylesheets(fetchSheet, (texts) => scanPage(page, texts));
+        const probe = await withStylesheets(fetchSheet, (texts) =>
+          page.evaluate(
+            ([global, ask, given]) => (Reflect.get(globalThis, global) as PageApi).probe(ask, given),
+            [PAGE_GLOBAL, request, texts] as const,
+          ),
         );
         return { url, report, probe };
       }),

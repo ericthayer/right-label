@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contextOf } from './sample-dom.js';
+import { contextOf, variantOf } from './sample-dom.js';
 
 function element(html: string): Element {
   const host = document.createElement('div');
@@ -34,5 +34,35 @@ describe('contextOf', () => {
       expect(contextOf(element(html), null, true), html).toBeNull();
     }
     expect(contextOf(element('<span></span>'), 'code', false)).toBe('code');
+  });
+});
+
+describe('variantOf', () => {
+  it('spots severity and palette variants that are not a brand role', () => {
+    for (const html of [
+      '<button class="p-button p-button-help">Help</button>',
+      '<button class="p-button p-button-contrast">Go</button>',
+      '<button class="btn--help">Go</button>',
+      '<button class="ui purple button">Go</button>',
+      '<button data-p-severity="help">Help</button>',
+      '<div data-palette="pink"></div>',
+      '<div data-color-palette="cyan"></div>',
+    ]) {
+      expect(variantOf(element(html), false), html).toBe(true);
+    }
+  });
+
+  it('leaves brand roles, styles and ordinary classes alone, and inherits a parent variant', () => {
+    for (const html of [
+      '<button class="p-button">Save</button>',
+      '<button class="p-button p-button-secondary" data-p-severity="secondary">Go</button>',
+      '<button data-palette="primary">Go</button>',
+      '<button class="ui primary button">Go</button>',
+      '<a class="helpful text-purple-600 bg-blue-500 hover:purple">Docs</a>',
+      '<button data-variant="outline">Go</button>',
+    ]) {
+      expect(variantOf(element(html), false), html).toBe(false);
+    }
+    expect(variantOf(element('<span></span>'), true)).toBe(true);
   });
 });

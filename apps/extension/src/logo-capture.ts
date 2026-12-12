@@ -60,6 +60,9 @@ function sourceOf(doc: Document, slot: LogoSlot, element: Element): string | nul
       const markup = new XMLSerializer().serializeToString(element);
       return markup.length > MAX_CAPTURE_BYTES ? null : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
     }
+    case 'text':
+      // A text wordmark has no image to capture.
+      return null;
   }
 }
 

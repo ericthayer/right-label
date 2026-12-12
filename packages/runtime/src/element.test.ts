@@ -78,6 +78,28 @@ describe('<right-label-theme>', () => {
     expect(element.childNodes).toHaveLength(0);
   });
 
+  it('passes its nonce to the fallback <style>', async () => {
+    vi.stubGlobal(
+      'CSSStyleSheet',
+      class {
+        constructor() {
+          throw new TypeError('Illegal constructor');
+        }
+      },
+    );
+    const element = document.createElement('right-label-theme') as RightLabelThemeElement;
+    const events: Event[] = [];
+    element.addEventListener('theme-applied', (event) => events.push(event));
+    element.nonce = 'ZWxlbWVudA=='; // happy-dom does not reflect the attribute into the property
+    element.setAttribute('token-map', '/map.json');
+    element.setAttribute('src', '/theme.json');
+    document.body.append(element);
+    request('/theme.json').respond(spec('#e11d48'));
+    request('/map.json').respond(TOKEN_MAP);
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    expect(document.querySelector<HTMLStyleElement>('style[data-right-label]')?.nonce).toBe('ZWxlbWVudA==');
+  });
+
   it('detects when no token-map is given', async () => {
     detectTokenMap.mockResolvedValue(TOKEN_MAP);
     const { events } = mount({ src: '/theme.json' });
