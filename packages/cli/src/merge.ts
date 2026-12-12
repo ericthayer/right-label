@@ -61,10 +61,15 @@ function addVariables(
   for (const variable of variables ?? []) {
     const existing = into.get(variableKey(variable));
     if (!existing) {
-      const { name, scope, value, channel } = variable;
-      into.set(variableKey(variable), channel === undefined ? { name, scope, value } : { name, scope, value, channel });
-    }
-    else if (!sameValue(existing.value, variable.value)) {
+      const { name, scope, value, channel, hostScope } = variable;
+      into.set(variableKey(variable), {
+        name,
+        scope,
+        value,
+        ...(channel === undefined ? {} : { channel }),
+        ...(hostScope === undefined ? {} : { hostScope }),
+      });
+    } else if (!sameValue(existing.value, variable.value)) {
       notes.push({
         kind: 'variable-conflict',
         message: `${role}: ${variableKey(variable)} is "${existing.value}" on the first page that declares it but "${variable.value}" on ${url}; kept the first`,

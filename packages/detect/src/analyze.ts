@@ -2,7 +2,7 @@
 import type { ColorRole, RoleBinding } from '@right-label/core';
 import { buildRoleBindings, computeCoverage, type BindingInput, type BindingStats } from './bindings.js';
 import type { ElementSample, RuleRecord } from './model.js';
-import { selectRoleSources } from './roles.js';
+import { nothingToTheme, selectRoleSources, type NothingToTheme } from './roles.js';
 import { discoverSplitColors } from './channels.js';
 import { aggregateUsage, type PageColors } from './usage.js';
 import { collectRawVariables, discoverLiterals, resolveVariables, VariableResolver } from './variables.js';
@@ -22,6 +22,8 @@ export interface Analysis {
   readonly colorVariables: number;
   /** What binding left out: off-hue named variables, capped bindings. */
   readonly binding: BindingStats;
+  /** Set when no brand role was found: why auto mode cannot theme this page. */
+  readonly nothingToTheme: NothingToTheme | null;
 }
 
 export function analyze(input: AnalysisInput): Analysis {
@@ -31,9 +33,16 @@ export function analyze(input: AnalysisInput): Analysis {
   const variables = resolveVariables(raw, resolver, active);
   const { literals, pairings } = discoverLiterals(input.rules, resolver);
   const usage = aggregateUsage(input.samples, input.page);
-  const sources = selectRoleSources({ variables, literals, usage });
+  const roleInput = { variables, literals, usage };
+  const sources = selectRoleSources(roleInput);
   const splitColors = discoverSplitColors(raw);
-  const bindingInput: BindingInput = { sources, variables, literals, pairings, usage, splitColors };
+  const bindingInput: BindingInput = { sources, variables, literals, pairings, usage, splitColors, rules: input.rules };
   const { roles, stats } = buildRoleBindings(bindingInput);
-  return { roles, coverage: computeCoverage(roles, bindingInput), colorVariables: variables.length, binding: stats };
+  return {
+    roles,
+    coverage: computeCoverage(roles, bindingInput),
+    colorVariables: variables.length,
+    binding: stats,
+    nothingToTheme: nothingToTheme(roleInput, sources),
+  };
 }

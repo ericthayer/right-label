@@ -43,8 +43,14 @@ function roleEntries(map: TokenMap): [ColorRole, RoleBinding][] {
   return Object.entries(map.roles).filter((entry): entry is [ColorRole, RoleBinding] => entry[1] !== undefined);
 }
 
+/**
+ * Every variable a role binds, as the host declares it: a binding placed on a
+ * rule's selector (`hostScope`) is looked up where the host declares it.
+ */
 function allVariables(binding: RoleBinding): VariableBinding[] {
-  return [...binding.variables, ...(binding.foregroundVariables ?? [])];
+  return [...binding.variables, ...(binding.foregroundVariables ?? [])].map((variable) =>
+    typeof variable.hostScope === 'string' ? { name: variable.name, scope: variable.hostScope, value: variable.value } : variable,
+  );
 }
 
 /**

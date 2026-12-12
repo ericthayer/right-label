@@ -9,6 +9,7 @@ function boundKeys(bindings: readonly VariableBinding[]): Set<string> {
   const keys = new Set<string>();
   for (const binding of bindings) {
     keys.add(`${binding.name}|${binding.scope}`);
+    if (binding.hostScope !== undefined) keys.add(`${binding.name}|${binding.hostScope}`);
     if (binding.scope.includes(', ')) for (const scope of binding.scope.split(', ')) keys.add(`${binding.name}|${scope}`);
   }
   return keys;

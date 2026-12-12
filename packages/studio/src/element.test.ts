@@ -216,6 +216,22 @@ describe('<right-label-studio> contrast notice', () => {
     expect(fixed.hidden).toBe(true);
   });
 
+  it('says when the page has nothing to theme, and clears once a brand role is known', async () => {
+    vi.useFakeTimers();
+    const studio = mount();
+    studio.tokenMap = { ...TOKEN_MAP, roles: { surface: { source: '#ffffff', variables: [], literals: [] } } };
+    studio.spec = { ...SPEC, colors: { primary: '#e8590c' } };
+    await vi.advanceTimersByTimeAsync(200);
+    const empty = q(studio, '[data-ref="emptyNotice"]');
+    expect(empty.hidden).toBe(false);
+    expect(empty.classList.contains('notice-warn')).toBe(true);
+    expect(q(studio, '[data-ref="emptyText"]').textContent).toContain('No brand color was found on this page that a theme can change');
+    expect(q(studio, '[data-ref="notices"]').classList.contains('has-items')).toBe(true);
+    studio.tokenMap = TOKEN_MAP;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(empty.hidden).toBe(true);
+  });
+
   it('shows a distinct warning for pairs it cannot fix', async () => {
     vi.useFakeTimers();
     const studio = mount();

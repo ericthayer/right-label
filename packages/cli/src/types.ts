@@ -14,6 +14,11 @@ export interface ScanStats {
   readonly truncated: boolean;
   readonly cappedBindings: number;
   readonly offHueVariables: readonly string[];
+  /** Set when detect found no brand role on the page, with why (detect's `DetectionStats.nothingToTheme`). */
+  readonly nothingToTheme?: {
+    readonly reason: 'neutral' | 'unreachable';
+    readonly colors: readonly string[];
+  };
 }
 
 /** One detection run on one page, as detect's `detectWithReport` returns it. */

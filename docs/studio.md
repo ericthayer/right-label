@@ -88,7 +88,7 @@ before `defineStudioElement()` runs are picked up when the element upgrades.
 | Property | Type | Notes |
 |---|---|---|
 | `spec` | `ThemeSpec` | The tenant's saved theme. Setting it fires no event and makes it the Reset point. An invalid value becomes an empty theme. |
-| `tokenMap` | `TokenMap \| null` | Your app's pinned map. It gives the studio your current colours, the coverage meter and contrast notices. Without it, colours can still be edited but nothing is checked. |
+| `tokenMap` | `TokenMap \| null` | Your app's pinned map. It gives the studio your current colours, the coverage meter and contrast notices, and a "Nothing to theme" notice when it holds no primary, secondary or accent. Without it, colours can still be edited but nothing is checked. |
 | `currentLogoSrc` | `string \| null` | Your own logo, shown as "Current" next to the tenant's. |
 | `origin` | `string` | Shown in the panel header (reflects the `origin` attribute). Usually your product's name or host. |
 | `variant` | `'panel' \| 'embedded'` | Reflects the `variant` attribute. |

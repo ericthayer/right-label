@@ -115,7 +115,7 @@ CLI says so on stderr.
 The map is yours now. Typical edits:
 
 - **Wrong role.** Move a binding to the right role, or delete a role you do not want tenants to change.
-- **Missing variables.** Add the ones the review flagged as off-hue or capped if they should follow the brand: `{ "name": "--brand-600", "scope": ":root", "value": "#1d4ed8" }`. `scope` is the selector the variable is declared on, as written in your CSS; `value` is the declared value.
+- **Missing variables.** Add the ones the review flagged as off-hue or capped if they should follow the brand: `{ "name": "--brand-600", "scope": ":root", "value": "#1d4ed8" }`. `scope` is the selector the variable is declared on, as written in your CSS; `value` is the declared value. A binding with `hostScope` is one detect placed on the selector of a rule that paints with the variable (a black or grey `--primary` that is also your text colour, so only what that rule fills takes the brand): `scope` is that rule's selector and `hostScope` is where your CSS declares the variable.
 - **Literals.** `literals` are hard-coded colours (canonical hex) the runtime rewrites in the live CSSOM. Remove any that are not brand colours (a status red, a chart colour).
 - **Logo slots.** Keep one `header` slot for the real logo and delete the rest; tighten its `selector` to something stable (`header [data-logo]` beats `div:nth-child(2) > img`). `width` and `height` are the rendered box `check` compares against.
 
@@ -157,7 +157,7 @@ drift.
 
 | Code | Severity | Fails when |
 |---|---|---|
-| `variable-missing` | error | A mapped variable is declared on its scope on none of the checked pages. |
+| `variable-missing` | error | A mapped variable is declared on its scope (its `hostScope`, when it has one) on none of the checked pages. |
 | `variable-changed` | error | It is declared, but no page declares the pinned value (same colour within one channel step counts as unchanged). |
 | `source-changed` | error | A role's source colour appears on none of the pages (stylesheets, painted colours, the canvas) and detect no longer reads any role with that source. The message says what detect reads now. |
 | `logo-invalid` | error | The browser rejects a slot's selector. |

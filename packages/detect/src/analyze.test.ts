@@ -98,7 +98,7 @@ describe('analyze: usage only (no variables)', () => {
     ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3),
     sample({ text: 'rgb(230, 126, 34)', textArea: 1500, textBackground: 'rgb(253, 253, 253)', interactive: true }),
     sample({ background: 'rgb(22, 160, 133)', backgroundArea: 120_000, text: 'rgb(255, 255, 255)', textArea: 5000, textBackground: 'rgb(22, 160, 133)' }),
-    ...Array.from({ length: 3 }, () => sample({ text: 'rgb(22, 160, 133)', textArea: 600, textBackground: 'rgb(253, 253, 253)', interactive: true })),
+    ...buttons('rgb(22, 160, 133)', 'rgb(255, 255, 255)', 3),
     sample({ text: 'rgb(192, 57, 43)', textArea: 6000, textBackground: 'rgb(253, 253, 253)', border: 'rgb(231, 76, 60)', borderArea: 1500 }),
     sample({ background: 'rgb(238, 238, 238)', backgroundArea: 90_000 }),
   ];
@@ -223,6 +223,7 @@ describe('analyze: restraint', () => {
       coverage: 0,
       colorVariables: 0,
       binding: { offHueNamed: [], cappedVariables: 0, cappedLiterals: 0 },
+      nothingToTheme: { reason: 'neutral', colors: [] },
     });
   });
 
@@ -338,5 +339,92 @@ describe('analyze: status colours never join a brand role', () => {
     });
     expect(analyze(input(false)).roles.secondary?.source).toBe('#16a34a');
     expect(analyze(input(true)).roles.secondary).toBeUndefined();
+  });
+});
+
+describe('analyze: a grey primary that is also the text colour (shadcn)', () => {
+  const rules = [
+    rule(':root', {
+      '--background': '#fff',
+      '--foreground': '#000',
+      '--primary': '#000',
+      '--primary-foreground': '#fff',
+      '--color-primary': 'var(--primary)',
+    }),
+    rule('.dark', { '--primary': '#e5e5e5', '--primary-foreground': '#171717' }),
+    rule('.bg-primary', { 'background-color': 'var(--primary)' }),
+    rule('.hover\\:bg-primary\\/90:hover', { 'background-color': 'color-mix(in oklab, var(--primary) 90%, transparent)' }),
+    rule('.bg-brand', { background: 'var(--color-primary)' }),
+    rule('.text-primary', { color: 'var(--primary)' }),
+    rule('.text-primary-foreground', { color: 'var(--primary-foreground)' }),
+  ];
+  const page = { background: 'rgb(255, 255, 255)', text: 'rgb(0, 0, 0)' };
+  const headings = [
+    sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
+    sample({ text: 'rgb(0, 0, 0)', textArea: 40_000, textBackground: 'rgb(255, 255, 255)' }),
+    sample({ text: 'rgb(0, 0, 0)', textArea: 2_000, textBackground: 'rgb(255, 255, 255)', interactive: true }),
+  ];
+
+  it('re-declares the primary only on the rules that fill with it, keeping where the host declares it', () => {
+    const { roles } = analyze({ rules, samples: headings, page });
+    expect(roles.primary?.source).toBe('#000000');
+    expect(roles.primary?.variables).toEqual([
+      { name: '--primary', scope: '.bg-primary', value: '#000', hostScope: ':root' },
+      { name: '--primary', scope: '.hover\\:bg-primary\\/90:hover', value: '#000', hostScope: ':root' },
+      { name: '--color-primary', scope: '.bg-brand', value: '#000000', hostScope: ':root' },
+    ]);
+    expect(names(roles.primary, 'foregroundVariables')).toEqual([
+      '--primary-foreground@.bg-primary',
+      '--primary-foreground@.hover\\:bg-primary\\/90:hover',
+      '--primary-foreground@.bg-brand',
+    ]);
+  });
+
+  it('keeps document-wide bindings for a grey primary that mostly fills controls', () => {
+    const fills = [...headings, ...buttons('rgb(0, 0, 0)', 'rgb(255, 255, 255)', 20)];
+    const { roles } = analyze({ rules, samples: fills, page });
+    expect(names(roles.primary)).toEqual(['--primary@:root', '--primary@.dark']);
+  });
+});
+
+describe('analyze: nothing to theme', () => {
+  const greyPage = [
+    sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
+    sample({ text: 'rgb(24, 24, 27)', textArea: 40_000, textBackground: 'rgb(255, 255, 255)' }),
+    ...buttons('rgb(24, 24, 27)', 'rgb(255, 255, 255)', 4),
+  ];
+
+  it('says a black-and-white design is neutral', () => {
+    const result = analyze({
+      rules: [rule(':root', { '--color-zinc-900': '#18181b' }), rule('.btn', { background: 'var(--color-zinc-900)' })],
+      samples: greyPage,
+      page: { background: 'rgb(255, 255, 255)', text: 'rgb(24, 24, 27)' },
+    });
+    expect(result.roles.primary).toBeUndefined();
+    expect(result.nothingToTheme).toEqual({ reason: 'neutral', colors: [] });
+  });
+
+  it('names a brand colour only an HTML attribute paints as unreachable', () => {
+    const result = analyze({
+      rules: [rule('body', { color: '#000' }), rule('a', { color: '#828282' })],
+      samples: [
+        ...greyPage,
+        sample({ background: 'rgb(255, 102, 0)', backgroundArea: 30_000 }),
+        ...Array.from({ length: 5 }, () => sample({ text: 'rgb(130, 130, 130)', textArea: 400, textBackground: 'rgb(255, 255, 255)', interactive: true })),
+      ],
+      page: { background: 'rgb(255, 255, 255)', text: 'rgb(0, 0, 0)' },
+    });
+    expect(result.roles.primary).toBeUndefined();
+    expect(result.nothingToTheme).toEqual({ reason: 'unreachable', colors: ['#ff6600'] });
+  });
+
+  it('is null once a brand role is found', () => {
+    const result = analyze({
+      rules: [rule('.btn', { background: '#e67e22' })],
+      samples: [...greyPage, ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3)],
+      page: WHITE_PAGE,
+    });
+    expect(result.roles.primary?.source).toBe('#e67e22');
+    expect(result.nothingToTheme).toBeNull();
   });
 });

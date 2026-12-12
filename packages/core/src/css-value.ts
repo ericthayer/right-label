@@ -162,10 +162,18 @@ export function serializeValue(input: Oklch, format: ValueFormat): string {
   }
 }
 
-/** One channel of an HSL colour split over sibling variables (`VariableBinding.channel`). */
+/**
+ * One channel of an HSL colour split over sibling variables (`VariableBinding.channel`).
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export type HslChannel = 'h' | 's' | 'l';
 
-/** @internal */
+/**
+ * The split HSL channels, in `hsl()` order.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export const HSL_CHANNELS: readonly HslChannel[] = ['h', 's', 'l'];
 
 const CHANNEL_SUFFIX: Readonly<Record<HslChannel, RegExp>> = {
@@ -174,15 +182,19 @@ const CHANNEL_SUFFIX: Readonly<Record<HslChannel, RegExp>> = {
   l: /-(?:l|lightness)$/i,
 };
 
-/** The channel a variable name ends in (`--bulma-primary-h` → `h`), or null.
- * @internal
+/**
+ * The channel a variable name ends in (`--bulma-primary-h` → `h`), or null.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function channelOfName(name: string): HslChannel | null {
   return HSL_CHANNELS.find((channel) => CHANNEL_SUFFIX[channel].test(name)) ?? null;
 }
 
-/** The name split channel siblings share (`--bulma-primary` for `--bulma-primary-h`).
- * @internal
+/**
+ * The name split channel siblings share (`--bulma-primary` for `--bulma-primary-h`).
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function channelStem(name: string, channel: HslChannel): string | null {
   const stem = name.replace(CHANNEL_SUFFIX[channel], '');
@@ -193,7 +205,8 @@ export function channelStem(name: string, channel: HslChannel): string | null {
  * Reads one split HSL channel: the hue as a number or angle (degrees), the
  * saturation and lightness as percentages (0..1). `degrees` is true when the
  * hue was written with `deg`. Null for anything else (`var()`, `calc()`).
-  * @internal
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function parseChannelValue(value: string, channel: HslChannel): { readonly value: number; readonly degrees: boolean } | null {
   if (typeof value !== 'string' || value.length > 32) return null;
@@ -206,7 +219,11 @@ export function parseChannelValue(value: string, channel: HslChannel): { readonl
   return token.unit === '%' ? { value: clamp(token.value / 100, 0, 1), degrees: false } : null;
 }
 
-/** Split channel siblings declared together in one scope, and the colour they compose. */
+/**
+ * Split channel siblings declared together in one scope, and the colour they compose.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export interface ChannelGroup<T> {
   readonly stem: string;
   readonly scope: string;
@@ -222,7 +239,8 @@ export interface ChannelGroup<T> {
  * declarations in one scope whose names share a stem and whose values are
  * static channels. The first declaration of each channel per scope counts.
  * Groups come in the order their first member was seen.
-  * @internal
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function groupSplitChannels<T extends { readonly name: string; readonly scope: string; readonly value: string }>(
   variables: readonly T[],
@@ -252,8 +270,10 @@ export function groupSplitChannels<T extends { readonly name: string; readonly s
   return groups;
 }
 
-/** Writes one channel of `color` as a split HSL channel: `21.6deg` or `21.6`, `90.1%`.
- * @internal
+/**
+ * Writes one channel of `color` as a split HSL channel: `21.6deg` or `21.6`, `90.1%`.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
 export function serializeChannel(input: Oklch, channel: HslChannel, degrees: boolean): string {
   const finite = (value: number): number => (Number.isFinite(value) ? value : 0);

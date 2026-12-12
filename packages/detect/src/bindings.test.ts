@@ -37,6 +37,8 @@ describe('a black or grey brand binds by name only', () => {
         '--color-neutral-100': '#f5f5f5',
       }),
       rule('h1', { color: '#171717' }),
+      rule('.btn', { background: 'var(--primary)', color: 'var(--primary-foreground)' }),
+      rule('.sidebar .btn', { background: 'var(--sidebar-primary)' }),
     ],
     samples: [...page, ...buttons('rgb(23, 23, 23)', 'rgb(250, 250, 250)'), ...buttons('rgb(245, 245, 245)', 'rgb(23, 23, 23)')],
     page: WHITE_PAGE,
@@ -47,7 +49,14 @@ describe('a black or grey brand binds by name only', () => {
     expect(roles.primary?.source).toBe('#171717');
     expect(names(roles.primary)).toEqual(['--primary', '--sidebar-primary']);
     expect(roles.primary?.literals).toEqual([]);
-    expect(roles.primary?.foregroundVariables?.map((v) => v.name)).toEqual(['--primary-foreground']);
+    expect(roles.primary?.foregroundVariables?.map((v) => v.name)).toEqual(['--primary-foreground', '--primary-foreground']);
+  });
+
+  it('places a grey primary the page writes its text in on the rules that fill with it', () => {
+    expect(roles.primary?.variables.map((v) => `${v.name}@${v.scope}<${v.hostScope ?? ''}`)).toEqual([
+      '--primary@.btn<:root',
+      '--sidebar-primary@.sidebar .btn<:root',
+    ]);
   });
 
   it('reports a grey secondary and accent but binds nothing to them', () => {
@@ -148,6 +157,23 @@ describe('status and code colours', () => {
   });
 });
 
+describe('unnamed roles need paint on controls', () => {
+  it('do not take a hue that fills a hero band and an illustration but only a few links', () => {
+    const { roles } = analyze({
+      rules: [rule('.btn', { background: '#e67e22' }), rule('.hero', { background: '#16a085' }), rule('a', { color: '#16a085' })],
+      samples: [
+        ...page,
+        ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 4),
+        sample({ background: 'rgb(22, 160, 133)', backgroundArea: 300_000 }),
+        ...Array.from({ length: 3 }, () => sample({ text: 'rgb(22, 160, 133)', textArea: 300, textBackground: 'rgb(255, 255, 255)', interactive: true })),
+      ],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#e67e22');
+    expect(roles.secondary).toBeUndefined();
+  });
+});
+
 describe('palette demos', () => {
   it('do not turn one swatch among many into a secondary', () => {
     const swatches = ['rgb(169, 227, 75)', 'rgb(201, 42, 42)', 'rgb(76, 110, 245)', 'rgb(21, 170, 191)'];
@@ -159,6 +185,22 @@ describe('palette demos', () => {
     expect(roles.primary?.source).toBe('#228be6');
     expect(roles.secondary).toBeUndefined();
     expect(roles.accent).toBeUndefined();
+  });
+
+  it('take no hue once four or more besides the primary each paint three controls, even one that stands out', () => {
+    const swatches = ['rgb(169, 227, 75)', 'rgb(201, 42, 42)', 'rgb(76, 110, 245)'];
+    const { roles } = analyze({
+      rules: [rule(':root', { '--c-blue': '#228be6', '--c-lime': '#a9e34b', '--c-red': '#c92a2a', '--c-indigo': '#4c6ef5', '--c-purple': '#7c3aed' })],
+      samples: [
+        ...page,
+        ...buttons('rgb(34, 139, 230)', 'rgb(255, 255, 255)', 12),
+        ...buttons('rgb(124, 58, 237)', 'rgb(255, 255, 255)', 10),
+        ...swatches.flatMap((c) => buttons(c, 'rgb(255, 255, 255)', 3)),
+      ],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#228be6');
+    expect(roles.secondary).toBeUndefined();
   });
 
   it('give two button hues of similar weight both free roles when nothing else competes', () => {

@@ -27,8 +27,9 @@ Confirmed by Eric on 2026-12-11.
 ## Where we are
 
 - MVP feature-complete: core, detect, runtime, studio, server, CLI and Chrome extension. 976 unit tests; the four real-browser suites run in CI on every PR.
-- Main corpus: 10 pass, 14 warn, 0 fail. Held-out corpus: 3 pass, 3 warn, 0 fail. 0 status false recolours anywhere.
-- Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-7, M2-2, M2-5, M2-8 (PRs #5, #7 to #15).
+- Main corpus: 11 pass, 13 warn, 0 fail. Held-out corpus: 3 pass, 3 warn, 0 fail. 0 status false recolours anywhere (replay, 2026-12-12).
+- Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-5, M1-7, M1-8, M2-2, M2-5, M2-8 (PRs #5, #7 to #15); M1-5 (grey `--primary` placed on the rules that fill with it: 0 neutral false recolours on both shadcn sites); M1-8 (Catalyst and Hacker News have no chromatic colour a theme can reach; detect reports `nothingToTheme`, shown by `right-label scan` and the studio's "Nothing to theme" notice).
+- M1-6 in progress: unnamed secondary/accent now need paint on controls and are not taken from a palette demo; the pattern is down from 8 main sites to 4 (PrimeNG and PrimeVue's purple "Help" buttons, Python's yellow, Debian's link blue). Dropping PrimeNG's purple would take primeng-button from pass to warn, since the corpus counts those buttons as brand surfaces.
 - Live preview site and demo at rightlabel.netlify.app.
 
 ## Milestones
