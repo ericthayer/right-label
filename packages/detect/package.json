@@ -1,6 +1,6 @@
 {
   "name": "@right-label/detect",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "Discovers a host page's color tokens and logo slots.",
   "type": "module",

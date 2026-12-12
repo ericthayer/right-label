@@ -1,6 +1,6 @@
 {
   "name": "@right-label/server",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "Renders a theme into <head> on the server, edge or at build time, so the first paint is already branded.",
   "type": "module",

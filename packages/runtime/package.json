@@ -1,6 +1,6 @@
 {
   "name": "@right-label/runtime",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "Applies a theme to a live page.",
   "type": "module",
