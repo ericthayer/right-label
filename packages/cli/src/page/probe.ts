@@ -174,7 +174,10 @@ function paintedColors(root: Document, into: Set<string>): void {
 /** Observes the page for `check`. Never rejects. */
 export async function probePage(root: Document, request: ProbeRequest, fetchText?: FetchText): Promise<PageProbe> {
   const wanted = new Map<string, string[]>();
-  for (const { name, scope } of request.variables) wanted.set(key(name, normalize(scope)), []);
+  // A binding detect collapsed onto a selector list (`.btn-primary, .btn-outline-primary`) is declared
+  // in each of those rules on its own: every part of the list is looked for too.
+  const parts = (scope: string): string[] => [...new Set([normalize(scope), ...selectorList(normalize(scope))])];
+  for (const { name, scope } of request.variables) for (const part of parts(scope)) wanted.set(key(name, part), []);
   const walk: Walk = { wanted, colors: new Set(), fetchText, seen: new Set(), fetched: new Set(), rules: 0, unreadable: 0 };
   try {
     const sheets = [...Array.from(root.styleSheets), ...(root.adoptedStyleSheets ?? [])];
@@ -189,7 +192,7 @@ export async function probePage(root: Document, request: ProbeRequest, fetchText
   const variables: VariableObservation[] = request.variables.map(({ name, scope }) => ({
     name,
     scope,
-    values: [...new Set(wanted.get(key(name, normalize(scope))) ?? [])],
+    values: [...new Set(parts(scope).flatMap((part) => wanted.get(key(name, part)) ?? []))],
   }));
   return {
     variables,

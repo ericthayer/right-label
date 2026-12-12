@@ -19,8 +19,13 @@ const PREFIXES = new Set([
   'main', 'page', 'site', 'base', 'default', 'vp', 'ifm', 'sys',
 ]);
 const FORMATS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'oklch', 'channel', 'channels', 'raw', 'value', 'hex', 'triplet']);
+/**
+ * Status and utility words. `disabled` is not one: it names a state of a
+ * component, and `.btn-primary { --bs-btn-disabled-bg: #0d6efd }` is the
+ * brand (a grey disabled colour never joins a chromatic role by value).
+ */
 const SEMANTIC = new Set([
-  'danger', 'error', 'destructive', 'success', 'warning', 'warn', 'info', 'muted', 'disabled',
+  'danger', 'error', 'destructive', 'success', 'warning', 'warn', 'info', 'muted',
   'chart', 'invalid', 'valid', 'negative', 'positive', 'critical', 'caution', 'notice', 'alert',
 ]);
 const BRAND: Readonly<Record<string, ColorRole>> = {
