@@ -227,3 +227,30 @@ describe('cssString', () => {
     expect(cssString('a"b\\c\nd')).toBe('"a\\22 b\\5c c\\a d"');
   });
 });
+
+describe('buildOverrides: status rules', () => {
+  it('leaves a literal inside a status rule alone while theming the same literal elsewhere (Fomantic .positive / .green)', () => {
+    const css = buildOverrides(
+      [
+        sheet([
+          rule('.ui.green.button', { 'background-color': '#2563eb' }),
+          rule('.ui.positive.button', { 'background-color': '#2563eb' }),
+          rule('.btn-outline-danger:hover', { 'border-color': '#2563eb' }),
+          rule('[aria-invalid="true"]', { color: '#2563eb' }),
+        ]),
+      ],
+      literals,
+      options,
+    );
+    expect(css).toBe('.ui.green.button{background-color:#e11d48;}\n.ui.positive.button{background-color:#2563eb;}');
+  });
+
+  it('treats rules nested under a status rule as status', () => {
+    const css = buildOverrides(
+      [sheet([rule('.alert-danger', { color: '#2563eb' }, [rule('& .alert-link', { color: '#2563eb' })]), rule('.alert-primary', { color: '#2563eb' })])],
+      literals,
+      options,
+    );
+    expect(css).toBe('.alert-primary{color:#e11d48;}');
+  });
+});

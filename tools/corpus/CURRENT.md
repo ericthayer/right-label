@@ -1,35 +1,35 @@
 # right-label corpus report
 
-Mode: **replay** · 2026-12-11T02:06:40.237Z · 24 sites · HAR total 256.1 MB
+Mode: **replay** · 2026-12-11T02:59:47.033Z · 24 sites · HAR total 256.1 MB
 
 Test theme: primary #E8590C, secondary #1F3A5F, accent #0F766E, header logo (data: PNG). Detected map, auto mode.
 
 | site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme) | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| shadcn-dashboard | shadcn/ui | 1.00 | p:#000000 s:#ffffff t:#000000 | 2% | 100% (3/3) | 0/8/0 | 0 | 0 | 0/0 | 107+28 | **warn** |
-| shadcn-tasks | shadcn/ui | 1.00 | p:#000000 s:#ffffff t:#000000 | 1% | 100% (3/3) | 0/2/0 | 0 | 0 | 0/0 | 110+31 | **warn** |
-| mui-dashboard | MUI | 0.89 | p:#1976d2 se:#9c27b0 s:#fcfcfc t:#0b0e14 | 2% | 100% (3/3) | 0/0/0 | 0 | 0 | 0/1 | 681+49 | **pass** |
-| primeng-button | PrimeNG | 0.53 | p:#020617 se:#a855f7 s:#f8fafc t:#032f62 | 4% | 58% (35/60) | 0/0/0 | 0 | 0 | 0/1 | 1310+35 | **pass** |
-| primevue-button | PrimeVue | 0.71 | p:#020617 se:#a855f7 s:#f8fafc t:#334155 | 4% | 58% (35/60) | 0/1/0 | 0 | 0 | 0/1 | 1403+45 | **warn** |
-| vuetify-buttons | Vuetify | 0.95 | p:#1867c0 se:#5cbbf6 a:#005caf s:#ffffff t:#000000de | 4% | 100% (3/3) | 0/0/0 | 0 | 0 | 0/1 | 297+34 | **pass** |
-| bootstrap-dashboard | Bootstrap 5.3 | 0.83 | p:#0d6efd se:#6c757d s:#ffffff t:#000000 | 22% | 94% (15/16) | 0/2/0 | 0 | 0 | 0/0 | 44+19 | **warn** |
-| bootstrap-buttons | Bootstrap 5.3 | 0.33 | p:#0d6efd se:#6c757d s:#ffffff t:#212529 | 8% | 67% (29/43) | 0/0/0 | 0 | 0 | 0/1 | 155+22 | **warn** |
-| antd-button | Ant Design | 0.91 | p:#1677ff s:#ffffff t:#000000e0 | 5% | 86% (57/66) | 0/0/0 | 0 | 0 | 0/1 | 1186+98 | **pass** |
-| angular-material-button | Angular Material | 0.98 | p:#005cbb a:#343dff s:#faf9fd t:#1a1b1f | 8% | 100% (25/25) | 0/0/0 | 0 | 0 | 0/1 | 178+7 | **pass** |
-| chakra-button | Chakra UI | 0.39 | p:#0d9488 se:#9333ea s:#ffffff t:#09090b | 2% | 33% (15/46) | 0/0/0 | 0 | 0 | 0/2 | 108+7 | **warn** |
-| mantine-button | Mantine | 0.32 | p:#228be6 s:#ffffff t:#000000 | 3% | 79% (37/47) | 0/0/0 | 0 | 0 | 0/1 | 1610+23 | **warn** |
-| radix-playground | Radix Themes | 0.75 | p:#3e63dd s:#ffffff t:#1c2024 | 10% | 100% (106/106) | 0/0/0 | 0 | 0 | 0/1 | 1393+16 | **pass** |
-| carbon-button | Carbon | 0.99 | p:#0f62fe s:#f4f4f4 t:#161616 | 11% | 96% (43/45) | 0/0/0 | 0 | 0 | 0/0 | 2179+249 | **warn** |
-| catalyst-demo | Tailwind (Catalyst) | 0.99 | s:#ffffff | 0% | n/a (0/0) | 0/0/0 | 0 | 0 | 0/1 | 56+5 | **warn** |
-| daisyui-button | Tailwind (daisyUI) | 0.93 | p:#422ad5 se:#f43098 a:#00d0bb s:#ffffff t:#18181b | 3% | 55% (16/29) | 0/18/0 | 0 | 0 | 0/1 | 595+30 | **warn** |
-| hackernews | none | 0.09 | s:#ffffff t:#000000 | 0% | n/a (0/0) | 0/0/0 | 0 | 0 | 0/1 | 38+1 | **warn** |
-| python-org | none | 0.43 | p:#3776ab se:#ffd343 s:#2b5b84 t:#444444 | 12% | 95% (39/41) | 0/0/0 | 0 | 0 | 0/1 | 292+20 | **warn** |
-| craigslist | none | 0.74 | p:#0000ee s:#ffffff t:#0000ee | 45% | n/a (0/0) | 0/0/0 | 0 | 0 | 0/0 | 321+16 | **warn** |
-| wikipedia | Codex (in-house) | 0.55 | p:#3366cc s:#f8f9fa t:#202122 | 26% | 100% (178/178) | 0/0/0 | 0 | 0 | 0/3 | 489+31 | **pass** |
-| stripe | none | 0.54 | p:#533afd s:#ffffff t:#000000 | 11% | 27% (37/138) | 0/0/0 | 0 | 0 | 0/1 | 1793+174 | **warn** |
-| govuk | GOV.UK Frontend | 0.99 | p:#0f7a52 se:#1a65a6 s:#f4f8fb t:#000000 | 21% | 100% (79/79) | 0/0/0 | 0 | 0 | 0/1 | 227+48 | **pass** |
-| sqlite | none | 0.97 | p:#044a64 s:#ffffff t:#000000 | 35% | 100% (37/37) | 0/0/0 | 0 | 0 | 0/1 | 16+4 | **pass** |
-| debian | none | 0.66 | p:#ff6600 se:#3366ff s:#ffffff t:#222222 | 13% | 100% (26/26) | 0/0/0 | 0 | 0 | 0/1 | 22+5 | **pass** |
+| shadcn-dashboard | shadcn/ui | 1.00 | p:#000000 s:#ffffff t:#000000 | 2% | 100% (3/3) | 0/8/0 | 0 | 0 | 0/0 | 108+51 | **warn** |
+| shadcn-tasks | shadcn/ui | 1.00 | p:#000000 s:#ffffff t:#000000 | 1% | 100% (3/3) | 0/2/0 | 0 | 0 | 0/0 | 124+47 | **warn** |
+| mui-dashboard | MUI | 0.89 | p:#1976d2 se:#9c27b0 s:#fcfcfc t:#0b0e14 | 2% | 100% (3/3) | 0/0/0 | 0 | 0 | 0/1 | 689+57 | **pass** |
+| primeng-button | PrimeNG | 0.53 | p:#020617 se:#a855f7 s:#f8fafc t:#032f62 | 4% | 58% (35/60) | 0/0/0 | 0 | 0 | 0/1 | 1352+53 | **pass** |
+| primevue-button | PrimeVue | 0.71 | p:#020617 se:#a855f7 s:#f8fafc t:#334155 | 4% | 58% (35/60) | 0/1/0 | 0 | 0 | 0/1 | 1382+56 | **warn** |
+| vuetify-buttons | Vuetify | 0.95 | p:#1867c0 se:#5cbbf6 a:#005caf s:#ffffff t:#000000de | 4% | 100% (3/3) | 0/0/0 | 0 | 0 | 0/1 | 308+54 | **pass** |
+| bootstrap-dashboard | Bootstrap 5.3 | 0.83 | p:#0d6efd se:#6c757d s:#ffffff t:#000000 | 22% | 94% (15/16) | 0/2/0 | 0 | 0 | 0/0 | 51+21 | **warn** |
+| bootstrap-buttons | Bootstrap 5.3 | 0.33 | p:#0d6efd se:#6c757d s:#ffffff t:#212529 | 8% | 67% (29/43) | 0/0/0 | 0 | 0 | 0/1 | 183+27 | **warn** |
+| antd-button | Ant Design | 0.91 | p:#1677ff s:#ffffff t:#000000e0 | 5% | 86% (57/66) | 0/0/0 | 0 | 0 | 0/1 | 1236+121 | **pass** |
+| angular-material-button | Angular Material | 0.98 | p:#005cbb a:#343dff s:#faf9fd t:#1a1b1f | 8% | 100% (25/25) | 0/0/0 | 0 | 0 | 0/1 | 177+10 | **pass** |
+| chakra-button | Chakra UI | 0.39 | p:#0d9488 se:#9333ea s:#ffffff t:#09090b | 2% | 33% (15/46) | 0/0/0 | 0 | 0 | 0/2 | 120+10 | **warn** |
+| mantine-button | Mantine | 0.32 | p:#228be6 s:#ffffff t:#000000 | 3% | 79% (37/47) | 0/0/0 | 0 | 0 | 0/1 | 1627+41 | **warn** |
+| radix-playground | Radix Themes | 0.75 | p:#3e63dd s:#ffffff t:#1c2024 | 10% | 100% (106/106) | 0/0/0 | 0 | 0 | 0/1 | 1396+28 | **pass** |
+| carbon-button | Carbon | 0.99 | p:#0f62fe s:#f4f4f4 t:#161616 | 11% | 96% (43/45) | 0/0/0 | 0 | 0 | 0/0 | 2244+293 | **warn** |
+| catalyst-demo | Tailwind (Catalyst) | 0.99 | s:#ffffff | 0% | n/a (0/0) | 0/0/0 | 0 | 0 | 0/1 | 81+4 | **warn** |
+| daisyui-button | Tailwind (daisyUI) | 0.93 | p:#422ad5 se:#f43098 a:#00d0bb s:#ffffff t:#18181b | 3% | 55% (16/29) | 0/18/0 | 0 | 0 | 0/1 | 710+81 | **warn** |
+| hackernews | none | 0.09 | s:#ffffff t:#000000 | 0% | n/a (0/0) | 0/0/0 | 0 | 0 | 0/1 | 38+2 | **warn** |
+| python-org | none | 0.43 | p:#3776ab se:#ffd343 s:#2b5b84 t:#444444 | 12% | 95% (39/41) | 0/0/0 | 0 | 0 | 0/1 | 314+30 | **warn** |
+| craigslist | none | 0.74 | p:#0000ee s:#ffffff t:#0000ee | 45% | n/a (0/0) | 0/0/0 | 0 | 0 | 0/0 | 325+30 | **warn** |
+| wikipedia | Codex (in-house) | 0.55 | p:#3366cc s:#f8f9fa t:#202122 | 26% | 100% (178/178) | 0/0/0 | 0 | 0 | 0/3 | 495+42 | **pass** |
+| stripe | none | 0.54 | p:#533afd s:#ffffff t:#000000 | 11% | 27% (37/138) | 0/0/0 | 0 | 0 | 0/1 | 1887+192 | **warn** |
+| govuk | GOV.UK Frontend | 0.99 | p:#0f7a52 se:#1a65a6 s:#f4f8fb t:#000000 | 21% | 100% (79/79) | 0/0/0 | 0 | 0 | 0/1 | 230+63 | **pass** |
+| sqlite | none | 0.97 | p:#044a64 s:#ffffff t:#000000 | 35% | 100% (37/37) | 0/0/0 | 0 | 0 | 0/1 | 13+5 | **pass** |
+| debian | none | 0.66 | p:#ff6600 se:#3366ff s:#ffffff t:#222222 | 13% | 100% (26/26) | 0/0/0 | 0 | 0 | 0/1 | 22+8 | **pass** |
 
 pass 10 · warn 14 · fail 0
 
