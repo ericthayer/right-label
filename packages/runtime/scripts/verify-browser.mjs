@@ -18,10 +18,10 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { basename, dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { CSP_POLICIES, cascadeSuite, cspSuite, cssInJsSuite, logoSuite, lookalikeSuite, noLandmarkSuite } from './verify-browser-suites.mjs';
+import { CSP_NONCE, CSP_POLICIES, cascadeSuite, cspSuite, cssInJsSuite, logoSuite, lookalikeSuite, noLandmarkSuite } from './verify-browser-suites.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -31,23 +31,52 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 /** Bundles the runtime from source; packages not listed in `inline` stay external. */
 function esbuild(outfile, inline, ...args) {
+  bundle(inline, `--outfile=${outfile}`, ...args);
+  return readFileSync(outfile);
+}
+function bundle(inline, ...args) {
   const packages = ['core', 'detect'].map((name) =>
     inline.includes(name) ? `--alias:@right-label/${name}=./packages/${name}/src/index.ts` : `--external:@right-label/${name}`,
   );
-  execFileSync('pnpm', ['exec', 'esbuild', 'packages/runtime/src/index.ts', '--bundle', '--log-level=warning', `--outfile=${outfile}`, ...packages, ...args], { cwd: repo, stdio: 'inherit' });
-  return readFileSync(outfile);
+  execFileSync('pnpm', ['exec', 'esbuild', 'packages/runtime/src/index.ts', '--bundle', '--log-level=warning', ...packages, ...args], { cwd: repo, stdio: 'inherit' });
 }
 const gz = (buffer) => `${gzipSync(buffer, { level: 9 }).length} B gzip (${buffer.length} B min)`;
 
 // ---- bundles -------------------------------------------------------------
 esbuild(join(out, 'runtime.js'), ['core', 'detect'], '--format=iife', '--global-name=RightLabel');
+/**
+ * ESM with code splitting, as a consumer's bundler emits it: modules the
+ * runtime imports on demand (`<style>` fallback, `fetchStylesheet` re-reads,
+ * detect) become their own chunks. Returns the entry chunk plus every chunk it
+ * imports statically (what loads before the first themed paint) and, apart,
+ * each chunk loaded only on demand.
+ */
+function esbuildSplit(outdir, inline) {
+  const metafile = join(outdir, 'meta.json');
+  bundle(inline, '--format=esm', '--minify', '--splitting', `--outdir=${outdir}`, `--metafile=${metafile}`);
+  const outputs = JSON.parse(readFileSync(metafile, 'utf8')).outputs;
+  const gzipOf = (path) => gzipSync(readFileSync(join(repo, path)), { level: 9 }).length;
+  const entry = Object.keys(outputs).find((path) => outputs[path].entryPoint === 'packages/runtime/src/index.ts');
+  const core = new Set([entry]);
+  for (const path of core) for (const { path: next, kind, external } of outputs[path].imports) if (!external && kind === 'import-statement') core.add(next);
+  const lazy = Object.keys(outputs).filter((path) => !core.has(path) && path.endsWith('.js'));
+  const sum = (paths) => paths.reduce((total, path) => total + gzipOf(path), 0);
+  return { core: sum([...core]), lazy: lazy.map((path) => `${basename(path)} ${gzipOf(path)} B`), all: sum([...core, ...lazy]) };
+}
 const RUNTIME_BUDGET = 5376; // 5.25 KB: raised from 5120 for the logo guard (#2) plus the SSR handover (#3)
-const runtimeOnly = gzipSync(esbuild(join(out, 'a.js'), [], '--format=esm', '--minify'), { level: 9 }).length;
+// Budgeted: the first-paint core. On-demand chunks are listed beside it, and the sum of all chunks too.
+const split = esbuildSplit(join(out, 'split'), []);
+const runtimeOnly = split.core;
 const sizes = {
-  'runtime only (core + detect external)': `${gz(readFileSync(join(out, 'a.js')))}, budget ${RUNTIME_BUDGET} B`,
+  'runtime only, first-paint core (core + detect external)': `${runtimeOnly} B gzip, budget ${RUNTIME_BUDGET} B`,
+  'runtime only, on-demand chunks': split.lazy.join(', '),
+  'runtime only, all chunks': `${split.all} B gzip`,
+  'runtime only, one file (core + detect external)': gz(esbuild(join(out, 'a.js'), [], '--format=esm', '--minify')),
   'runtime + core (pinned mode, detect external)': gz(esbuild(join(out, 'b.js'), ['core'], '--format=esm', '--minify')),
   'runtime + core + detect (auto mode)': gz(esbuild(join(out, 'c.js'), ['core', 'detect'], '--format=esm', '--minify')),
 };
+// Served at /esm/ to check that the on-demand chunks load, under CSP, where a bundler splits them out.
+esbuildSplit(join(out, 'esm'), ['core']);
 
 // ---- themes --------------------------------------------------------------
 const WIDE_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="40" viewBox="0 0 400 40"><rect width="400" height="40" fill="#e11d48"/></svg>')}`;
@@ -100,6 +129,7 @@ const server = createServer((request, response) => {
     let body;
     if (json[path]) body = JSON.stringify(json[path]);
     else if (path === '/runtime.js') body = readFileSync(join(out, 'runtime.js'));
+    else if (path.startsWith('/esm/') && path.endsWith('.js')) body = readFileSync(join(out, 'esm', basename(path)));
     else if (CSP_POLICIES[path]) body = readFileSync(join(fixtures, 'csp.html'));
     else body = readFileSync(join(fixtures, path));
     if (path.endsWith('.html')) body = String(body).replaceAll('__PORT__', String(server.address().port));
@@ -343,6 +373,59 @@ try {
   await noLandmarkSuite({ open, same, check, layoutOf });
   await cssInJsSuite({ open, same, check, css, paintOf, layoutOf });
   await cspSuite({ browser, origin, same, check, paintOf, themes: { rose: ROSE, green: GREEN, tokenMap: TOKEN_MAPS.variables } });
+
+  // ======== on-demand chunks (split ESM, as a consumer's bundler emits it) ========
+  {
+    console.log('\n# on-demand chunks (split ESM build, strict CSP)');
+    /** Chunk names the page requests from /esm/ besides the entry, hash dropped. */
+    const chunksOf = (page) => {
+      const loaded = [];
+      page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith('/esm/') && path !== '/esm/index.js') loaded.push(path.slice(5).replace(/-\w+\.js$/, ''));
+      });
+      return loaded;
+    };
+    const apply = (page, spec, options) =>
+      page.evaluate(async ([spec, options]) => {
+        const runtime = await import('/esm/index.js');
+        const nodeFetch = options.fetchStylesheet ? { fetchStylesheet: (href) => window.nodeFetchCss(href) } : {};
+        window.theme = await runtime.applyTheme(spec, { ...options, ...nodeFetch });
+      }, [spec, options]);
+
+    const { page, problems } = await open('/hardcoded.html');
+    const loaded = chunksOf(page);
+    await page.exposeFunction('nodeFetchCss', async (href) => (await fetch(href)).text());
+    await apply(page, ROSE, { tokenMap: TOKEN_MAPS.hardcoded });
+    same('pinned apply loads no on-demand chunk', loaded.join(), '');
+    same('pinned apply from the split build: themed', await css(page, '#primary', 'background-color'), ROSE_RGB);
+    same('without a fetcher the cross-origin sheet stays unread', await css(page, '.cross', 'background-color') === ROSE_RGB, false);
+    await page.evaluate(() => window.theme.remove());
+    await apply(page, ROSE, { tokenMap: TOKEN_MAPS.hardcoded, fetchStylesheet: true });
+    same('fetchStylesheet loads only the refetch chunk', loaded.join(), 'refetch');
+    same('cross-origin sheet rewritten via the on-demand refetch chunk', await css(page, '.cross', 'background-color'), ROSE_RGB);
+    await page.evaluate(() => window.theme.remove());
+    same('split build: no CSP violation or page error', problems.join('; '), '');
+    await page.close();
+
+    const nonced = await open('/csp-nonce.html');
+    const fallbackLoaded = chunksOf(nonced.page);
+    await nonced.page.evaluate(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (event) => window.__violations.push(event.effectiveDirective));
+      window.CSSStyleSheet = function () {
+        throw new TypeError('Illegal constructor');
+      };
+    });
+    await apply(nonced.page, ROSE, { tokenMap: TOKEN_MAPS.variables, nonce: CSP_NONCE });
+    same('no constructable stylesheets: loads only the style-element chunk', fallbackLoaded.join(), 'style-element');
+    same('<style> fallback from the on-demand chunk: themed', await css(nonced.page, '#primary', 'background-color'), ROSE_RGB);
+    same('<style> fallback from the on-demand chunk: one nonce\'d <style>', await nonced.page.evaluate(() => document.querySelectorAll('style[data-right-label]').length), 1);
+    await nonced.page.evaluate(() => window.theme.remove());
+    same('<style> fallback chunk: remove() takes the <style> away', await nonced.page.evaluate(() => document.querySelectorAll('style').length), 0);
+    same('<style> fallback chunk: zero CSP violations, no page error', [...(await nonced.page.evaluate(() => window.__violations)), ...nonced.problems].join('; '), '');
+    await nonced.page.close();
+  }
 
   // ======== auto mode ========
   console.log('\n# auto mode (no tokenMap; uses @right-label/detect from source)');

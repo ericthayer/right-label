@@ -3,14 +3,15 @@ import {
   compileTheme,
   type CompiledTheme,
   type ContrastWarning,
+  type LogoReplacement,
   type ThemeSpec,
   type TokenMap,
 } from '@right-label/core';
 import type { DetectOptions } from '@right-label/detect';
-import { AttributePatches, applyLogoAttributes, logoCss } from './logo.js';
+import { AttributePatches, applyLogoAttributes, logoRules } from './logo.js';
 import { observeHost } from './observe.js';
 import { buildOverrides, type SheetLike } from './overrides.js';
-import { createThemeSheet } from './sheet.js';
+import { constructedSheet } from './sheet.js';
 
 /**
  * Tier 1 overrides are `!important`, as the server marks them: otherwise a
@@ -70,13 +71,17 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
   const view = root.defaultView;
   let compiled: CompiledTheme = compileTheme(spec, tokenMap, TIER1);
   let removed = false;
-  const sheet = createThemeSheet(root, options.nonce);
+  // The <style> fallback is loaded only where there are no constructable stylesheets.
+  const sheet = constructedSheet(root) ?? (await import('./style-element.js')).styleElementSheet(root, options.nonce);
   const patches = new AttributePatches();
   /** Parsed copies of stylesheets the CSSOM will not expose, by href. Null: unavailable. */
   const fetched = new Map<string, SheetLike | null>();
 
-  /** Re-asserts the logos' attributes; cheap, so it runs on every host re-render. */
-  const renderLogos = (): void => applyLogoAttributes(root, compiled.logos, patches);
+  /**
+   * Re-asserts the logos' attributes and returns the slots the guard keeps;
+   * cheap, so it runs on every host re-render.
+   */
+  const renderLogos = (): LogoReplacement[] => applyLogoAttributes(root, compiled.logos, patches);
 
   const render = (): void => {
     const overrides = buildOverrides(hostSheets(root), compiled.literals, {
@@ -84,25 +89,15 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
       skip: (other) => sheet.owns(other) || server.some((element) => element.sheet === other),
       fallback: (href) => fetched.get(href),
     });
-    sheet.set([compiled.css, overrides, logoCss(compiled.logos, root)].filter(Boolean).join('\n'));
-    renderLogos();
+    // One guard pass for both halves: the sheet paints exactly the slots whose attributes were set.
+    sheet.set([compiled.css, overrides, logoRules(renderLogos(), root.baseURI)].filter(Boolean).join('\n'));
   };
 
-  /** Fetches the text of unreadable sheets and lets the browser parse it, detached. */
+  /** Fetches the text of unreadable sheets and lets the browser parse it, detached. Loaded only with a fetcher. */
+  const { fetchStylesheet } = options;
+  const refetch = fetchStylesheet && view ? (await import('./refetch.js')).refetcher(view, fetchStylesheet, fetched) : null;
   const fetchUnreadable = async (): Promise<void> => {
-    const { fetchStylesheet } = options;
-    if (!fetchStylesheet || !view) return;
-    for (const { href } of hostSheets(root).filter(isUnreadable)) {
-      if (!href || fetched.has(href)) continue;
-      fetched.set(href, null);
-      try {
-        const copy = new view.CSSStyleSheet({ baseURL: href });
-        copy.replaceSync(await fetchStylesheet(href));
-        fetched.set(href, copy);
-      } catch {
-        // Stays unreadable; its hard-coded colours are left as they are.
-      }
-    }
+    if (refetch) await refetch(hostSheets(root));
   };
 
   await fetchUnreadable();
@@ -145,11 +140,3 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
 }
 
 function noop(): void {}
-
-function isUnreadable(sheet: SheetLike): boolean {
-  try {
-    return !sheet.cssRules;
-  } catch {
-    return true;
-  }
-}

@@ -13,10 +13,10 @@ policy to allow.
 | Runtime, `applyTheme(spec, { tokenMap })` | where you serve the runtime bundle | nothing | logo sources (below) | nothing |
 | Runtime, auto mode (no `tokenMap`) | as above, plus the lazily imported `@right-label/detect` chunk if your bundler splits it out | nothing | logo sources | nothing |
 | `<right-label-theme src token-map>` | as above | nothing | logo sources | the `src` and `token-map` URLs |
-| `applyTheme({ fetchStylesheet })` | as above | nothing | logo sources | whatever your `fetchStylesheet` fetches |
+| `applyTheme({ fetchStylesheet })` | as above, plus the on-demand re-read chunk if your bundler splits it out | nothing | logo sources | whatever your `fetchStylesheet` fetches |
 | `@right-label/server` first paint | nothing | `'nonce-…'` for the `<style>` (or its `'sha256-…'` hash) | logo sources | nothing |
 | `<right-label-studio>` | where you serve the studio bundle | nothing | `data:` (uploaded logos) and your current logo's origin | nothing |
-| Browsers without constructable stylesheets (Safari < 16.4, Firefox < 101) | as above | `'nonce-…'`, passed to the runtime (below) | as above | as above |
+| Browsers without constructable stylesheets (Safari < 16.4, Firefox < 101) | as above, plus the on-demand `<style>` fallback chunk if your bundler splits it out | `'nonce-…'`, passed to the runtime (below) | as above | as above |
 
 "Nothing" means the part adds no source to that directive: `'self'` or even
 `'none'` is fine.
@@ -58,7 +58,10 @@ The runtime takes the nonce from, in order:
 
 Pass the option or the attribute when your nonce is only in the CSP header.
 With `style-src 'self'` and no nonce, the fallback cannot work. Modern
-browsers never take this path.
+browsers never take this path. The fallback is loaded with a dynamic
+`import()` only where it is needed, so if your bundler emits it as a separate
+chunk, `script-src` must allow wherever that chunk is served from (like
+detect, below).
 
 **Detection.** Auto mode loads `@right-label/detect` with a dynamic
 `import()`. Detection only reads the CSSOM and computed styles. It fetches
@@ -70,7 +73,9 @@ loads it.
 served without CORS. If you pass `fetchStylesheet(href)` so it can rewrite
 hard-coded colours there, your function does the fetch, so `connect-src` must
 allow those origins. The fetched text is parsed into a detached constructable
-sheet, which needs no `style-src` allowance.
+sheet, which needs no `style-src` allowance. The code that does this is
+loaded with a dynamic `import()` only when you pass `fetchStylesheet`; if your
+bundler splits it out, `script-src` must allow that chunk too.
 
 ## Server first paint
 
@@ -132,6 +137,7 @@ asserts that there are zero violations while it:
 - does the same with `<right-label-theme>`;
 - applies and removes in auto mode;
 - with constructable stylesheets disabled, applies, updates and removes through the `<style>` fallback with the `nonce` option and with `<right-label-theme nonce>`.
+- from a code-split ESM build under `script-src 'self'`, loads the `<style>` fallback and `fetchStylesheet` chunks only when they are needed, and themes through each.
 
 It also asserts that the fallback without a nonce is blocked under
 `style-src 'self'`, as documented above.
