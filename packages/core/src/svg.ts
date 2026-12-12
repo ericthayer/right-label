@@ -103,7 +103,11 @@ export interface SvgCheckResult {
   readonly problems: readonly string[];
 }
 
-/** Why a piece of CSS (a `<style>` body, a `style` or presentation attribute) is unsafe, or null. */
+/**
+ * Why a piece of CSS (a `<style>` body, a `style` or presentation attribute) is unsafe, or null.
+ *
+ * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
+ */
 export function cssProblem(css: string): string | null {
   if (css.includes('\\')) return 'CSS escapes';
   const lower = css.toLowerCase();

@@ -35,7 +35,7 @@ For `data:` URLs the content must also pass:
 
 Every function here is in `@right-label/core` and needs no DOM, so it gives the same result in a browser, Node or an edge runtime. The content checks are not part of `compileTheme`, which keeps the SVG checker out of the runtime bundle.
 
-**A server that accepts specs from tenants should call `validateThemeSpec` before storing them.** `isThemeSpec` only checks the structure. To repair an SVG rather than reject it, call `sanitizeLogoSrc`.
+**A server that accepts specs from tenants should call `validateThemeSpec` before storing them** ([API reference](api.md#validating-on-the-server)). `isThemeSpec` only checks the structure. To repair an SVG rather than reject it, call `sanitizeLogoSrc`.
 
 ## SVG sanitiser
 

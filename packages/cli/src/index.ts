@@ -1,9 +1,9 @@
-export { parseCommand, USAGE, type Command, type PageOptions, type Viewport } from './args.js';
-export { run, type ExitCode, type Io } from './cli.js';
-export { findDrift, probeRequest, type DriftCode, type DriftOptions, type Finding } from './drift.js';
-export { CliError } from './errors.js';
+/**
+ * The programmatic surface of `@right-label/cli`. The command line
+ * (`right-label scan` / `check`) is the main interface; these exports cover
+ * the pinned map file and the shape of `check --json` output (docs/api.md).
+ */
 export { parseMapFile, readMapFile, serializeMap, type CheckSettings, type MapFile } from './map-file.js';
-export { mergeScans, type MergeNote, type MergeResult } from './merge.js';
-export { formatCheck, formatCheckJson, summarize, type CheckSummary } from './report.js';
-export { formatReview, uncertainties } from './review.js';
-export type * from './types.js';
+export type { DriftCode, Finding } from './drift.js';
+export type { CheckSummary } from './report.js';
+export type { ExitCode } from './cli.js';
