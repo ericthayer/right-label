@@ -361,7 +361,7 @@ and may change or move in any release. Do not import them.
 
 | Package | Internal |
 |---|---|
-| `@right-label/core` | `HEADER_LANDMARK`, `ACHROMATIC_CHROMA`, `clampToGamut`, `remapColor`, `ensureContrast`, `isSafeVariableName`, `isSafeScope`, `parseVariableValue`, `serializeValue`, `ValueFormat`, `ParsedValue`, `isStatusName`, `isStatusSelector`, `cssProblem`, `LOGO_DATA_URL`, `decodeDataUrl`, `rasterSize`, `logoBytesProblem`, `DecodedDataUrl`, `ImageSize` |
+| `@right-label/core` | `HEADER_LANDMARK`, `ACHROMATIC_CHROMA`, `clampToGamut`, `remapColor`, `ensureContrast`, `isSafeVariableName`, `isSafeScope`, `parseVariableValue`, `serializeValue`, `ValueFormat`, `ParsedValue`, `isStatusName`, `isStatusSelector`, `cssProblem`, `LOGO_DATA_URL`, `decodeDataUrl`, `rasterSize`, `logoBytesProblem`, `DecodedDataUrl`, `ImageSize`, `HSL_CHANNELS`, `HslChannel`, `channelOfName`, `channelStem`, `groupSplitChannels`, `parseChannelValue`, `serializeChannel` |
 | `@right-label/runtime` | The whole `@right-label/runtime/logo` subpath (used by `@right-label/server`) |
 
 Each package has an `exports.test.ts` that pins its runtime export list, so an
