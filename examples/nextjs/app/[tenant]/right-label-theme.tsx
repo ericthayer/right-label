@@ -28,9 +28,9 @@ interface Props {
  * attributes natively. The element is defined after hydration, so the server
  * markup and the first client render match.
  *
- * The runtime is imported in the effect, not at the top: its module defines a
- * class that extends `HTMLElement`, which does not exist while Next renders
- * this client component on the server.
+ * The runtime is imported in the effect so it loads on demand. A static import
+ * at the top would also be safe while Next renders this client component on
+ * the server; only `defineThemeElement()` needs the browser.
  */
 export function RightLabelTheme({ src, tokenMap }: Props) {
   const ref = useRef<RightLabelThemeElement>(null);

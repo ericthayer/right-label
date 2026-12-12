@@ -64,8 +64,10 @@ installs, type-checks and builds every example.
 
 ## One thing to know
 
-`@right-label/runtime` is browser-only: importing it evaluates a class that
-extends `HTMLElement`. Code that also runs during server rendering (a React
-client component, `app.vue`, an Angular service) imports it with a dynamic
-`import()` where it is used, as the examples do. Type-only imports are fine
-anywhere.
+`@right-label/runtime` runs in the browser, but importing it is safe anywhere:
+the module needs no DOM until you call it. Code that also runs during
+server rendering (a React client component, `app.vue`, an Angular service) can
+import it statically at the top; just call `applyTheme` / `defineThemeElement`
+only in the browser (an effect, a mount hook, a browser-only provider). The
+examples load it with a dynamic `import()` where it is used, which also keeps
+it out of the server bundle; that is a choice, not a requirement.

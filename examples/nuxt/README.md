@@ -30,5 +30,7 @@ npm run typecheck
 - Under a strict CSP, pass your per-request nonce:
   `renderThemeHead(spec, tokenMap, { nonce })`
   ([content-security-policy.md](../../docs/content-security-policy.md)).
-- The runtime is imported where it is used (`import('@right-label/runtime')`):
-  `app.vue` also renders on the server, where `HTMLElement` does not exist.
+- The runtime is imported where it is used (`import('@right-label/runtime')`),
+  so it loads on demand. A static import is fine too: `app.vue` also renders on
+  the server, and importing the runtime there does not throw; only
+  `applyTheme` has to run in the browser.

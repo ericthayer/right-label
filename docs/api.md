@@ -67,7 +67,7 @@ npm i @right-label/core
 | `RoleBinding` | `{ source: string; variables: readonly VariableBinding[]; literals: readonly string[]; foreground?: string; foregroundVariables?: readonly VariableBinding[]; textOn?: readonly { text: string; background: string }[] }`. How one role appears on the host. `textOn` lists where the host writes the role as text (a colour of its ramp on the colour behind it, readable on the host); `compileTheme` keeps those pairs readable after mapping (see `ContrastWarning`). |
 | `VariableBinding` | `{ name: string; scope: string; value: string; channel?: 'h' \| 's' \| 'l'; hostScope?: string }`. A custom property that carries a role's colour. `hostScope` marks a binding placed on a rule's selector rather than where the host declares the variable (a grey primary that is also the text colour); `right-label check` looks it up at `hostScope`. |
 | `LogoSlot` | `{ kind: LogoSlotKind; selector: string; technique: LogoTechnique; width: number; height: number; matches?: number }`. Where a logo lives on the host. |
-| `LogoTechnique` | `'img' \| 'inline-svg' \| 'background-image' \| 'link-icon'` |
+| `LogoTechnique` | `'img' \| 'inline-svg' \| 'background-image' \| 'link-icon' \| 'text'` |
 | `LogoReplacement` | `{ slot: LogoSlot; asset: LogoAsset }` |
 | `CompiledTheme` | `{ css: string; literals: Readonly<Record<string, string>>; logos: readonly LogoReplacement[]; warnings: readonly ContrastWarning[] }`. Output of `compileTheme`. |
 | `ContrastWarning` | `{ role: ColorRole; foreground: string; background: string; ratio: number; required: number; fixed: boolean }`. A text/background pair the new colours put below the required contrast. Also reported, with `required: 3`, for a brand role's `textOn` pair the mapping makes unreadable (below 3:1 and to half or less of the host's); in `fix` mode the role's target moves, in lightness only, to the nearest shade that keeps its pairs readable. |
@@ -88,7 +88,7 @@ npm i @right-label/core
 | `SCHEMA_VERSION` | `1`. Version of the `ThemeSpec` and `TokenMap` formats. |
 | `COLOR_ROLES` | `['primary', 'secondary', 'accent', 'surface', 'text']` |
 | `LOGO_SLOT_KINDS` | `['header', 'favicon', 'other']` |
-| `LOGO_TECHNIQUES` | `['img', 'inline-svg', 'background-image', 'link-icon']` |
+| `LOGO_TECHNIQUES` | `['img', 'inline-svg', 'background-image', 'link-icon', 'text']` |
 | `COLOR_PROPERTIES` | The only CSS properties Right Label ever writes (colour, background, border, outline, fill, stroke, box-shadow and similar). Fonts, layout and behaviour are out of scope by construction. |
 | `SERVER_STYLE_ATTRIBUTE` | `'data-right-label-ssr'`. Marks the server-rendered `<style>` that the runtime adopts. |
 | `MAX_LOGO_BYTES` | `262144` (256 KB). Largest decoded logo file. |

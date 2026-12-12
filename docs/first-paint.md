@@ -81,8 +81,11 @@ Without a pinned map (auto mode), the runtime removes the server style
 colours as yours. That brings the flash back, so do not mix server rendering
 with auto mode.
 
-The bundle cost of adoption in the runtime is 91 B gzip. The runtime-only
-bundle is 5,170 B, under its 5,376 B budget.
+The bundle cost of adoption in the runtime is 91 B gzip. The runtime's
+first-paint core (the entry chunk of a code-split build plus the chunks it
+imports statically, core and detect external) is 5,225 B gzip, under its
+5,376 B budget; the on-demand `style-element` and `refetch` chunks are not
+counted.
 
 ## Security
 

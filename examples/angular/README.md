@@ -38,6 +38,7 @@ Serve `dist/browser` with any static file server to try the production build.
   `ServerBranding` works per request unchanged. Static hosting under a strict
   CSP needs the style's `'sha256-…'` hash instead of a nonce
   ([content-security-policy.md](../../docs/content-security-policy.md#server-first-paint)).
-- The runtime is imported where it is used (`import('@right-label/runtime')`):
-  the service is also part of the server bundle, where `HTMLElement` does not
-  exist.
+- The runtime is imported where it is used (`import('@right-label/runtime')`),
+  which keeps it out of the server bundle. A static import is fine too: the
+  service is also part of the server bundle, and importing the runtime there
+  does not throw; only `applyTheme` has to run in the browser.
