@@ -17,6 +17,39 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  # Framework examples (examples/*). They are not workspace packages: each
+  # installs its framework with npm into its own folder, against tarballs of
+  # this commit's packages (examples/pack.mjs), so the root install stays lean.
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [nextjs, angular, nuxt]
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      NUXT_TELEMETRY_DISABLED: 1
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node examples/pack.mjs
+      - name: Install examples/${{ matrix.example }}
+        working-directory: examples/${{ matrix.example }}
+        run: npm install --no-audit --no-fund
+      - name: Type-check examples/${{ matrix.example }}
+        working-directory: examples/${{ matrix.example }}
+        run: npm run typecheck
+      - name: Build examples/${{ matrix.example }}
+        working-directory: examples/${{ matrix.example }}
+        run: npm run build
+
   # Real-browser suites (packages/*/scripts/verify-browser.mjs). They load
   # Playwright with require('playwright'), which honours NODE_PATH. Playwright
   # is deliberately not a workspace dependency, so it is installed into a

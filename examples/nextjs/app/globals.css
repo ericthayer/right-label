@@ -1,0 +1,64 @@
+/*
+ * The host app's own brand. Right Label re-declares --brand (and, when a
+ * tenant colour needs it, --brand-contrast) through the pinned token map;
+ * nothing else here is touched.
+ */
+:root {
+  --brand: #2563eb;
+  --brand-contrast: #ffffff;
+  color-scheme: light;
+  color: #0f172a;
+  background: #ffffff;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 3px solid var(--brand);
+}
+
+nav ul {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--brand);
+}
+
+a[aria-current='page'] {
+  font-weight: 700;
+}
+
+main {
+  max-width: 40rem;
+  padding: 1.5rem;
+}
+
+.button {
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font: inherit;
+  cursor: pointer;
+}
+
+a:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}

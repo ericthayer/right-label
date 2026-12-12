@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Acme",
+  "colors": {
+    "primary": "#e11d48"
+  },
+  "logos": {
+    "header": {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAxMjAgMzIiPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNlMTFkNDgiLz48dGV4dCB4PSI0MCIgeT0iMjIiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNlMTFkNDgiPkFjbWU8L3RleHQ+PC9zdmc+",
+      "alt": "Acme"
+    }
+  }
+}
