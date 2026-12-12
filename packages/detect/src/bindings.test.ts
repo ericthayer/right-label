@@ -157,6 +157,23 @@ describe('status and code colours', () => {
   });
 });
 
+describe('unnamed roles need paint on controls', () => {
+  it('do not take a hue that fills a hero band and an illustration but only a few links', () => {
+    const { roles } = analyze({
+      rules: [rule('.btn', { background: '#e67e22' }), rule('.hero', { background: '#16a085' }), rule('a', { color: '#16a085' })],
+      samples: [
+        ...page,
+        ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 4),
+        sample({ background: 'rgb(22, 160, 133)', backgroundArea: 300_000 }),
+        ...Array.from({ length: 3 }, () => sample({ text: 'rgb(22, 160, 133)', textArea: 300, textBackground: 'rgb(255, 255, 255)', interactive: true })),
+      ],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#e67e22');
+    expect(roles.secondary).toBeUndefined();
+  });
+});
+
 describe('palette demos', () => {
   it('do not turn one swatch among many into a secondary', () => {
     const swatches = ['rgb(169, 227, 75)', 'rgb(201, 42, 42)', 'rgb(76, 110, 245)', 'rgb(21, 170, 191)'];
@@ -168,6 +185,22 @@ describe('palette demos', () => {
     expect(roles.primary?.source).toBe('#228be6');
     expect(roles.secondary).toBeUndefined();
     expect(roles.accent).toBeUndefined();
+  });
+
+  it('take no hue once four or more besides the primary each paint three controls, even one that stands out', () => {
+    const swatches = ['rgb(169, 227, 75)', 'rgb(201, 42, 42)', 'rgb(76, 110, 245)'];
+    const { roles } = analyze({
+      rules: [rule(':root', { '--c-blue': '#228be6', '--c-lime': '#a9e34b', '--c-red': '#c92a2a', '--c-indigo': '#4c6ef5', '--c-purple': '#7c3aed' })],
+      samples: [
+        ...page,
+        ...buttons('rgb(34, 139, 230)', 'rgb(255, 255, 255)', 12),
+        ...buttons('rgb(124, 58, 237)', 'rgb(255, 255, 255)', 10),
+        ...swatches.flatMap((c) => buttons(c, 'rgb(255, 255, 255)', 3)),
+      ],
+      page: WHITE_PAGE,
+    });
+    expect(roles.primary?.source).toBe('#228be6');
+    expect(roles.secondary).toBeUndefined();
   });
 
   it('give two button hues of similar weight both free roles when nothing else competes', () => {

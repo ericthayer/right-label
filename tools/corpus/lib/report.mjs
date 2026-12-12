@@ -54,9 +54,13 @@ function causes(/** @type {any} */ r) {
     if (roles[role] && chroma(rgb(roles[role].source)) <= 0.08) out.push(['grey-role', `${role}=${roles[role].source}`]);
   }
   const full = r.tokenMap?.roles ?? {};
+  // Named as detect reads names: `tertiary` names the accent, and a component rule's selector
+  // (`.btn-secondary { --bs-btn-bg }`) names the role its variables carry.
+  const ROLE_WORDS = { secondary: /secondary/i, accent: /accent|tertiary/i };
   for (const role of ['secondary', 'accent']) {
     const vars = full[role]?.variables ?? [];
-    if (full[role] && !vars.some((/** @type {any} */ v) => v.name.toLowerCase().includes(role))) out.push(['unnamed-role', `${role}=${full[role].source}`]);
+    const named = vars.some((/** @type {any} */ v) => ROLE_WORDS[role].test(v.name) || ROLE_WORDS[role].test(v.scope));
+    if (full[role] && !named) out.push(['unnamed-role', `${role}=${full[role].source}`]);
   }
   for (const role of ['primary', 'secondary', 'accent']) {
     const neutralVars = (full[role]?.variables ?? []).filter((/** @type {any} */ v) => /gr[ae]y|slate|zinc|neutral|(^|-)base-(\d|content)|text-(primary|secondary)$|border-secondary$|(card|popover|sidebar)-foreground$/i.test(v.name));
@@ -87,7 +91,7 @@ function causes(/** @type {any} */ r) {
 const PATTERN_TEXT = {
   'run-failed': 'Run failed (site unreachable, timeout or crash)',
   'no-primary': 'No primary detected: nothing brand-coloured gets themed',
-  'unnamed-role': 'Secondary/accent chosen from an unnamed hue cluster (no variable carries the role name): often code syntax highlighting, illustration or status colours',
+  'unnamed-role': 'Secondary/accent chosen from an unnamed hue cluster (no bound variable carries the role name in its name or scope): often code syntax highlighting, illustration or status colours',
   'neutral-vars-in-role': 'Neutral-named variables (gray/slate/base/text-primary/border-secondary/foreground) bound into a brand role, by name hint or by hue',
   'role-cap': 'A role hit detect\'s 400-variable cap; the variables cut off (often per-instance hashed scopes) are never re-declared',
   'off-theme': 'Elements recoloured to a colour that is none of the theme hues: a variable whose value is far from its role source was shifted by the source-to-theme offset (e.g. a name-hinted `--brand-colour` in a different hue than the detected primary)',

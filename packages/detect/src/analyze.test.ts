@@ -98,7 +98,7 @@ describe('analyze: usage only (no variables)', () => {
     ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3),
     sample({ text: 'rgb(230, 126, 34)', textArea: 1500, textBackground: 'rgb(253, 253, 253)', interactive: true }),
     sample({ background: 'rgb(22, 160, 133)', backgroundArea: 120_000, text: 'rgb(255, 255, 255)', textArea: 5000, textBackground: 'rgb(22, 160, 133)' }),
-    ...Array.from({ length: 3 }, () => sample({ text: 'rgb(22, 160, 133)', textArea: 600, textBackground: 'rgb(253, 253, 253)', interactive: true })),
+    ...buttons('rgb(22, 160, 133)', 'rgb(255, 255, 255)', 3),
     sample({ text: 'rgb(192, 57, 43)', textArea: 6000, textBackground: 'rgb(253, 253, 253)', border: 'rgb(231, 76, 60)', borderArea: 1500 }),
     sample({ background: 'rgb(238, 238, 238)', backgroundArea: 90_000 }),
   ];

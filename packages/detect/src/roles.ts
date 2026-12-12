@@ -31,6 +31,8 @@ const CLUSTER_CHROMA = 0.06;
 const CLUSTER_CONTROLS = 3;
 /** ...paint at least this share of what the primary's ramp paints on controls... */
 const PRIMARY_SHARE = 0.25;
+/** Hues besides the primary's, each on >= CLUSTER_CONTROLS controls, from which on the page shows a palette, not roles. */
+const PALETTE_HUES = 4;
 /** ...and the last hue taken must outweigh the first one left out by this factor: one swatch of a palette demo is not a role. */
 const STAND_OUT = 1.5;
 
@@ -170,25 +172,34 @@ function controlPaint(cluster: Cluster): number {
   return cluster.interactiveBackground + cluster.interactiveText;
 }
 
+/** True when `cluster` is the primary's own ramp. */
+function sameRamp(cluster: Cluster, home: Cluster | undefined): boolean {
+  return home !== undefined && cluster.members.some((member) => home.members.some((m) => opaqueHex(m.hex) === opaqueHex(member.hex)));
+}
+
 function ratio(part: number, whole: number): number {
   return whole > 0 ? part / whole : 0;
 }
 
 /**
  * Secondary and accent from usage alone, for roles no name nominated. A
- * cluster qualifies with chroma >= 0.06, >= 3 interactive elements, a
- * stylesheet declaration, a hue >= 30 degrees from every role taken, and,
- * on the better of two measures (usage weight, or paint on controls), >= 8%
- * of the page's total and >= 25% of the primary ramp's. The free roles take
- * the heaviest such hues in order, and the last one taken must weigh
- * >= 1.5x the first qualifying hue left out. Two measures, because a large tinted header can
- * drown a hue every button uses, and a hero band is a role with few
- * controls. Under a grey primary the ramp test is skipped. Status and code
- * colours never qualify (they are excluded before clustering). A hue whose
- * representative a status variable carries (`--fg-error: var(--red-600)`
- * makes the red scale the error scale) is ranked like any other, so it can
- * still show that the page is a palette demo, but is never taken: the role
- * stays empty rather than going to the next hue.
+ * secondary or accent is a colour the page acts with, so every test is on
+ * paint on controls (button fills and link text outside code and status UI):
+ * a hue that mostly paints illustrations, hero bands, charts or tinted panels
+ * is decoration, however much of the page it covers. A cluster qualifies
+ * with chroma >= 0.06, >= 3 interactive elements, a stylesheet declaration,
+ * a hue >= 30 degrees from every role taken, >= 8% of the page's paint on
+ * controls and >= 25% of what the primary ramp paints on them. The free roles
+ * take the heaviest such hues in order, and the last one taken must paint
+ * >= 1.5x as much on controls as the first qualifying hue left out: one
+ * swatch of a palette demo is not a role. When four or more hues besides the
+ * primary's are each painted on >= 3 controls, the page shows a palette
+ * (component variants, social sign-in buttons) and no hue is taken. Under
+ * a grey primary the ramp test is skipped. Status and code colours never
+ * qualify (they are excluded before clustering). A hue whose representative a status variable carries
+ * (`--fg-error: var(--red-600)` makes the red scale the error scale) is ranked
+ * like any other, so it can still show that the page is a palette demo, but
+ * is never taken: the role stays empty rather than going to the next hue.
  */
 function unnamedRoles(
   input: RoleInput,
@@ -200,16 +211,15 @@ function unnamedRoles(
 ): RoleSources {
   const all = hueClusters(brandEntries(input.usage, semantic));
   const home = all.find((cluster) => cluster.members.some((m) => opaqueHex(m.hex) === opaqueHex(primary.hex)));
-  const sum = (measure: (cluster: Cluster) => number): number => all.reduce((total, cluster) => total + measure(cluster), 0);
-  const weight = (cluster: Cluster): number => cluster.weight;
-  const totals = [sum(weight), sum(controlPaint)];
-  const homes = [home?.weight ?? 0, home ? controlPaint(home) : 0];
-  // Each cluster is judged on whichever measure favours it: page weight or paint on controls.
-  const share = (cluster: Cluster): number => Math.max(...[weight, controlPaint].map((m, i) => ratio(m(cluster), totals[i] ?? 0)));
+  const total = all.reduce((sum, cluster) => sum + controlPaint(cluster), 0);
+  const share = (cluster: Cluster): number => ratio(controlPaint(cluster), total);
   // A grey primary has no ramp to measure against: the share of the page stands in.
-  const relative = (cluster: Cluster): number =>
-    home ? Math.max(...[weight, controlPaint].map((m, i) => ratio(m(cluster), homes[i] ?? 0))) : share(cluster);
-  const free = hueClusters(brandEntries(input.usage, semantic, CLUSTER_CHROMA), declared)
+  const relative = (cluster: Cluster): number => (home ? ratio(controlPaint(cluster), controlPaint(home)) : share(cluster));
+  const candidates = hueClusters(brandEntries(input.usage, semantic, CLUSTER_CHROMA), declared);
+  // Buttons in many hues are a palette on show (a component demo, social sign-in buttons), not roles.
+  const onControls = candidates.filter((cluster) => cluster.controls >= CLUSTER_CONTROLS && !sameRamp(cluster, home));
+  if (onControls.length >= PALETTE_HUES) return {};
+  const free = candidates
     .filter(
       (cluster) =>
         share(cluster) >= CLUSTER_SHARE &&
