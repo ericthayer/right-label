@@ -37,6 +37,15 @@ const only = argv.includes('--only') && onlyArg ? new Set(onlyArg.split(',')) : 
 const mode = flag('--replay') ? 'replay' : flag('--record') ? 'record' : 'live';
 /** --rescore: recompute metrics from saved snapshots, no browser, no network. Combine with --replay for replay results. */
 const rescore = flag('--rescore');
+/**
+ * Where the HARs live. Default: out/har/ (main list) or out/<list name>/har/.
+ * --har-dir <dir> or RIGHT_LABEL_CORPUS_HARS=<dir> names a root holding one folder per list,
+ * <dir>/<list name>/<id>.har (e.g. <dir>/sites/, <dir>/sites-holdout/), so recordings kept
+ * outside the clone can be replayed. The flag wins over the variable.
+ */
+const harDirArg = argv.includes('--har-dir') ? argv[argv.indexOf('--har-dir') + 1] : undefined;
+const harRoot = harDirArg || process.env.RIGHT_LABEL_CORPUS_HARS || '';
+const harDir = harRoot ? path.join(path.resolve(harRoot), listName) : path.join(outDir, 'har');
 
 /** @type {{ id: string, url: string, library: string, kind: string, notes: string }[]} */
 const sites = JSON.parse(readFileSync(sitesPath, 'utf8')).filter((/** @type {any} */ s) => !only || only.has(s.id));
@@ -45,7 +54,7 @@ const SAMPLE = 1500;
 /** Replays write next to, not over, the live results they are compared with. */
 const resultsDir = mode === 'replay' ? path.join(outDir, 'replay') : outDir;
 
-mkdirSync(path.join(outDir, 'har'), { recursive: true });
+if (mode === 'record') mkdirSync(harDir, { recursive: true });
 const bundle = rescore ? '' : buildBundle(repo, path.join(outDir, 'right-label.iife.js'));
 const browser = rescore ? null : await chromium.launch({ headless: !flag('--headful') });
 
@@ -106,8 +115,8 @@ function mappedHexes(/** @type {any} */ map) {
 async function runSite(/** @type {(typeof sites)[number]} */ site) {
   const dir = path.join(resultsDir, site.id);
   mkdirSync(dir, { recursive: true });
-  const har = path.join(outDir, 'har', `${site.id}.har`);
-  if (mode === 'replay' && !existsSync(har)) throw new Error(`no HAR recorded at ${path.relative(repo, har)}`);
+  const har = path.join(harDir, `${site.id}.har`);
+  if (mode === 'replay' && !existsSync(har)) throw new Error(`no HAR recorded at ${har}`);
   if (!browser) throw new Error('no browser');
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -267,7 +276,7 @@ await browser?.close();
 
 const harBytes = sites.reduce((n, s) => {
   try {
-    return n + statSync(path.join(outDir, 'har', `${s.id}.har`)).size;
+    return n + statSync(path.join(harDir, `${s.id}.har`)).size;
   } catch {
     return n;
   }
