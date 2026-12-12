@@ -1,6 +1,7 @@
 {
   "name": "@right-label/core",
   "version": "0.0.0",
+  "license": "MIT",
   "description": "Theme schema, color math and CSS emitter. No DOM.",
   "type": "module",
   "sideEffects": false,

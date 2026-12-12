@@ -1,10 +1,10 @@
 # Launch roadmap
 
-Status: **draft for review** (2026-12-10). Target: **pilot launch**, meaning Right Label running in production on one of our products, in pinned mode, for a small set of customers. If the target changes (public 1.0, commercial SaaS), milestones M0–M3 stay as they are; M4 grows.
+Status: **approved** (2026-12-11). Target: **pilot launch**, meaning Right Label running in production on one of our products, in pinned mode, for a small set of customers. If the target changes (public 1.0, commercial SaaS), milestones M0–M3 stay as they are; M4 grows.
 
 ## Exit criteria for the pilot launch
 
-Every number below is a proposal: confirm or change it before work starts.
+Confirmed by Eric on 2026-12-11.
 
 | Area | Criterion |
 |---|---|
@@ -12,14 +12,24 @@ Every number below is a proposal: confirm or change it before work starts.
 | Safety | No open high or medium security finding. Runtime works under a strict CSP without `unsafe-inline`. |
 | Integration | Pilot product themed in pinned mode with server first paint. `right-label check` runs in its CI. |
 | Release | Versioned packages installable by the pilot team. Changelog and integration guide published. |
-| Size | Pinned runtime within its gzip budget (5,120 B, today 5,170 B). |
+| Size | Runtime-only bundle within its gzip budget (5,376 B; 5,309 B on 2026-12-11). |
+
+## Decisions (2026-12-11)
+
+| Decision | Answer |
+|---|---|
+| Launch scope | Pilot on one of our products |
+| Quality bar | 20 of 24 main corpus sites pass, 0 fail |
+| License | MIT (M0-6 done) |
+| Logo policy | `http:` logos are dropped; SVG animation (SMIL) is stripped |
+| Pilot product (M4-1) | Open |
 
 ## Where we are
 
-- MVP feature-complete: core, detect, runtime, studio, server, CLI and Chrome extension. 793 unit tests, plus four real-browser suites.
-- Main corpus: 9 pass, 15 warn, 0 fail. Held-out corpus: 2 pass, 4 warn, 0 fail.
-- PR #5 (security and parity fixes from the #3 review) is open. It needs a corpus replay before merge.
-- The preview site and live demo are live at rightlabel.netlify.app (PR #6).
+- MVP feature-complete: core, detect, runtime, studio, server, CLI and Chrome extension. 976 unit tests; the four real-browser suites run in CI on every PR.
+- Main corpus: 10 pass, 14 warn, 0 fail. Held-out corpus: 3 pass, 3 warn, 0 fail. 0 status false recolours anywhere.
+- Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-7, M2-2, M2-5, M2-8 (PRs #5, #7 to #15).
+- Live preview site and demo at rightlabel.netlify.app.
 
 ## Milestones
 

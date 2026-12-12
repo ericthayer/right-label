@@ -1,6 +1,7 @@
 {
   "name": "@right-label/studio",
   "version": "0.0.0",
+  "license": "MIT",
   "description": "Theme editor UI as Web Components.",
   "type": "module",
   "sideEffects": false,
