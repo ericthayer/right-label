@@ -65,6 +65,7 @@ CI runs all four in the `browser` job of `.github/workflows/ci.yml`, with a pinn
 
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
 - [Flash-free first paint](docs/first-paint.md): render the theme on the server; what can and cannot be in the first frame.
+- [Logo safety](docs/logo-safety.md): what a logo source may be, the SVG sanitiser, and where each rule is enforced.
 - [Content Security Policy](docs/content-security-policy.md): what runtime, server, studio and logos need a strict CSP (no `'unsafe-inline'`) to allow.
 
 ## Status

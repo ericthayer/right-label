@@ -4,3 +4,7 @@ export * from './compile.js';
 export * from './scope.js';
 export * from './validate.js';
 export * from './css-value.js';
+export * from './logo-src.js';
+export * from './logo-content.js';
+export * from './svg.js';
+export * from './validate-spec.js';

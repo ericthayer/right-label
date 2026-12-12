@@ -1,5 +1,6 @@
 import { contrastRatio, ensureContrast, parseColor, remapColor, toHex, type Oklch } from './color.js';
 import { parseVariableValue, serializeValue } from './css-value.js';
+import { isLogoSrc } from './logo-src.js';
 import { isSafeScope } from './scope.js';
 import {
   COLOR_ROLES,
@@ -209,7 +210,8 @@ function compileLogos(spec: ThemeSpec, tokenMap: TokenMap): LogoReplacement[] {
   for (const kind of LOGO_SLOT_KINDS) {
     if (!Object.hasOwn(assets, kind)) continue;
     const asset = spec.logos[kind];
-    if (!isObject(asset) || typeof asset.src !== 'string') continue;
+    // Sources outside the logo policy (http:, javascript:, data:text/html …) never reach the page.
+    if (!isObject(asset) || !isLogoSrc(asset.src)) continue;
     for (const slot of listOf(tokenMap.logoSlots)) {
       if (isObject(slot) && slot.kind === kind) logos.push({ slot, asset });
     }
