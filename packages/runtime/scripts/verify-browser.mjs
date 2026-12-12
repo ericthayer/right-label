@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { CSP_POLICIES, cascadeSuite, cspSuite, logoSuite, lookalikeSuite } from './verify-browser-suites.mjs';
+import { CSP_POLICIES, cascadeSuite, cspSuite, cssInJsSuite, logoSuite, lookalikeSuite } from './verify-browser-suites.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -340,6 +340,7 @@ try {
   await cascadeSuite({ open, same, check, css, paintOf });
   await logoSuite({ open, same, check, paintOf, layoutOf });
   await lookalikeSuite({ open, same, check });
+  await cssInJsSuite({ open, same, check, css, paintOf, layoutOf });
   await cspSuite({ browser, origin, same, check, paintOf, themes: { rose: ROSE, green: GREEN, tokenMap: TOKEN_MAPS.variables } });
 
   // ======== auto mode ========

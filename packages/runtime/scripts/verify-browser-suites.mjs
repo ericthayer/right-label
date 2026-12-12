@@ -223,6 +223,98 @@ export async function lookalikeSuite({ open, same, check }) {
   await page.close();
 }
 
+export const CSS_IN_JS_MAP = {
+  version: 1,
+  pinned: true,
+  roles: { primary: { source: '#2563eb', variables: [], literals: ['#1d4ed8'] } },
+  logoSlots: [],
+};
+
+/**
+ * CSS-in-JS: rules that exist only in the CSSOM (an Emotion-like speedy
+ * `insertRule` sheet and an adopted constructed sheet), present before apply
+ * and added after it. remove() is compared with a reference page that ran the
+ * same host steps untouched.
+ */
+export async function cssInJsSuite({ open, same, check, css, paintOf, layoutOf }) {
+  console.log('\n# css-in-js.html (Emotion-like insertRule sheet + adopted constructed sheet, before and after apply)');
+  const STEPS = ['mount', 'restyle', 'adopt', 'grow'];
+  const run = (page, steps) => page.evaluate((names) => names.forEach((name) => window.hostSteps[name]()), steps);
+  const themed = (page, selector, prop) =>
+    page.waitForFunction(([s, p, want]) => document.querySelector(s) && getComputedStyle(document.querySelector(s)).getPropertyValue(p) === want, [selector, prop, ROSE_RGB], { timeout: 3000 }).catch(() => {});
+
+  // Reference: the same host, the same steps, never themed.
+  const reference = await open('/css-in-js.html');
+  const layoutHost0 = await layoutOf(reference.page);
+  await run(reference.page, STEPS);
+  const paintRef = await paintOf(reference.page);
+  const layoutRef = await layoutOf(reference.page);
+  await reference.page.close();
+
+  const { page, problems } = await open('/css-in-js.html');
+  same('fixture sanity: no CSS text in the DOM, rules only via insertRule', await page.evaluate(() => `${document.querySelector('style[data-emotion]').textContent.length}/${document.querySelector('style[data-emotion]').sheet.cssRules.length}`), '0/4');
+  same('fixture sanity: early button is brand blue', await css(page, '#early', 'background-color'), 'rgb(37, 99, 235)');
+  await page.evaluate(async (tokenMap) => {
+    window.theme = await RightLabel.applyTheme({ version: 1, name: 'Rose', colors: { primary: '#e11d48' }, logos: {} }, { tokenMap });
+  }, CSS_IN_JS_MAP);
+  same('rule inserted before apply: background themed', await css(page, '#early', 'background-color'), ROSE_RGB);
+  check('rule inserted before apply: ramp border themed', (await css(page, '#early', 'border-top-color')) !== 'rgb(29, 78, 216)');
+  same('rule inserted before apply: danger red unchanged', await css(page, '#danger', 'background-color'), 'rgb(220, 38, 38)');
+  same('rule inserted before apply: muted grey unchanged', await css(page, '#muted', 'color'), 'rgb(107, 114, 128)');
+  same('fonts and boxes byte-identical after apply', await layoutOf(page), layoutHost0);
+
+  await run(page, ['mount']);
+  await themed(page, '#late', 'background-color');
+  same('insertRule after apply + new element: themed', await css(page, '#late', 'background-color'), ROSE_RGB);
+  await run(page, ['restyle']);
+  await themed(page, '#muted', 'outline-color');
+  same('insertRule after apply + class swap only: themed', await css(page, '#muted', 'outline-color'), ROSE_RGB);
+  await run(page, ['adopt']);
+  await themed(page, '#early', 'border-bottom-color');
+  same('constructed sheet adopted after apply: themed', await css(page, '#early', 'border-bottom-color'), ROSE_RGB);
+  same('runtime sheet still adopted last', await page.evaluate(() => document.adoptedStyleSheets.at(-1) !== window.hostSteps.constructed && document.adoptedStyleSheets.length === 2), true);
+  await run(page, ['grow']);
+  await themed(page, '#danger', 'text-decoration-color');
+  same('rule inserted into the adopted sheet after apply: themed', await css(page, '#danger', 'text-decoration-color'), ROSE_RGB);
+  same('danger red still unchanged', await css(page, '#danger', 'background-color'), 'rgb(220, 38, 38)');
+  same('fonts and boxes identical to the untouched reference while themed', await layoutOf(page), layoutRef);
+  same('host rules untouched (no CSS text, 6 inserted rules)', await page.evaluate(() => `${document.querySelector('style[data-emotion]').textContent.length}/${document.querySelector('style[data-emotion]').sheet.cssRules.length}`), '0/6');
+
+  await page.evaluate(() => window.theme.remove());
+  same('remove(): every computed value identical to the untouched reference', await paintOf(page), paintRef);
+  same('remove(): only the host constructed sheet stays adopted', await page.evaluate(() => document.adoptedStyleSheets.length === 1 && document.adoptedStyleSheets[0] === window.hostSteps.constructed), true);
+  await page.evaluate(() => {
+    const tag = document.querySelector('style[data-emotion]');
+    tag.sheet.insertRule('.css-after{color:#2563eb}', tag.sheet.cssRules.length);
+    document.getElementById('muted').className = 'css-after';
+  });
+  await page.waitForTimeout(400);
+  same('remove(): observers disconnected (rule inserted after remove() not themed)', await css(page, '#muted', 'color'), 'rgb(37, 99, 235)');
+  same('no CSP violation or page error', problems.join('; '), '');
+  await page.close();
+
+  // Auto mode: detect reads the CSSOM-only rules, runtime themes later ones.
+  const auto = await open('/css-in-js.html');
+  const paintAuto0 = await paintOf(auto.page);
+  const map = await auto.page.evaluate(async () => {
+    window.theme = await RightLabel.applyTheme({ version: 1, name: 'Rose', colors: { primary: '#e11d48' }, logos: {} });
+    return window.theme.tokenMap;
+  });
+  same('auto: detect finds the primary in insertRule-only CSS', map.roles.primary?.source, '#2563eb');
+  same('auto: early button themed', await css(auto.page, '#early', 'background-color'), ROSE_RGB);
+  same('auto: danger red unchanged', await css(auto.page, '#danger', 'background-color'), 'rgb(220, 38, 38)');
+  await run(auto.page, ['mount']);
+  await themed(auto.page, '#late', 'background-color');
+  same('auto: rule inserted after apply themed', await css(auto.page, '#late', 'background-color'), ROSE_RGB);
+  await auto.page.evaluate(() => {
+    window.theme.remove();
+    document.getElementById('late').remove();
+  });
+  same('auto: remove() restores everything', await paintOf(auto.page), paintAuto0);
+  same('auto: no CSP violation or page error', auto.problems.join('; '), '');
+  await auto.page.close();
+}
+
 export const CSP_NONCE = 'cnVudGltZS1jc3AtMQ==';
 const STRICT = "default-src 'none'; script-src 'self'; img-src 'self' data:; connect-src 'self'";
 /** Paths served from fixtures/csp.html with these Content-Security-Policy headers. No 'unsafe-inline' anywhere. */

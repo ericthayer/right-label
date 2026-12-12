@@ -106,6 +106,7 @@ export async function applyTheme(spec: ThemeSpec, options: ApplyOptions = {}): P
       ? null
       : observeHost(root, {
           isOwn: sheet.ownsNode,
+          sheets: () => hostSheets(root).filter((other) => !sheet.owns(other)),
           onLogos: renderLogos,
           onStyles: () => {
             void fetchUnreadable().then(() => {
