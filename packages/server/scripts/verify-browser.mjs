@@ -205,8 +205,14 @@ async function capture(variant) {
       const r = document.querySelector(s).getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     };
+    // Inside the padding, clear of the label: a centre pixel can land on a glyph whose
+    // anti-aliasing depends on the system fonts installed (it did on GitHub runners).
+    const fill = (s) => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      return [r.x + 3, r.y + r.height / 2];
+    };
     const header = document.querySelector('header').getBoundingClientRect();
-    return { tier1: center('#tier1'), chip: center('#chip'), border: [header.width / 2, header.bottom - 4], logo: center('img.logo') };
+    return { tier1: fill('#tier1'), chip: fill('#chip'), border: [header.width / 2, header.bottom - 4], logo: center('img.logo') };
   });
   const violations = await page.evaluate(() => globalThis.__violations);
   const result = { recorded, pixels: await sample(frames, points), layout: await layoutOf(page), errors, violations, hits: { ...hits } };
