@@ -69,7 +69,8 @@ function isLogoSlot(value: unknown): value is LogoSlot {
     isString(value['selector']) &&
     isSize(value['width']) &&
     isSize(value['height']) &&
-    (value['matches'] === undefined || (Number.isInteger(value['matches']) && Number(value['matches']) >= 1))
+    (value['matches'] === undefined || (Number.isInteger(value['matches']) && Number(value['matches']) >= 1)) &&
+    (value['region'] === undefined || isString(value['region']))
   );
 }
 

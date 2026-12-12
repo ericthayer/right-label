@@ -72,6 +72,21 @@ describe('findDrift', () => {
     expect(findDrift(recorded, [checked('http://a/', two)])).toEqual([]);
   });
 
+  it('counts a header slot with a region as the runtime does: only matches inside the region', () => {
+    const inBar = map({ logoSlots: [{ kind: 'header', selector: 'img.logo', technique: 'img', width: 120, height: 32, region: 'div.topbar' }] });
+    const confined = ':where(div.topbar) :is(img.logo)';
+    expect(probeRequest(inBar).selectors).toEqual(['img.logo', confined]);
+    const slots = (matches: number, inRegion: number) => [
+      { selector: 'img.logo', matches, inHeader: 0, width: null, height: null },
+      { selector: confined, matches: inRegion, inHeader: 0, width: null, height: null },
+    ];
+    // A look-alike outside the bar: the runtime confines the slot to the bar and paints one element.
+    expect(findDrift(inBar, [checked('http://a/', cleanProbe({ slots: slots(2, 1) }))])).toEqual([]);
+    expect(codes(findDrift(inBar, [checked('http://a/', cleanProbe({ slots: slots(2, 2) }))]))).toEqual(['error:logo-ambiguous']);
+    // The bar is gone: every match counts, as in the runtime.
+    expect(codes(findDrift(inBar, [checked('http://a/', cleanProbe({ slots: slots(2, 0) }))]))).toEqual(['error:logo-ambiguous']);
+  });
+
   it('warns when a logo box changed size', () => {
     const probe = cleanProbe({ slots: [{ selector: 'img.logo', matches: 1, inHeader: 1, width: 160, height: 32 }, { selector: 'link[rel="icon"]', matches: 1, inHeader: 0, width: null, height: null }] });
     expect(codes(findDrift(map(), [checked('http://a/', probe)]))).toEqual(['warning:logo-resized']);

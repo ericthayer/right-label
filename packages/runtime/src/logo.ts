@@ -10,22 +10,19 @@
 import { HEADER_LANDMARK, isLogoSrc, isSafeScope, type LogoReplacement } from '@right-label/core';
 import { cssString } from './overrides.js';
 
-const DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp|svg\+xml)[;,]/i;
-const CONTROL = /[\u0000-\u001f\u007f]/;
-const MAX_URL_LENGTH = 2_000_000;
-
 /**
  * Returns a URL that is safe to use as a logo, or null. Accepted: what core's
  * logo policy accepts (`logoSrcProblem`: https URLs, http on loopback hosts,
  * same-origin relative paths resolved against `base`, and `data:` URLs of a
- * raster or SVG image type). Everything else (`javascript:`, `data:text/html`,
- * `blob:`, `file:`, `//host/…`, plain `http:` …) is rejected.
+ * raster or SVG image type, no control characters, bounded length).
+ * Everything else (`javascript:`, `data:text/html`, `blob:`, `file:`,
+ * `//host/…`, plain `http:` …) is rejected.
  */
 export function safeLogoUrl(src: unknown, base: string): string | null {
   if (typeof src !== 'string') return null;
   const text = src.trim();
-  if (text === '' || text.length > MAX_URL_LENGTH || CONTROL.test(text) || !isLogoSrc(text)) return null;
-  if (/^data:/i.test(text)) return DATA_IMAGE.test(text) ? text : null;
+  if (!isLogoSrc(text)) return null;
+  if (/^data:/i.test(text)) return text;
   try {
     const url = new URL(text, base);
     return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
@@ -34,11 +31,9 @@ export function safeLogoUrl(src: unknown, base: string): string | null {
   }
 }
 
-const inHeader = (element: Element): boolean => !!element.parentElement?.closest(HEADER_LANDMARK);
-
-/** `selector`, limited to elements inside a header landmark. */
-export function confineToHeader(selector: string): string {
-  return `:where(${HEADER_LANDMARK}) :is(${selector})`;
+/** `selector`, limited to elements inside a header landmark, or inside `region` when the slot names one. */
+export function confineToHeader(selector: string, region?: string): string {
+  return `:where(${region ?? HEADER_LANDMARK}) :is(${selector})`;
 }
 
 /**
@@ -47,10 +42,11 @@ export function confineToHeader(selector: string): string {
  * (pinned across deploys, naive hand-written selectors, content rendered
  * later) from painting the tenant logo on anything else:
  *
- * - a header slot that matches inside a `header`/`[role=banner]` is confined
- *   to header landmarks, in the CSS itself, so look-alikes elsewhere (a
- *   sponsor in a sidebar, a partner wall, the footer) are never painted, also
- *   when they render later;
+ * - a header slot that matches inside a `header`/`[role=banner]` (or inside
+ *   the slot's `region`, on pages without such a landmark) is confined to
+ *   it, in the CSS itself, so look-alikes elsewhere (a sponsor in a sidebar,
+ *   a partner wall, the footer) are never painted, also when they render
+ *   later;
  * - a slot whose selector matches more elements than detect recorded
  *   (`matches`) is refused outright: the map is stale and nothing says which
  *   match is the logo.
@@ -70,12 +66,13 @@ export function guardLogos(root: Document, logos: readonly LogoReplacement[]): L
     let found: Element[];
     try {
       found = Array.from(root.querySelectorAll(selector));
+      const inHeader = (element: Element): boolean => !!element.parentElement?.closest(slot.region ?? HEADER_LANDMARK);
+      if (slot.kind === 'header' && found.some(inHeader)) {
+        found = found.filter(inHeader);
+        selector = confineToHeader(selector, slot.region);
+      }
     } catch {
       continue;
-    }
-    if (slot.kind === 'header' && found.some(inHeader)) {
-      found = found.filter(inHeader);
-      selector = confineToHeader(selector);
     }
     if (found.length > (slot.matches ?? Infinity)) continue;
     out.push(selector === slot.selector ? logo : { slot: { ...slot, selector }, asset: logo.asset });
@@ -93,8 +90,8 @@ export function logoCss(logos: readonly LogoReplacement[], root: Document): stri
 
 /**
  * Logo CSS for server rendering, where there is no DOM to run `guardLogos` on.
- * Every header slot is confined to header landmarks, unconditionally: the
- * server cannot see whether the logo sits in one, and painting a look-alike
+ * Every header slot is confined to header landmarks (or to its `region`),
+ * unconditionally: the server cannot see whether the logo sits in one, and painting a look-alike
  * is worse than a header logo that only swaps once the runtime loads. The
  * match-count limit needs the page, so `right-label check` enforces it on the
  * pinned map instead. The runtime replaces this sheet with its guarded one.
@@ -103,7 +100,7 @@ export function serverLogoRules(logos: readonly LogoReplacement[], base: string)
   return logoRules(
     logos.map((logo) =>
       logo.slot.kind === 'header' && logo.slot.technique !== 'link-icon'
-        ? { slot: { ...logo.slot, selector: confineToHeader(logo.slot.selector.trim()) }, asset: logo.asset }
+        ? { slot: { ...logo.slot, selector: confineToHeader(logo.slot.selector.trim(), logo.slot.region) }, asset: logo.asset }
         : logo,
     ),
     base,
@@ -131,13 +128,19 @@ export function logoRules(logos: readonly LogoReplacement[], base: string): stri
     // a viewBox-only SVG's fractional size, 516x154 reads 300x90). It is
     // shifted out of its content box, which clips it, and the new image is
     // painted as a background fitted to that content box.
+    // text: a wordmark. The text and its underline go transparent through
+    // their own colours, so `color` (and every currentColor border) is
+    // untouched; the children are hidden like an SVG's (below), and the logo
+    // is fitted to the content box, inside the host's padding, as for img.
     rules.push(
       technique === 'img'
         ? `${fill};background-origin:content-box!important;object-position:-99999px 0!important}`
-        : `${fill}}`,
+        : technique === 'text'
+          ? `${fill};background-origin:content-box!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important}`
+          : `${fill}}`,
     );
-    // inline-svg: opacity, not display, so the children keep their geometry and hit-testing.
-    if (technique === 'inline-svg') rules.push(`${selector}>*{opacity:0!important}`);
+    // inline-svg and text: opacity, not display, so the children keep their geometry and hit-testing.
+    if (technique === 'inline-svg' || technique === 'text') rules.push(`${selector}>*{opacity:0!important}`);
   }
   return rules.join('\n');
 }

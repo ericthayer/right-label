@@ -77,7 +77,8 @@ export function formatReview(pages: readonly ScannedPage[], merged: MergeResult,
   lines.push('', 'Logo slots');
   if (map.logoSlots.length === 0) lines.push('  none detected');
   for (const slot of map.logoSlots) {
-    lines.push(`  ${pad(slot.kind, 9)}${pad(slot.technique, 18)}${pad(slot.selector, 40)}${slot.width}×${slot.height}`);
+    const region = slot.region === undefined ? '' : `  within ${slot.region}`;
+    lines.push(`  ${pad(slot.kind, 9)}${pad(slot.technique, 18)}${pad(slot.selector, 40)}${slot.width}×${slot.height}${region}`);
   }
   const doubts = uncertainties(pages, merged);
   lines.push('', doubts.length > 0 ? `Review before committing (${doubts.length})` : 'Nothing flagged as uncertain.');

@@ -66,7 +66,15 @@ const runtimeJs = await bundle(join(repo, 'packages/runtime/src/index.ts'), { fo
 const serverJs = await bundle(join(repo, 'packages/server/src/index.ts'), { format: 'iife', globalName: 'RightLabelServer', platform: 'neutral' });
 const edge = vm.createContext({ URL });
 vm.runInContext(serverJs, edge);
-const head = (nonce) => vm.runInContext(`RightLabelServer.renderThemeHead(${JSON.stringify(SPEC)}, ${JSON.stringify(MAP)}, ${JSON.stringify({ nonce })})`, edge);
+const head = (nonce, map = MAP) => vm.runInContext(`RightLabelServer.renderThemeHead(${JSON.stringify(SPEC)}, ${JSON.stringify(map)}, ${JSON.stringify({ nonce })})`, edge);
+/** No header landmark (M1-9): the header slots name the div bar they sit in as their region. */
+const BAR_MAP = {
+  ...MAP,
+  logoSlots: [
+    { kind: 'header', selector: 'img.logo', technique: 'img', width: 120, height: 32, matches: 1, region: 'div.topbar' },
+    { kind: 'header', selector: 'a.name', technique: 'text', width: 120, height: 20, matches: 1, region: 'div.topbar' },
+  ],
+};
 
 // ---- server ----------------------------------------------------------------
 const VARIANTS = {
@@ -96,9 +104,16 @@ const server = createServer(async (request, response) => {
     });
     return response.end(html);
   }
+  if (path === '/bar' && variant) {
+    const html = readFileSync(join(fixtures, 'no-landmark.html'), 'utf8')
+      .replace('<!--RIGHT-LABEL-HEAD-->', variant.head ? head(NONCE, BAR_MAP) : '')
+      .replace('<!--RIGHT-LABEL-ELEMENT-->', variant.runtime ? '<right-label-theme src="/theme.json" token-map="/map-bar.json"></right-label-theme>' : '');
+    response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store', 'content-security-policy': `default-src 'self'; style-src 'self' 'nonce-${NONCE}'; img-src 'self' data:; script-src 'self'` });
+    return response.end(html);
+  }
   if (path === '/slow.css') await delay(1000);
   if (path === '/theme.json') await delay(1500);
-  const body = path === '/theme.json' ? JSON.stringify(SPEC) : path === '/map.json' ? JSON.stringify(MAP) : path === '/runtime.js' ? runtimeJs : null;
+  const body = path === '/theme.json' ? JSON.stringify(SPEC) : path === '/map.json' ? JSON.stringify(MAP) : path === '/map-bar.json' ? JSON.stringify(BAR_MAP) : path === '/runtime.js' ? runtimeJs : null;
   try {
     response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/plain', 'cache-control': 'no-store' });
     response.end(body ?? readFileSync(join(fixtures, path.slice(1))));
@@ -289,6 +304,32 @@ for (const variant of ['plain', 'control', 'ssr', 'ssr-only']) {
   check(`${variant}: zero securitypolicyviolation events (no 'unsafe-inline' in the policy)`, runs[variant].violations.length === 0, runs[variant].violations.join('; '));
 }
 check('bad-nonce: the violation is reported as style-src-elem', runs['bad-nonce'].violations.some((v) => v.startsWith('style-src-elem')), runs['bad-nonce'].violations.join('; '));
+
+// ---- no header landmark: the slots' region (runtime and server parity) ------
+/** What each element of the bar page paints once loaded (and, without the runtime, what the server style alone paints). */
+async function barState(variant) {
+  const page = await browser.newPage({ viewport: { width: 800, height: 400 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto(`${origin}/bar?v=${variant}`, { waitUntil: 'load' });
+  await page.waitForTimeout(VARIANTS[variant].runtime ? 3000 : 1200);
+  const state = await page.evaluate(() =>
+    Object.fromEntries(['own', 'name', 'sponsor', 'sponsor-name'].map((id) => {
+      const style = getComputedStyle(document.getElementById(id));
+      return [id, `${style.backgroundImage.startsWith('url(') ? 'tenant' : 'none'}|${style.webkitTextFillColor === 'rgba(0, 0, 0, 0)' ? 'hidden' : 'shown'}`];
+    })),
+  );
+  const layout = await layoutOf(page);
+  await page.close();
+  return { state, layout, errors };
+}
+const bar = { plain: await barState('plain'), 'ssr-only': await barState('ssr-only'), ssr: await barState('ssr') };
+const BAR_WANT = JSON.stringify({ own: 'tenant|shown', name: 'tenant|hidden', sponsor: 'none|shown', 'sponsor-name': 'none|shown' });
+check('no landmark, ssr-only: the server style alone swaps the logo and the wordmark in the bar, never the look-alikes outside it', JSON.stringify(bar['ssr-only'].state) === BAR_WANT, JSON.stringify(bar['ssr-only'].state));
+check('no landmark, ssr + runtime: the runtime paints the same elements as the server', JSON.stringify(bar.ssr.state) === BAR_WANT, JSON.stringify(bar.ssr.state));
+check('no landmark: the unthemed page paints neither', JSON.stringify(bar.plain.state) === JSON.stringify({ own: 'none|shown', name: 'none|shown', sponsor: 'none|shown', 'sponsor-name': 'none|shown' }), JSON.stringify(bar.plain.state));
+check('no landmark: fonts and every box identical to the unthemed page', bar['ssr-only'].layout === bar.plain.layout && bar.ssr.layout === bar.plain.layout);
+check('no landmark: no console errors', [...bar['ssr-only'].errors, ...bar.ssr.errors].length === 0, [...bar['ssr-only'].errors, ...bar.ssr.errors].join('\n'));
 
 await browser.close();
 server.close();

@@ -223,6 +223,75 @@ export async function lookalikeSuite({ open, same, check }) {
   await page.close();
 }
 
+/** Every element whose computed background paints the tenant logo, by id (or class). */
+const paintedWithTenant = (page) =>
+  page.evaluate((logo) => Array.from(document.querySelectorAll('body *')).filter((el) => getComputedStyle(el).backgroundImage.includes(logo)).map((el) => el.id || el.className).join(), TENANT_LOGO);
+
+/**
+ * Auto mode on a page without a header landmark (M1-9): the header is a
+ * sticky div, with a sponsor look-alike in the bar itself, a partner in the
+ * sidebar, a partner wall near the top and a partner in the page foot. Detect
+ * names the bar as the slot's region, and the tenant logo lands on the
+ * host's own logo only: first an image logo, then a text wordmark.
+ */
+export async function noLandmarkSuite({ open, same, check, layoutOf }) {
+  console.log('\n# no-landmark.html (header logo in a div bar, sponsor and partner look-alikes, auto mode)');
+  const { page, problems } = await open('/no-landmark.html');
+  await loaded(page);
+  const html0 = await page.content();
+  const layout0 = await layoutOf(page);
+  same('fixture sanity: no header landmark, seven look-alike images', await page.evaluate(() => `${document.querySelectorAll('header,[role=banner]').length}/${document.querySelectorAll('img.logo').length}`), '0/8');
+  const auto = () =>
+    page.evaluate(async (logo) => {
+      window.theme?.remove();
+      window.theme = await RightLabel.applyTheme({ version: 1, name: 'Tenant', colors: {}, logos: { header: { src: logo, alt: 'Tenant' } } });
+      return window.theme.tokenMap.logoSlots.filter((slot) => slot.kind === 'header');
+    }, TENANT_LOGO);
+
+  const slots = await auto();
+  await loaded(page);
+  same('image logo: one header slot, an img confined to the bar', JSON.stringify(slots.map(({ technique, region, matches }) => ({ technique, region, matches }))), JSON.stringify([{ technique: 'img', region: '#bar', matches: 1 }]));
+  same('image logo: only the host logo is painted (not the sponsor in the bar, the sidebar, the wall or the foot)', await paintedWithTenant(page), 'own');
+  same('image logo: fonts and boxes unchanged', await layoutOf(page), layout0);
+  await page.evaluate(() => {
+    const img = Object.assign(document.createElement('img'), { id: 'late', className: 'logo', src: 'logo.svg', alt: 'Acme' });
+    document.getElementById('later').append(img);
+  });
+  await loaded(page);
+  await page.waitForTimeout(50);
+  same('image logo: a look-alike rendered after apply is not painted', await paintedWithTenant(page), 'own');
+  await page.evaluate(() => {
+    window.theme.remove();
+    document.getElementById('late').remove();
+  });
+  same('image logo: remove() leaves the DOM as before', await page.content(), html0);
+
+  // The same bar with a text wordmark and no image: `<a href="/">Acme</a>`, and a sponsor link named like the site.
+  await page.evaluate(() => {
+    document.getElementById('own').replaceWith('Acme');
+    const sponsor = document.querySelector('a.sponsor');
+    sponsor.className = 'brand';
+    sponsor.replaceChildren('Acme');
+  });
+  const html1 = await page.content();
+  const layout1 = await layoutOf(page);
+  const color1 = await page.evaluate(() => getComputedStyle(document.querySelector('a.home')).color);
+  const words = await auto();
+  same('text wordmark: one header slot, text, confined to the bar', JSON.stringify(words.map(({ technique, selector, region }) => ({ technique, selector, region }))), JSON.stringify([{ technique: 'text', selector: 'a.home', region: '#bar' }]));
+  same('text wordmark: only the home link is painted, not the sponsor named like the site', await paintedWithTenant(page), 'home');
+  same('text wordmark: its text is hidden through the fill colour, its colour untouched', await page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector('a.home'));
+    return `${style.webkitTextFillColor}|${style.color}`;
+  }), `rgba(0, 0, 0, 0)|${color1}`);
+  same('text wordmark: the sponsor keeps its text', await page.evaluate(() => getComputedStyle(document.querySelector('a.brand')).webkitTextFillColor), color1);
+  same('text wordmark: fonts and boxes unchanged', await layoutOf(page), layout1);
+  await page.evaluate(() => window.theme.remove());
+  same('text wordmark: remove() leaves the DOM as before', await page.content(), html1);
+  check('text wordmark: remove() restores the text', (await page.evaluate(() => getComputedStyle(document.querySelector('a.home')).webkitTextFillColor)) === color1);
+  same('no page error', problems.join('; '), '');
+  await page.close();
+}
+
 export const CSS_IN_JS_MAP = {
   version: 1,
   pinned: true,
