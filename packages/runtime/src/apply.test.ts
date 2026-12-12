@@ -258,4 +258,31 @@ describe('applyTheme', () => {
     expect(document.querySelector('style[data-right-label]')).toBeNull();
     expect(document.head.querySelector('style')?.textContent).toBe(HOST_CSS);
   });
+
+  it('gives the fallback <style> the nonce option, else the page nonce', async () => {
+    vi.stubGlobal(
+      'CSSStyleSheet',
+      class {
+        constructor() {
+          throw new TypeError('Illegal constructor');
+        }
+      },
+    );
+    const fallbackNonce = (): string | undefined =>
+      document.querySelector<HTMLStyleElement>('style[data-right-label]')?.nonce;
+    handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP, nonce: 'b3B0aW9u' });
+    expect(fallbackNonce()).toBe('b3B0aW9u');
+    handle.remove();
+
+    // As a browser shows it after nonce hiding: empty attribute, value in the property.
+    const script = document.createElement('script');
+    script.setAttribute('nonce', '');
+    script.nonce = 'cGFnZQ==';
+    document.head.append(script);
+    handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP });
+    expect(fallbackNonce()).toBe('cGFnZQ==');
+    handle.remove();
+    handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP, nonce: 'b3B0aW9u' });
+    expect(fallbackNonce()).toBe('b3B0aW9u');
+  });
 });
