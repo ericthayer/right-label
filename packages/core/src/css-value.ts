@@ -165,6 +165,7 @@ export function serializeValue(input: Oklch, format: ValueFormat): string {
 /** One channel of an HSL colour split over sibling variables (`VariableBinding.channel`). */
 export type HslChannel = 'h' | 's' | 'l';
 
+/** @internal */
 export const HSL_CHANNELS: readonly HslChannel[] = ['h', 's', 'l'];
 
 const CHANNEL_SUFFIX: Readonly<Record<HslChannel, RegExp>> = {
@@ -173,12 +174,16 @@ const CHANNEL_SUFFIX: Readonly<Record<HslChannel, RegExp>> = {
   l: /-(?:l|lightness)$/i,
 };
 
-/** The channel a variable name ends in (`--bulma-primary-h` → `h`), or null. */
+/** The channel a variable name ends in (`--bulma-primary-h` → `h`), or null.
+ * @internal
+ */
 export function channelOfName(name: string): HslChannel | null {
   return HSL_CHANNELS.find((channel) => CHANNEL_SUFFIX[channel].test(name)) ?? null;
 }
 
-/** The name split channel siblings share (`--bulma-primary` for `--bulma-primary-h`). */
+/** The name split channel siblings share (`--bulma-primary` for `--bulma-primary-h`).
+ * @internal
+ */
 export function channelStem(name: string, channel: HslChannel): string | null {
   const stem = name.replace(CHANNEL_SUFFIX[channel], '');
   return stem === name || stem.length < 3 ? null : stem;
@@ -188,6 +193,7 @@ export function channelStem(name: string, channel: HslChannel): string | null {
  * Reads one split HSL channel: the hue as a number or angle (degrees), the
  * saturation and lightness as percentages (0..1). `degrees` is true when the
  * hue was written with `deg`. Null for anything else (`var()`, `calc()`).
+  * @internal
  */
 export function parseChannelValue(value: string, channel: HslChannel): { readonly value: number; readonly degrees: boolean } | null {
   if (typeof value !== 'string' || value.length > 32) return null;
@@ -216,6 +222,7 @@ export interface ChannelGroup<T> {
  * declarations in one scope whose names share a stem and whose values are
  * static channels. The first declaration of each channel per scope counts.
  * Groups come in the order their first member was seen.
+  * @internal
  */
 export function groupSplitChannels<T extends { readonly name: string; readonly scope: string; readonly value: string }>(
   variables: readonly T[],
@@ -245,7 +252,9 @@ export function groupSplitChannels<T extends { readonly name: string; readonly s
   return groups;
 }
 
-/** Writes one channel of `color` as a split HSL channel: `21.6deg` or `21.6`, `90.1%`. */
+/** Writes one channel of `color` as a split HSL channel: `21.6deg` or `21.6`, `90.1%`.
+ * @internal
+ */
 export function serializeChannel(input: Oklch, channel: HslChannel, degrees: boolean): string {
   const finite = (value: number): number => (Number.isFinite(value) ? value : 0);
   const color = clampToGamut({ l: clamp(finite(input.l), 0, 1), c: finite(input.c), h: finite(input.h), alpha: 1 });
