@@ -25,7 +25,14 @@ describe('isTokenMap', () => {
     version: 1,
     pinned: false,
     roles: {
-      primary: { source: '#0000ff', variables: [variable], literals: ['#0000ee'], foreground: '#ffffff', foregroundVariables: [variable] },
+      primary: {
+        source: '#0000ff',
+        variables: [variable],
+        literals: ['#0000ee'],
+        foreground: '#ffffff',
+        foregroundVariables: [variable],
+        textOn: [{ text: '#0000ff', background: '#ffffff' }],
+      },
       text: { source: '#111111', variables: [], literals: [] },
     },
     logoSlots: [
@@ -65,6 +72,8 @@ describe('isTokenMap', () => {
     expect(isTokenMap(withPrimary({ source: '#000', variables: ['--p'], literals: [] }))).toBe(false);
     expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], foreground: 0 }))).toBe(false);
     expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], foregroundVariables: [{}] }))).toBe(false);
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], textOn: [{ text: '#000' }] }))).toBe(false);
+    expect(isTokenMap(withPrimary({ source: '#000', variables: [], literals: [], textOn: {} }))).toBe(false);
   });
 
   it('accepts split channel bindings and rejects unknown channels', () => {

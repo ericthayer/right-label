@@ -44,6 +44,7 @@ interface RoleDraft {
   source: string;
   sourceUrl: string;
   foreground: string | undefined;
+  textOn: RoleBinding['textOn'];
   variables: Map<string, VariableBinding>;
   foregroundVariables: Map<string, VariableBinding>;
   literals: string[];
@@ -89,6 +90,7 @@ function startRole(binding: RoleBinding, url: string, role: ColorRole, notes: Me
     source: binding.source,
     sourceUrl: url,
     foreground: binding.foreground,
+    textOn: binding.textOn,
     variables: new Map(),
     foregroundVariables: new Map(),
     literals: [],
@@ -102,6 +104,7 @@ function extendRole(draft: RoleDraft, binding: RoleBinding, url: string, role: C
   addVariables(draft.foregroundVariables, binding.foregroundVariables, role, url, notes);
   addLiterals(draft, binding.literals);
   draft.foreground ??= binding.foreground;
+  draft.textOn ??= binding.textOn;
 }
 
 function finishRole(draft: RoleDraft): RoleBinding {
@@ -112,6 +115,7 @@ function finishRole(draft: RoleDraft): RoleBinding {
     literals: draft.literals,
     ...(draft.foreground !== undefined ? { foreground: draft.foreground } : {}),
     ...(foregroundVariables.length > 0 ? { foregroundVariables } : {}),
+    ...(draft.textOn !== undefined && draft.textOn.length > 0 ? { textOn: draft.textOn } : {}),
   };
 }
 

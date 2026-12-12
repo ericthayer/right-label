@@ -69,7 +69,7 @@ URLs are merged in the order given; the first is the reference.
 
 | Item | Rule |
 |---|---|
-| Role `source`, `foreground` | From the first page that detected the role. |
+| Role `source`, `foreground`, `textOn` | From the first page that detected the role. |
 | Role bindings on later pages | Added only when that page sees the same source (within one channel step). A different source adds nothing and is reported as a conflict to settle by hand. |
 | Variables | Unique by name + scope. The first value is kept; a later, different value is reported. |
 | Literals | Union, unique by colour. |

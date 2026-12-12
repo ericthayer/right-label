@@ -1,4 +1,4 @@
-import { contrastRatio, ensureContrast, parseColor, remapColor, toHex, type Oklch } from './color.js';
+import { clampToGamut, contrastRatio, ensureContrast, parseColor, remapColor, toHex, type Oklch } from './color.js';
 import { groupSplitChannels, HSL_CHANNELS, parseVariableValue, serializeChannel, serializeValue } from './css-value.js';
 import { isLogoSrc } from './logo-src.js';
 import { isSafeScope } from './scope.js';
@@ -31,6 +31,15 @@ export interface CompileOptions {
 
 const DEFAULT_MIN_CONTRAST = 4.5;
 const VARIABLE_NAME = /^--[A-Za-z0-9_-]{1,126}$/;
+/**
+ * Brand-coloured text (links, headings, labels written in a role's ramp)
+ * must stay at least this readable on its backdrop: WCAG's floor for large
+ * text and UI. Body text is the text role's job, checked at `minContrast`.
+ */
+const BRAND_TEXT_CONTRAST = 3;
+/** Lightness step of the search for a readable shade of a role's target. */
+const SHADE_STEP = 0.01;
+const BRAND_ROLES: readonly ColorRole[] = ['primary', 'secondary', 'accent'];
 const BLACK: Oklch = { l: 0, c: 0, h: 0, alpha: 1 };
 const WHITE: Oklch = { l: 1, c: 0, h: 0, alpha: 1 };
 
@@ -187,6 +196,101 @@ function checkTextOnSurface(
   };
 }
 
+/** Maps a member of the `from` ramp onto the `to` ramp; whatever rounds to `from` lands exactly on `to`. */
+function recolorer(from: Oklch, to: Oklch): (color: Oklch) => Oklch {
+  // Authored values are often a rounded form of the source (`222.2 47.4% 11.2%`
+  // for #0f172a). Anything that rounds to the source lands exactly on the brand colour.
+  const sourceHex = toHex(opaque(from));
+  return (color: Oklch): Oklch => (toHex(opaque(color)) === sourceHex ? { ...to, alpha: color.alpha } : remapColor(color, from, to));
+}
+
+/** Opaque hexes a role's binding recolours: its source, literals and variable values. */
+function controlledHexes(binding: RoleBinding): Set<string> {
+  const hexes = new Set<string>();
+  for (const value of [binding.source, ...listOf(binding.literals)]) {
+    const color = parseMaybe(value);
+    if (color) hexes.add(toHex(opaque(color)));
+  }
+  for (const variable of listOf(binding.variables)) {
+    const parsed = isObject(variable) && variable.channel === undefined && typeof variable.value === 'string' ? parseVariableValue(variable.value) : null;
+    if (parsed) hexes.add(toHex(opaque(parsed.color)));
+  }
+  return hexes;
+}
+
+/**
+ * Keeps a brand role readable where the host writes it as text
+ * (`RoleBinding.textOn`). Each pair readable on the host (>= 3:1) is mapped:
+ * the text through its own role, the backdrop through the role that
+ * recolours it (or left as is). A pair whose backdrop is the role's own ramp
+ * keeps its order and is skipped. A pair the mapping makes unreadable, below
+ * 3:1 and to half or less of the host's contrast, is the mapping's doing,
+ * not the brand's choice (a tenant colour merely a little lighter than the
+ * host's is left alone). Fix mode then moves the role's target, in lightness
+ * only, to the nearest shade that leaves no pair unreadable: a yellow
+ * secondary written on a dark blue band must not become navy on the band
+ * the primary turns dark orange. The role's fills take the same shade, so
+ * the ramp stays one ramp. One warning per role, for its worst pair.
+ */
+function checkTextOn(plans: Map<ColorRole, RolePlan>, fix: boolean): ContrastWarning[] {
+  const owners = COLOR_ROLES.flatMap((role) => {
+    const plan = plans.get(role);
+    return plan ? [{ plan, hexes: controlledHexes(plan.binding) }] : [];
+  });
+  const warnings: ContrastWarning[] = [];
+  for (const role of BRAND_ROLES) {
+    const plan = plans.get(role);
+    if (!plan) continue;
+    const checks: { text: Oklch; background: Oklch; host: number }[] = [];
+    for (const pair of listOf(plan.binding.textOn)) {
+      if (!isObject(pair)) continue;
+      const text = parseMaybe(pair.text);
+      const background = parseMaybe(pair.background);
+      if (!text || !background) continue;
+      const host = contrastRatio(opaque(text), opaque(background));
+      if (host < BRAND_TEXT_CONTRAST) continue;
+      const owner = owners.find((entry) => entry.hexes.has(toHex(opaque(background))));
+      if (owner?.plan.role === role) continue;
+      checks.push({ text, background: opaque(owner ? recolorer(owner.plan.from, owner.plan.to)(background) : background), host });
+    }
+    /** The pair made least readable under target `to`, when any is: below 3:1 and at most half the host's contrast. */
+    const unreadable = (to: Oklch): { ratio: number; text: Oklch; background: Oklch } | null => {
+      const recolor = recolorer(plan.from, to);
+      let low: { ratio: number; text: Oklch; background: Oklch } | null = null;
+      for (const check of checks) {
+        const text = opaque(recolor(check.text));
+        const ratio = contrastRatio(text, check.background);
+        if (ratio >= BRAND_TEXT_CONTRAST || ratio > check.host / 2) continue;
+        if (!low || ratio < low.ratio) low = { ratio, text, background: check.background };
+      }
+      return low;
+    };
+    const failing = unreadable(plan.to);
+    if (!failing) continue;
+    let shade: Oklch | null = null;
+    for (let step = 1; fix && shade === null && step * SHADE_STEP <= 1; step++) {
+      for (const l of [plan.to.l + step * SHADE_STEP, plan.to.l - step * SHADE_STEP]) {
+        if (l < 0 || l > 1) continue;
+        const candidate = { ...clampToGamut({ ...plan.to, l }), alpha: plan.to.alpha };
+        if (unreadable(candidate) === null) {
+          shade = candidate;
+          break;
+        }
+      }
+    }
+    if (shade) plans.set(role, { ...plan, to: shade });
+    warnings.push({
+      role,
+      foreground: toHex(failing.text),
+      background: toHex(failing.background),
+      ratio: failing.ratio,
+      required: BRAND_TEXT_CONTRAST,
+      fixed: shade !== null,
+    });
+  }
+  return warnings;
+}
+
 /**
  * Checks the host's on-colour (e.g. button text) against the role's new
  * colour. The role colour is the brand's choice and is never altered; in fix
@@ -267,18 +371,13 @@ export function compileTheme(
     if (binding && from && to) plans.set(role, { role, binding, from, to });
   }
   const textWarning = checkTextOnSurface(plans, tokenMap, minContrast, fix);
+  const textOnWarnings = checkTextOn(plans, fix);
 
   const declarations: Declarations = new Map();
   const literals: Record<string, string> = {};
   const ordered = COLOR_ROLES.flatMap((role) => plans.get(role) ?? []);
   for (const plan of ordered) {
-    const sourceHex = toHex(opaque(plan.from));
-    // Authored values are often a rounded form of the source (`222.2 47.4% 11.2%`
-    // for #0f172a). Anything that rounds to the source lands exactly on the brand colour.
-    const recolor = (color: Oklch): Oklch =>
-      toHex(opaque(color)) === sourceHex
-        ? { ...plan.to, alpha: color.alpha }
-        : remapColor(color, plan.from, plan.to);
+    const recolor = recolorer(plan.from, plan.to);
     declareAll(declarations, plan.binding.variables, recolor, false);
     for (const literal of [plan.binding.source, ...listOf(plan.binding.literals)]) {
       const color = parseMaybe(literal);
@@ -292,6 +391,7 @@ export function compileTheme(
     if (warning) warnings.push(warning);
   }
   if (textWarning) warnings.push(textWarning);
+  warnings.push(...textOnWarnings);
 
   return { css: renderCss(declarations, options.important === true), literals, logos: compileLogos(spec, tokenMap), warnings };
 }

@@ -47,6 +47,15 @@ describe('mergeScans', () => {
     expect(tokenMap.roles.primary?.variables.slice(-3)).toEqual(channels);
   });
 
+  it('keeps the first page\'s text pairs', () => {
+    const textOn = [{ text: '#2563eb', background: '#0f172a' }];
+    const first = map({ roles: { primary: { ...PRIMARY, textOn } } });
+    const second = map({ roles: { primary: { ...PRIMARY, textOn: [{ text: '#2563eb', background: '#ffffff' }] } } });
+    const { tokenMap } = mergeScans([scanned('http://a/', first), scanned('http://a/b', second)]);
+    expect(tokenMap.roles.primary?.textOn).toEqual(textOn);
+    expect(mergeScans([scanned('http://a/', map())]).tokenMap.roles.primary?.textOn).toBeUndefined();
+  });
+
   it('keeps the host scope of placed bindings', () => {
     const placed = { name: '--primary', scope: '.bg-primary', value: '#2563eb', hostScope: ':root' };
     const page = map({ roles: { primary: { ...PRIMARY, variables: [placed] } } });

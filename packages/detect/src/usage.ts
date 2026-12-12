@@ -25,6 +25,7 @@ function entryFor(entries: Map<string, UsageEntry>, css: string | null): UsageEn
       interactiveCount: 0,
       codeArea: 0,
       statusArea: 0,
+      variantArea: 0,
     };
     entries.set(parsed.hex, entry);
   }
@@ -53,6 +54,7 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
     if (background) {
       background.backgroundArea += sample.backgroundArea;
       if (control) background.interactiveBackgroundArea += sample.backgroundArea;
+      if (control && sample.variant) background.variantArea += sample.backgroundArea;
       noteContext(background, sample, sample.backgroundArea, control ? counted : null);
     }
     if (sample.backgroundImage !== null && sample.backgroundArea > 0) {
@@ -62,6 +64,7 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
         if (!entry) continue;
         entry.backgroundArea += sample.backgroundArea / stops.length;
         if (control) entry.interactiveBackgroundArea += sample.backgroundArea / stops.length;
+        if (control && sample.variant) entry.variantArea += sample.backgroundArea / stops.length;
         noteContext(entry, sample, sample.backgroundArea / stops.length, control ? counted : null);
       }
     }
@@ -70,6 +73,7 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
       text.textArea += sample.textArea;
       const link = sample.interactive && sample.context === undefined;
       if (link) text.interactiveTextArea += sample.textArea;
+      if (link && sample.variant) text.variantArea += sample.textArea;
       noteContext(text, sample, sample.textArea, link ? counted : null);
       const behind = sample.textBackground === null ? null : parseCssColor(sample.textBackground);
       if (behind) {
