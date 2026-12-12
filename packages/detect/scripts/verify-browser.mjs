@@ -177,6 +177,17 @@ await check('bootstrap.html', {}, (map) => {
   assert.equal(primary.foreground, '#ffffff');
   has(names(primary.foregroundVariables), '--bs-btn-color@.btn-primary', 'button label variable');
   lacks(names(primary.foregroundVariables), '--bs-btn-color@.btn-danger', 'other buttons stay out');
+  // Component-scoped literals: outline and disabled buttons carry the brand in their own scope.
+  for (const name of ['--bs-btn-color@.btn-outline-primary', '--bs-btn-hover-bg@.btn-outline-primary', '--bs-btn-disabled-bg@.btn-primary', '--bs-btn-disabled-color@.btn-outline-primary']) {
+    has(names(primary.variables), name, 'component-scoped primary variable');
+  }
+  assert.ok(
+    primary.variables.some((v) => v.name === '--bs-btn-border-color' && v.scope.split(',').map((s) => s.trim()).includes('.btn-outline-primary')),
+    'outline border variable',
+  );
+  for (const variable of [...primary.variables, ...(primary.foregroundVariables ?? [])]) {
+    assert.ok(!/danger/.test(variable.scope), `danger scope stays out: ${variable.name}@${variable.scope}`);
+  }
   // A grey secondary binds only the components named for it, never the document-wide grey.
   assert.equal(secondary?.source, '#6c757d');
   has(names(secondary.variables), '--bs-btn-bg@.btn-secondary', 'secondary button variable');

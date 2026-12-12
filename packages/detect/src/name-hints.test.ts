@@ -108,6 +108,9 @@ describe('semantic names and layers', () => {
     expect(isSemanticName('--bs-danger-rgb')).toBe(true);
     expect(isSemanticName('--mui-palette-error-main')).toBe(true);
     expect(isSemanticName('--primary')).toBe(false);
+    // A component state, not a status: `.btn-primary { --bs-btn-disabled-bg: #0d6efd }` is the brand.
+    expect(isSemanticName('--bs-btn-disabled-bg')).toBe(false);
+    expect(classifyName('--primary-disabled')).toMatchObject({ role: 'primary', kind: 'variant' });
     expect(isSemanticSelector('.btn-danger')).toBe(true);
     expect(isSemanticSelector('.alert-success, .toast')).toBe(true);
     expect(isSemanticSelector('.text-info')).toBe(true);

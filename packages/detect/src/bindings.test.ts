@@ -209,3 +209,48 @@ describe('on a tinted page', () => {
     expect(roles.secondary?.source).toBe('#ffd343');
   });
 });
+
+describe('component-scoped variables with literal values', () => {
+  const scoped = (binding: RoleBinding | undefined): string[] =>
+    (binding?.variables ?? []).flatMap((v) => v.scope.split(',').map((scope) => `${v.name}@${scope.trim()}`));
+  const { roles } = analyze({
+    rules: [
+      rule(':root', { '--bs-primary': '#0d6efd', '--bs-danger': '#dc3545', '--bs-secondary': '#6c757d' }),
+      rule('.btn-primary', { '--bs-btn-color': '#fff', '--bs-btn-bg': '#0d6efd', '--bs-btn-disabled-bg': '#0d6efd', '--bs-btn-disabled-border-color': '#0d6efd' }),
+      rule('.btn-outline-primary', {
+        '--bs-btn-color': '#0d6efd',
+        '--bs-btn-border-color': '#0d6efd',
+        '--bs-btn-hover-bg': '#0d6efd',
+        '--bs-btn-disabled-color': '#0d6efd',
+        '--bs-btn-disabled-border-color': '#0d6efd',
+      }),
+      rule('.btn-outline-danger', { '--bs-btn-color': '#dc3545', '--bs-btn-border-color': '#dc3545', '--bs-btn-disabled-color': '#dc3545' }),
+      rule('.btn-secondary', { '--bs-btn-bg': '#6c757d', '--bs-btn-disabled-bg': '#6c757d' }),
+      rule('.btn-disabled-grey', { '--bs-btn-disabled-bg': '#adb5bd' }),
+      rule('.alert-danger', { '--bs-alert-color': '#842029', '--bs-alert-bg': '#f8d7da' }),
+      rule('.btn-primary-ish', { '--bs-btn-bg': '#e8590c' }),
+    ],
+    samples: [...page, ...buttons('rgb(13, 110, 253)', 'rgb(255, 255, 255)', 4), ...buttons('rgb(108, 117, 125)', 'rgb(255, 255, 255)', 2)],
+    page: WHITE_PAGE,
+  });
+
+  it('binds an outline button in its own scope', () => {
+    const bound = scoped(roles.primary);
+    for (const name of ['--bs-btn-color@.btn-outline-primary', '--bs-btn-border-color@.btn-outline-primary', '--bs-btn-hover-bg@.btn-outline-primary']) {
+      expect(bound).toContain(name);
+    }
+  });
+
+  it('binds the disabled state of a brand component: disabled is a state, not a status', () => {
+    const bound = scoped(roles.primary);
+    expect(bound).toContain('--bs-btn-disabled-bg@.btn-primary');
+    expect(bound).toContain('--bs-btn-disabled-border-color@.btn-primary');
+    expect(bound).toContain('--bs-btn-disabled-color@.btn-outline-primary');
+    expect(scoped(roles.secondary)).toContain('--bs-btn-disabled-bg@.btn-secondary');
+  });
+
+  it('keeps status scopes, greys and other hues out', () => {
+    const all = Object.values(roles).flatMap((binding) => [...scoped(binding), ...(binding?.foregroundVariables ?? []).map((v) => `${v.name}@${v.scope}`)]);
+    expect(all.filter((name) => /danger|grey|primary-ish/.test(name))).toEqual([]);
+  });
+});
