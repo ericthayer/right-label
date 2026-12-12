@@ -112,6 +112,9 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 // ---- capture ---------------------------------------------------------------
 /** Installed before any page script; reads what each rendered frame will paint. */
 function recorder() {
+  const violations = [];
+  globalThis.__violations = violations;
+  document.addEventListener('securitypolicyviolation', (event) => violations.push(`${event.effectiveDirective} ${event.blockedURI || '(inline)'}`));
   const frames = [];
   globalThis.__frames = frames;
   const start = performance.now();
@@ -211,7 +214,8 @@ async function capture(variant) {
     const header = document.querySelector('header').getBoundingClientRect();
     return { tier1: fill('#tier1'), chip: fill('#chip'), border: [header.width / 2, header.bottom - 4], logo: center('img.logo') };
   });
-  const result = { recorded, pixels: await sample(frames, points), layout: await layoutOf(page), errors, hits: { ...hits } };
+  const violations = await page.evaluate(() => globalThis.__violations);
+  const result = { recorded, pixels: await sample(frames, points), layout: await layoutOf(page), errors, violations, hits: { ...hits } };
   return result;
 }
 
@@ -275,6 +279,10 @@ const bad = runs['bad-nonce'].recorded.find((f) => f.styled);
 check('bad-nonce: CSP blocks the style, so the nonce is what lets it through', near(rgbOf(bad?.tier1), HOST, 2) && runs['bad-nonce'].errors.some((e) => /Content Security Policy/i.test(e)), JSON.stringify([bad, runs['bad-nonce'].errors]));
 check('<right-label-theme> upgrade fetches the theme and map once each (not once per attribute)', ssr.hits['/theme.json'] === 1 && ssr.hits['/map.json'] === 1, JSON.stringify(ssr.hits));
 check('ssr: no console errors (CSP accepted the nonce)', ssr.errors.length === 0, ssr.errors.join('\n'));
+for (const variant of ['plain', 'control', 'ssr', 'ssr-only']) {
+  check(`${variant}: zero securitypolicyviolation events (no 'unsafe-inline' in the policy)`, runs[variant].violations.length === 0, runs[variant].violations.join('; '));
+}
+check('bad-nonce: the violation is reported as style-src-elem', runs['bad-nonce'].violations.some((v) => v.startsWith('style-src-elem')), runs['bad-nonce'].violations.join('; '));
 
 await browser.close();
 server.close();
