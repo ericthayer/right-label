@@ -223,6 +223,7 @@ describe('analyze: restraint', () => {
       coverage: 0,
       colorVariables: 0,
       binding: { offHueNamed: [], cappedVariables: 0, cappedLiterals: 0 },
+      nothingToTheme: { reason: 'neutral', colors: [] },
     });
   });
 
@@ -383,5 +384,47 @@ describe('analyze: a grey primary that is also the text colour (shadcn)', () => 
     const fills = [...headings, ...buttons('rgb(0, 0, 0)', 'rgb(255, 255, 255)', 20)];
     const { roles } = analyze({ rules, samples: fills, page });
     expect(names(roles.primary)).toEqual(['--primary@:root', '--primary@.dark']);
+  });
+});
+
+describe('analyze: nothing to theme', () => {
+  const greyPage = [
+    sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
+    sample({ text: 'rgb(24, 24, 27)', textArea: 40_000, textBackground: 'rgb(255, 255, 255)' }),
+    ...buttons('rgb(24, 24, 27)', 'rgb(255, 255, 255)', 4),
+  ];
+
+  it('says a black-and-white design is neutral', () => {
+    const result = analyze({
+      rules: [rule(':root', { '--color-zinc-900': '#18181b' }), rule('.btn', { background: 'var(--color-zinc-900)' })],
+      samples: greyPage,
+      page: { background: 'rgb(255, 255, 255)', text: 'rgb(24, 24, 27)' },
+    });
+    expect(result.roles.primary).toBeUndefined();
+    expect(result.nothingToTheme).toEqual({ reason: 'neutral', colors: [] });
+  });
+
+  it('names a brand colour only an HTML attribute paints as unreachable', () => {
+    const result = analyze({
+      rules: [rule('body', { color: '#000' }), rule('a', { color: '#828282' })],
+      samples: [
+        ...greyPage,
+        sample({ background: 'rgb(255, 102, 0)', backgroundArea: 30_000 }),
+        ...Array.from({ length: 5 }, () => sample({ text: 'rgb(130, 130, 130)', textArea: 400, textBackground: 'rgb(255, 255, 255)', interactive: true })),
+      ],
+      page: { background: 'rgb(255, 255, 255)', text: 'rgb(0, 0, 0)' },
+    });
+    expect(result.roles.primary).toBeUndefined();
+    expect(result.nothingToTheme).toEqual({ reason: 'unreachable', colors: ['#ff6600'] });
+  });
+
+  it('is null once a brand role is found', () => {
+    const result = analyze({
+      rules: [rule('.btn', { background: '#e67e22' })],
+      samples: [...greyPage, ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3)],
+      page: WHITE_PAGE,
+    });
+    expect(result.roles.primary?.source).toBe('#e67e22');
+    expect(result.nothingToTheme).toBeNull();
   });
 });

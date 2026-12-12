@@ -1,7 +1,7 @@
 /** The human-readable summary `scan` prints so a vendor knows what to review. */
 import { COLOR_ROLES, type RoleBinding, type TokenMap, type VariableBinding } from '@right-label/core';
 import type { MergeResult } from './merge.js';
-import type { ScannedPage } from './types.js';
+import type { ScanStats, ScannedPage } from './types.js';
 
 const MAX_VARIABLES_SHOWN = 8;
 const LOW_COVERAGE = 0.5;
@@ -28,6 +28,16 @@ function roleLines(role: string, binding: RoleBinding | undefined): string[] {
   return lines;
 }
 
+/** Why detect found nothing to theme on a page, in the review's words. */
+export function nothingToThemeLine(nothing: NonNullable<ScanStats['nothingToTheme']>): string {
+  const lead = 'nothing to theme: no brand colour that a theme can change was found, so tenant colours will not show here (the logo still can).';
+  if (nothing.reason === 'unreachable' && nothing.colors.length > 0) {
+    const list = nothing.colors.join(', ');
+    return `${lead} Its brand colour${nothing.colors.length === 1 ? '' : 's'} (${list}) ${nothing.colors.length === 1 ? 'is' : 'are'} set by HTML attributes or inline styles, which a theme cannot override; move ${nothing.colors.length === 1 ? 'it' : 'them'} into a stylesheet or a CSS variable to make ${nothing.colors.length === 1 ? 'it' : 'them'} themeable.`;
+  }
+  return `${lead} The page paints no chromatic colour from its stylesheets (a neutral design). Add a role by hand if a colour should follow the brand.`;
+}
+
 /** Things detect was unsure about, per page and for the merged map. */
 export function uncertainties(pages: readonly ScannedPage[], merged: MergeResult): string[] {
   const out: string[] = [];
@@ -46,6 +56,7 @@ export function uncertainties(pages: readonly ScannedPage[], merged: MergeResult
     if (stats.unreadableStylesheets > 0) {
       out.push(`${url}: ${plural(stats.unreadableStylesheets, 'stylesheet')} could not be read; their colours are not in the map.`);
     }
+    if (stats.nothingToTheme) out.push(`${url}: ${nothingToThemeLine(stats.nothingToTheme)}`);
     if (tokenMap.coverage !== undefined && tokenMap.coverage < LOW_COVERAGE) {
       out.push(`${url}: coverage ${tokenMap.coverage.toFixed(2)}; most coloured surface is out of the map's reach.`);
     }

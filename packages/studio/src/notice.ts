@@ -1,4 +1,4 @@
-/** Turns `compileTheme` contrast warnings into the design's notice copy. */
+/** Turns `compileTheme` contrast warnings, and a page with nothing to theme, into the design's notice copy. */
 import { contrastRatio, parseColor, type ContrastWarning, type Oklch, type TokenMap } from '@right-label/core';
 import { bindingOf, normalizeColor, ROLE_LABELS } from './state.js';
 
@@ -7,6 +7,8 @@ export interface NoticeCopy {
   readonly fixed: readonly string[];
   /** Pairs that still fail. */
   readonly unfixed: readonly string[];
+  /** Set when the map has no brand role: the colours set here will not show on the page. */
+  readonly empty: string | null;
 }
 
 const BLACK: Oklch = { l: 0, c: 0, h: 0, alpha: 1 };
@@ -53,9 +55,21 @@ function describe(warning: ContrastWarning, tokenMap: TokenMap): string {
   return `Text on Surface is ${ratio(warning.ratio)}; ${required} is needed. Pick a lighter or darker color.`;
 }
 
+/**
+ * Copy for a map with no primary, secondary or accent: detect found no brand
+ * colour a theme can change (a neutral design, or colours set by HTML
+ * attributes), so picking colours here changes nothing on the page.
+ */
+export function nothingToThemeCopy(tokenMap: TokenMap): string | null {
+  if ((['primary', 'secondary', 'accent'] as const).some((role) => bindingOf(tokenMap, role) !== null)) return null;
+  const logos: unknown = tokenMap.logoSlots;
+  const hasHeader = Array.isArray(logos) && tokenMap.logoSlots.some((slot) => slot.kind === 'header');
+  return `No brand color was found on this page that a theme can change, so colors set here will not show.${hasHeader ? ' Your logo still applies.' : ''}`;
+}
+
 export function noticeCopy(warnings: readonly ContrastWarning[], tokenMap: TokenMap): NoticeCopy {
   const fixed: string[] = [];
   const unfixed: string[] = [];
   for (const warning of warnings) (warning.fixed ? fixed : unfixed).push(describe(warning, tokenMap));
-  return { fixed, unfixed };
+  return { fixed, unfixed, empty: nothingToThemeCopy(tokenMap) };
 }

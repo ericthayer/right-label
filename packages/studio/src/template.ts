@@ -66,6 +66,7 @@ const STUDIO_MARKUP = `
   <div class="notices" role="status" aria-live="polite" data-ref="notices">
     <div class="notice" data-ref="fixedNotice" hidden>${HALF_CIRCLE}<div class="notice-body"><span class="notice-title">Contrast corrected</span><span class="notice-text" data-ref="fixedText"></span></div></div>
     <div class="notice notice-warn" data-ref="warnNotice" hidden>${TRIANGLE}<div class="notice-body"><span class="notice-title">Contrast too low</span><span class="notice-text" data-ref="warnText"></span></div></div>
+    <div class="notice notice-warn" data-ref="emptyNotice" hidden>${TRIANGLE}<div class="notice-body"><span class="notice-title">Nothing to theme</span><span class="notice-text" data-ref="emptyText"></span></div></div>
   </div>
 
   <div class="spacer"></div>
@@ -102,7 +103,7 @@ const STUDIO_REFS = [
   'origin', 'originText', 'coverage', 'coverageValue', 'meter', 'meterFill',
   'logoHeading', 'logoCard', 'currentImg', 'currentPh', 'yoursImg', 'yoursPh',
   'logoActions', 'replace', 'capture', 'file', 'logoHelp', 'logoError',
-  'colorsHeading', 'rows', 'notices', 'fixedNotice', 'fixedText', 'warnNotice', 'warnText',
+  'colorsHeading', 'rows', 'notices', 'fixedNotice', 'fixedText', 'warnNotice', 'warnText', 'emptyNotice', 'emptyText',
   'footer', 'hostActions', 'slot', 'buttons', 'reset', 'grow', 'export', 'save', 'status',
 ] as const;
 const ROW_REFS = ['current', 'pick', 'label', 'detect', 'clear', 'hex', 'error'] as const;

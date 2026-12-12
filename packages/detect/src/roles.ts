@@ -1,6 +1,7 @@
 /** Picks each role's source colour from name hints and real usage. Pure. */
 import type { ColorRole } from '@right-label/core';
 import { brandEntries, clusterScores, declaredHexes, hueClusters, type Cluster } from './clusters.js';
+import { brandWeight } from './usage.js';
 import { hueDistance, isBrandChromatic, opaqueHex } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, UsageStats } from './model.js';
 import { classifyName, isSemanticName, isSemanticSelector } from './name-hints.js';
@@ -284,4 +285,33 @@ export function selectRoleSources(input: RoleInput): RoleSources {
   const text = pickNeutral(dominantText(input.usage) ?? input.usage.bodyText, named.get('text'));
   if (text && text.hex !== surface?.hex) sources.text = text;
   return sources;
+}
+
+/**
+ * Why a page has nothing auto mode can theme, when no brand role was found.
+ * `neutral`: no chromatic colour a stylesheet declares paints the page
+ * (black-and-white designs such as Tailwind Catalyst). `unreachable`: the
+ * page's heaviest brand-looking colour is painted only by HTML attributes or
+ * inline styles (Hacker News' `bgcolor="#ff6600"`), which rewriting
+ * stylesheets cannot reach; `colors` lists such colours, heaviest first.
+ */
+export interface NothingToTheme {
+  readonly reason: 'neutral' | 'unreachable';
+  /** Chromatic colours the page paints that no stylesheet declares, heaviest first, at most 3. */
+  readonly colors: readonly string[];
+}
+
+const MAX_UNREACHABLE_COLORS = 3;
+
+/** Null when `sources` holds a brand role; otherwise why nothing can be themed. */
+export function nothingToTheme(input: RoleInput, sources: RoleSources): NothingToTheme | null {
+  if (sources.primary || sources.secondary || sources.accent) return null;
+  const declared = declaredHexes(input.variables, input.literals);
+  const chromatic = brandEntries(input.usage, semanticHexes(input))
+    .filter((entry) => brandWeight(entry) > 0)
+    .sort((a, b) => brandWeight(b) - brandWeight(a));
+  const unreachable = chromatic.filter((entry) => !declared.has(opaqueHex(entry.hex)));
+  const heaviest = chromatic[0];
+  const reason = heaviest !== undefined && !declared.has(opaqueHex(heaviest.hex)) ? 'unreachable' : 'neutral';
+  return { reason, colors: unreachable.slice(0, MAX_UNREACHABLE_COLORS).map((entry) => opaqueHex(entry.hex)) };
 }

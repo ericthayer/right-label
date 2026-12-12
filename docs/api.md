@@ -196,7 +196,7 @@ npm i @right-label/detect
 | `detectLogoSlots(root: Document): readonly LogoSlot[]` | Logo candidates only, best first. |
 | `DetectOptions` | `{ fetchStylesheet?: (href: string) => Promise<string> }`. Supplies the text of cross-origin stylesheets the page cannot read. |
 | `DetectionReport` | `{ tokenMap: TokenMap; stats: DetectionStats }` |
-| `DetectionStats` | `{ stylesheets; unreadableStylesheets; rules; colorVariables; sampledElements; truncated; cappedBindings; offHueVariables }`. Counts from one run. |
+| `DetectionStats` | `{ stylesheets; unreadableStylesheets; rules; colorVariables; sampledElements; truncated; cappedBindings; offHueVariables; nothingToTheme? }`. Counts from one run. `nothingToTheme` is present when no brand role (primary, secondary or accent) was found: `{ reason: 'neutral' \| 'unreachable'; colors: string[] }`, where `neutral` means the page paints no chromatic colour from its stylesheets and `unreachable` means its brand colours (`colors`) are set only by HTML attributes or inline styles, which a theme cannot override. |
 
 ---
 
@@ -298,7 +298,7 @@ npm i @right-label/studio
 | `theme` | | `light` for the light palette; unset is dark. |
 | `origin` | `origin: string` | The app being themed, shown in the panel header. |
 | | `spec: ThemeSpec` | The theme being edited. Setting it does not fire `theme-change` and becomes the Reset point. An invalid value becomes `emptyThemeSpec()`. |
-| | `tokenMap: TokenMap \| null` | The host's map: current colours, logo slots, coverage. Needed for contrast notices. |
+| | `tokenMap: TokenMap \| null` | The host's map: current colours, logo slots, coverage. Needed for contrast notices and the "Nothing to theme" notice (a map with no brand role). |
 | | `currentLogoSrc: string \| null` | The host's own logo, for the "Current" tile. |
 | | `canCapture: boolean` | Shows "Capture from site", which fires `logo-capture`. |
 | | `status: string` | Text announced politely (e.g. "Theme saved."). |

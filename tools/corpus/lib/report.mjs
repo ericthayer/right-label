@@ -28,7 +28,11 @@ export function scoreSite(r) {
   if (m.brand.total >= THRESHOLDS.minBrandSurfaces && m.brand.changed / m.brand.total < THRESHOLDS.minBrandChanged) {
     warn.push(`brand surfaces changed ${pct(m.brand.changed, m.brand.total)}`);
   }
-  if (!r.detection.roles.primary) warn.push('no primary role');
+  if (!r.detection.roles.primary) {
+    const nothing = r.detection.stats.nothingToTheme;
+    const why = nothing ? ` (detect reports nothing to theme: ${nothing.reason}${nothing.colors.length ? ` ${nothing.colors.join(' ')}` : ''})` : '';
+    warn.push(`no primary role${why}`);
+  }
   if (!r.logo.found) warn.push('no header logo slot');
   else if (!r.logo.sizeKept) warn.push('logo box size changed');
   else if (r.logo.selectorLost) warn.push('logo not swapped: slot selector stops matching after apply');

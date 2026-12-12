@@ -155,7 +155,8 @@ computed values.
   (detect's own estimate that most coloured surface is out of reach), any false
   recolour (one red "Delete" turned orange is a visible bug to a tenant), fewer
   than 50% of brand surfaces changed (with at least 3 brand surfaces on the
-  page: the theme visibly did not take), no primary role, no header logo slot,
+  page: the theme visibly did not take), no primary role (with detect's
+  `nothingToTheme` reason when it gives one), no header logo slot,
   logo box resized or not swapped, or stylesheets left unreadable.
 - **pass** — none of the above.
 
