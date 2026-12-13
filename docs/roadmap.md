@@ -22,6 +22,7 @@ Confirmed by Eric on 2026-12-11.
 | Quality bar | 20 of 24 main corpus sites pass, 0 fail |
 | License | MIT (M0-6 done) |
 | Logo policy | `http:` logos are dropped; SVG animation (SMIL) is stripped |
+| Registry (M3-2) | Public npm, `@right-label` scope, npm account `ethayer594` (2026-12-13); setup in docs/releasing.md |
 | Pilot product (M4-1) | Open |
 
 ## Where we are
