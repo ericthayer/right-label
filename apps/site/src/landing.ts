@@ -7,6 +7,7 @@ import type { ApplyReport, DemoApi } from './bridge.js';
 import { connectFrame } from './frame.js';
 import { mountStudio } from './studio-panel.js';
 import { TENANTS, type Tenant } from './tenants.js';
+import { hasModelContext } from './webmcp-support.js';
 
 const ORIGINAL = 'original';
 const HOST_LOGO = new URL('./demo/acme-logo.svg', document.baseURI).href;
@@ -73,25 +74,49 @@ async function start(r: Refs): Promise<void> {
   // Detect on the untouched app, before any theme, for the studio.
   const baseMap: TokenMap = await api.detect();
   let current: ThemeSpec = TENANTS[0]?.spec ?? { version: 1, name: 'Custom', colors: {}, logos: {} };
+  // The page opens on the app as shipped.
+  let showingOriginal = true;
 
-  const apply = async (spec: ThemeSpec): Promise<void> => {
+  const apply = async (spec: ThemeSpec): Promise<ApplyReport> => {
     current = spec;
-    report(r.status, spec.name, await api.apply(spec));
+    showingOriginal = false;
+    const result = await api.apply(spec);
+    report(r.status, spec.name, result);
+    return result;
+  };
+
+  const show = async (id: string): Promise<ApplyReport | null> => {
+    select(r.list, id);
+    if (id === ORIGINAL) {
+      showingOriginal = true;
+      api.reset();
+      r.status.textContent = 'Showing the app as shipped. The theme is removed and nothing is left behind.';
+      return null;
+    }
+    const tenant = TENANTS.find((t) => t.id === id);
+    return tenant ? apply(tenant.spec) : null;
   };
 
   r.list.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.tenant') : null;
     const id = button?.dataset['tenant'];
-    if (!id) return;
-    select(r.list, id);
-    if (id === ORIGINAL) {
-      api.reset();
-      r.status.textContent = 'Showing the app as shipped. The theme is removed and nothing is left behind.';
-      return;
-    }
-    const tenant = TENANTS.find((t) => t.id === id);
-    if (tenant) void apply(tenant.spec);
+    if (id) void show(id);
   });
+
+  // AI agents (WebMCP) get the same controls; the module loads only where the browser has the API.
+  if (hasModelContext()) {
+    void import('./agent-tools.js').then(({ registerDemoTools }) =>
+      registerDemoTools({
+        baseMap,
+        showCustomer: show,
+        applyTheme: (spec) => {
+          select(r.list, '');
+          return apply(spec);
+        },
+        current: () => (showingOriginal ? null : current),
+      }),
+    );
+  }
 
   let mounted = false;
   r.customize.addEventListener('toggle', () => {

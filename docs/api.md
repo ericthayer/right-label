@@ -306,6 +306,8 @@ npm i @right-label/studio
 | Method | Description |
 |---|---|
 | `showLogoError(message: string): void` | Shows an error under the logo section; `''` clears it. |
+| `applyEdit(spec: ThemeSpec): void` | Edits the theme as the user would: fires `theme-change` and keeps the Reset point. For tools acting for the user, such as WebMCP. An invalid value is ignored. |
+| `reset(): void` | Returns to the spec the host last set, as the Reset button does (fires `theme-change`). |
 
 | Event | `detail` | When |
 |---|---|---|
@@ -322,6 +324,25 @@ All four bubble and are `composed`.
 
 CSS: set any `--rl-<name>` from `TOKEN_NAMES` on the element or an ancestor to
 restyle the editor. Other host page styles do not reach into its shadow DOM.
+
+### `@right-label/studio/webmcp`
+
+Exposes the studio to AI agents through [WebMCP](webmcp.md) where the browser
+supports it; a no-op elsewhere. A separate entry, so pages that never register
+tools never load it.
+
+| Export | Description |
+|---|---|
+| `registerStudioTools(studio, options?: { signal?: AbortSignal }): Promise<ToolRegistration>` | Registers `studio_get_theme`, `studio_set_colors`, `studio_reset_theme`, `studio_save_theme` for one `<right-label-studio>`. Aborting `signal` unregisters them. |
+| `studioTools(studio): WebMcpTool[]` | The same tools, unregistered, to combine with a host's own. |
+| `studioSnapshot(studio): StudioSnapshot` | The studio's state as `studio_get_theme` returns it. |
+| `registerTools(tools, options?: { doc?: Document; signal?: AbortSignal }): Promise<ToolRegistration>` | Registers any tools on the page's ModelContext. Failed tools are left out of `names`; never throws. |
+| `getModelContext(doc?: Document): ModelContextLike \| null` | `document.modelContext`, else `navigator.modelContext` (early Chrome origin trial), else `null`. |
+| `inputRecord(input: unknown): Record<string, unknown>` | Agent input as a plain object (parses JSON text from Chrome before 155). |
+| `COLORS_SCHEMA`, `NAME_SCHEMA` | JSON Schemas for colour edits by role and a theme name. |
+| `parseEdits(input): ParsedEdits`, `withEdits(spec, edits): ThemeSpec` | Validates `{ colors?, name? }` from an agent; applies it to a spec. |
+| `ToolRegistration` | `{ supported: boolean; names: readonly string[]; dispose(): void }` |
+| `WebMcpTool`, `ToolAnnotations`, `JsonSchema`, `ModelContextLike`, `StudioSnapshot`, `ColorEdits`, `ParsedEdits` | Types. |
 
 ---
 

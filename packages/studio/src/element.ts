@@ -168,6 +168,24 @@ export class RightLabelStudioElement extends HTMLElement {
     this.#refs.status.textContent = value;
   }
 
+  /**
+   * Edits the theme as the user would: fires `theme-change` and keeps the
+   * Reset point. For tools acting for the user (WebMCP); hosts loading a
+   * stored theme set `spec` instead.
+   */
+  applyEdit(spec: ThemeSpec): void {
+    if (!isThemeSpec(spec)) return;
+    this.#edit(cloneSpec(spec));
+    this.#render(true);
+  }
+
+  /** Returns to the spec the host last set, as the Reset button does. */
+  reset(): void {
+    this.#logo.clearError();
+    this.#edit(cloneSpec(this.#baseline));
+    this.#render(true);
+  }
+
   /** Shows an error under the logo section (e.g. a failed capture). Empty clears it. */
   showLogoError(message: string): void {
     if (message === '') this.#logo.clearError();
@@ -198,9 +216,7 @@ export class RightLabelStudioElement extends HTMLElement {
   #wireFooter(): void {
     const { reset, save, slot, hostActions } = this.#refs;
     reset.addEventListener('click', (): void => {
-      this.#logo.clearError();
-      this.#edit(cloneSpec(this.#baseline));
-      this.#render(true);
+      this.reset();
     });
     this.#refs.export.addEventListener('click', (): void => {
       this.#emit('theme-export', { spec: this.#spec });

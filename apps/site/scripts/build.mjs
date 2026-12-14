@@ -16,9 +16,12 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(path.join(site, 'public'), dist, { recursive: true });
 
-const alias = Object.fromEntries(
-  ['core', 'detect', 'runtime', 'studio'].map((name) => [`@right-label/${name}`, path.join(packages, name, 'src/index.ts')]),
-);
+const alias = {
+  ...Object.fromEntries(
+    ['core', 'detect', 'runtime', 'studio'].map((name) => [`@right-label/${name}`, path.join(packages, name, 'src/index.ts')]),
+  ),
+  '@right-label/studio/webmcp': path.join(packages, 'studio/src/webmcp.ts'),
+};
 await build({
   entryPoints: { landing: path.join(site, 'src/landing.ts'), 'demo/host': path.join(site, 'src/host.ts') },
   outdir: dist,

@@ -12,7 +12,8 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./webmcp": { "types": "./dist/webmcp.d.ts", "default": "./dist/webmcp.js" }
   },
   "files": ["dist"],
   "dependencies": { "@right-label/core": "workspace:*", "@right-label/detect": "workspace:*", "@right-label/runtime": "workspace:*" }
