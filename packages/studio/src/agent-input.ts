@@ -4,14 +4,14 @@ import type { JsonSchema } from './model-context.js';
 import { normalizeColor, withColor, withoutColor } from './state.js';
 
 const ROLE_HELP: Readonly<Record<ColorRole, string>> = {
-  primary: 'Main brand colour: primary buttons, links, focus.',
-  secondary: 'Second brand colour: secondary buttons, navigation.',
-  accent: 'Highlight colour: badges, charts, callouts.',
+  primary: 'Main brand color: primary buttons, links, focus.',
+  secondary: 'Second brand color: secondary buttons, navigation.',
+  accent: 'Highlight color: badges, charts, callouts.',
   surface: 'Page and card background.',
-  text: 'Body text colour.',
+  text: 'Body text color.',
 };
 
-/** `{ primary?, secondary?, accent?, surface?, text? }`: a colour string, or null to clear. */
+/** `{ primary?, secondary?, accent?, surface?, text? }`: a color string, or null to clear. */
 export const COLORS_SCHEMA: JsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -20,7 +20,7 @@ export const COLORS_SCHEMA: JsonSchema = {
       role,
       {
         type: ['string', 'null'],
-        description: `${ROLE_HELP[role]} Any CSS colour (hex, rgb(), hsl(), oklch(), a name). null removes the override.`,
+        description: `${ROLE_HELP[role]} Any CSS color (hex, rgb(), hsl(), oklch(), a name). null removes the override.`,
       },
     ]),
   ),
@@ -32,7 +32,7 @@ export const NAME_SCHEMA: JsonSchema = {
   description: 'Theme name, usually the customer or brand.',
 };
 
-/** Colour edits: canonical hex to set, or null to clear. */
+/** Color edits: canonical hex to set, or null to clear. */
 export type ColorEdits = Partial<Record<ColorRole, string | null>>;
 
 export interface ParsedEdits {
@@ -46,7 +46,7 @@ function isRole(key: string): key is ColorRole {
   return (COLOR_ROLES as readonly string[]).includes(key);
 }
 
-/** Reads `{ colors?, name? }` from agent input. Unknown roles and unreadable colours are errors. */
+/** Reads `{ colors?, name? }` from agent input. Unknown roles and unreadable colors are errors. */
 export function parseEdits(input: Readonly<Record<string, unknown>>): ParsedEdits {
   const errors: string[] = [];
   const colors: ColorEdits = {};
@@ -61,7 +61,7 @@ export function parseEdits(input: Readonly<Record<string, unknown>>): ParsedEdit
         colors[key] = null;
       } else {
         const hex = typeof value === 'string' && value.length <= 100 ? normalizeColor(value) : null;
-        if (hex === null) errors.push(`${key}: "${String(value)}" is not a CSS colour Right Label can read.`);
+        if (hex === null) errors.push(`${key}: "${String(value)}" is not a CSS color Right Label can read.`);
         else colors[key] = hex;
       }
     }

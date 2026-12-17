@@ -1,6 +1,6 @@
 # @right-label/runtime
 
-Applies a Right Label theme to a live page: CSS variable overrides, literal colour rewrites and logo replacement, under a strict CSP.
+Applies a Right Label theme to a live page: CSS variable overrides, literal color rewrites and logo replacement, under a strict CSP.
 
 ```sh
 npm install @right-label/runtime

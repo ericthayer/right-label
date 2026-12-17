@@ -21,7 +21,7 @@ export function isBaseScope(scope: string): boolean {
   return scope.split(',').some((part) => BASE_SCOPE.test(part.trim()));
 }
 
-/** Every custom property declaration short enough to be a colour. */
+/** Every custom property declaration short enough to be a color. */
 export function collectRawVariables(rules: readonly RuleRecord[]): RawVariable[] {
   const found: RawVariable[] = [];
   for (const rule of rules) {
@@ -34,7 +34,7 @@ export function collectRawVariables(rules: readonly RuleRecord[]): RawVariable[]
   return found;
 }
 
-/** Substitutes `var()` references and reads colours, preferring the scope a value is used in. */
+/** Substitutes `var()` references and reads colors, preferring the scope a value is used in. */
 export class VariableResolver {
   private readonly byName = new Map<string, RawVariable[]>();
 
@@ -82,7 +82,7 @@ export class VariableResolver {
     return null;
   }
 
-  /** The single colour a declaration value stands for, following variables. */
+  /** The single color a declaration value stands for, following variables. */
   resolveColor(value: string, scope: string, name = ''): ParsedColor | null {
     if (!/\bvar\(/i.test(value)) return parseVariableColor(value, name);
     const resolved = this.substitute(value, scope);
@@ -91,7 +91,7 @@ export class VariableResolver {
 }
 
 /**
- * Keeps the variables whose value is a colour. `activeValues` maps a variable
+ * Keeps the variables whose value is a color. `activeValues` maps a variable
  * name to the value the document root computes for it now.
  */
 export function resolveVariables(
@@ -125,7 +125,7 @@ export interface LiteralDiscovery {
   readonly pairings: readonly RulePairing[];
 }
 
-/** Hard-coded colours in colour declarations, and background/text pairs set by one rule. */
+/** Hard-coded colors in color declarations, and background/text pairs set by one rule. */
 export function discoverLiterals(rules: readonly RuleRecord[], resolver: VariableResolver): LiteralDiscovery {
   const counts = new Map<string, { parsed: ParsedColor; count: number; semantic: number }>();
   const pairings: RulePairing[] = [];

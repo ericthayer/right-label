@@ -37,8 +37,8 @@ if ('modelContext' in document || 'modelContext' in navigator) {
 
 | Tool | Does | Annotations |
 |---|---|---|
-| `studio_get_theme` | Theme name, colours per role, logo (data URLs summarised, never returned), what the host uses today per role, themeable coverage, contrast notices. | read-only, untrusted content |
-| `studio_set_colors` | `{ colors?: { primary?, secondary?, accent?, surface?, text? }, name? }`. A colour string sets, `null` clears. Fires `theme-change`, so your live preview follows. Returns the updated theme and contrast notices. | |
+| `studio_get_theme` | Theme name, colors per role, logo (data URLs summarized, never returned), what the host uses today per role, themeable coverage, contrast notices. | read-only, untrusted content |
+| `studio_set_colors` | `{ colors?: { primary?, secondary?, accent?, surface?, text? }, name? }`. A color string sets, `null` clears. Fires `theme-change`, so your live preview follows. Returns the updated theme and contrast notices. | |
 | `studio_reset_theme` | Discards unsaved edits (same as Reset). | |
 | `studio_save_theme` | Fires `theme-save`, exactly as the Save button. Your handler still validates and persists. | consequential: agents confirm with the user first |
 
@@ -47,7 +47,7 @@ safety policy ([logo-safety.md](logo-safety.md)).
 
 ## Security
 
-- Tool input is untrusted. Colours are parsed by core (no `var()`, no
+- Tool input is untrusted. Colors are parsed by core (no `var()`, no
   `url()`), unknown roles are rejected, and a rejected call changes nothing.
 - Save goes through your `theme-save` handler; server-side validation
   (`validateThemeSpec`) still applies.

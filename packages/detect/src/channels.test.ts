@@ -5,7 +5,7 @@ import { discoverSplitColors } from './channels.js';
 import { collectRawVariables } from './variables.js';
 import { rule, sample } from './test-helpers.js';
 
-/** Bulma 1.x: role colours split into `-h`, `-s`, `-l` siblings, recombined at every use site. */
+/** Bulma 1.x: role colors split into `-h`, `-s`, `-l` siblings, recombined at every use site. */
 const bulmaRules = [
   rule(':root', {
     '--bulma-scheme-h': '221',
@@ -59,7 +59,7 @@ describe('split HSL channel variables', () => {
 
   const { roles, coverage } = analyze(input);
 
-  it('binds the siblings of a brand colour as channels, never status, neutral or off-ramp ones', () => {
+  it('binds the siblings of a brand color as channels, never status, neutral or off-ramp ones', () => {
     expect(roles.primary?.source).toBe('#00d1b2');
     expect(roles.primary?.variables).toEqual([
       { name: '--bulma-primary-h', scope: ':root', value: '171deg', channel: 'h' },
@@ -71,7 +71,7 @@ describe('split HSL channel variables', () => {
     expect(coverage).toBeGreaterThan(0);
   });
 
-  it('compiles to channels that recompose the brand colour', () => {
+  it('compiles to channels that recompose the brand color', () => {
     const { css } = compileTheme({ version: 1, name: 't', colors: { primary: '#e8590c' }, logos: {} }, { version: 1, pinned: false, roles, logoSlots: [] });
     expect(css).toMatch(/--bulma-primary-h: [\d.]+deg;/);
     expect(css).toMatch(/--bulma-primary-s: [\d.]+%;/);
@@ -80,7 +80,7 @@ describe('split HSL channel variables', () => {
 });
 
 describe('split HSL channel variables without a role name', () => {
-  it('join the ramp their colour is in', () => {
+  it('join the ramp their color is in', () => {
     const rules = [...bulmaRules, rule('.hero', { '--teal-h': '172', '--teal-s': '100%', '--teal-l': '33%' })];
     const { roles } = analyze({ ...input, rules });
     expect(roles.primary?.variables.filter((v) => v.scope === '.hero').map((v) => `${v.name}:${v.channel}`)).toEqual([

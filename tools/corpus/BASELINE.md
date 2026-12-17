@@ -5,7 +5,7 @@ Mode: **record (rescored)** · 2026-12-03T16:32:33.023Z · 24 sites · HAR total
 
 Test theme: primary #E8590C, secondary #1F3A5F, accent #0F766E, header logo (data: PNG). Detected map, auto mode.
 
-| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme) | layout diffs | remove mismatches | detect+apply ms | status |
+| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolors (status/neutral/off-theme) | layout diffs | remove mismatches | detect+apply ms | status |
 |---|---|---|---|---|---|---|---|---|---|---|
 | shadcn-dashboard | shadcn/ui | 1.00 | p:#000000 se:#f5f5f5 a:#f5f5f5 s:#ffffff t:#000000 | 17% | 86% (6/7) | 0/130/0 | 0 | 0 | 195+24 | **warn** |
 | shadcn-tasks | shadcn/ui | 1.00 | p:#000000 se:#f5f5f5 a:#f5f5f5 s:#ffffff t:#000000 | 2% | 83% (5/6) | 0/8/0 | 0 | 0 | 148+14 | **warn** |
@@ -34,53 +34,53 @@ Test theme: primary #E8590C, secondary #1F3A5F, accent #0F766E, header logo (dat
 
 pass 4 · warn 20 · fail 0
 
-Roles: p primary, se secondary, a accent, s surface, t text (source colours as detected).
+Roles: p primary, se secondary, a accent, s surface, t text (source colors as detected).
 
 ## Status reasons
 
-- **shadcn-dashboard** (warn): 130 false recolours; no header logo slot
-- **shadcn-tasks** (warn): 8 false recolours; no header logo slot
-- **mui-dashboard** (warn): 154 false recolours
+- **shadcn-dashboard** (warn): 130 false recolors; no header logo slot
+- **shadcn-tasks** (warn): 8 false recolors; no header logo slot
+- **mui-dashboard** (warn): 154 false recolors
 - **primeng-button** (pass): all checks passed
-- **primevue-button** (warn): 13 false recolours
+- **primevue-button** (warn): 13 false recolors
 - **vuetify-buttons** (pass): all checks passed
-- **bootstrap-dashboard** (warn): 4 false recolours; no header logo slot
-- **bootstrap-buttons** (warn): coverage 0.36; 19 false recolours
-- **antd-button** (warn): 3 false recolours; brand surfaces changed 6%; logo not swapped: slot selector stops matching after apply
+- **bootstrap-dashboard** (warn): 4 false recolors; no header logo slot
+- **bootstrap-buttons** (warn): coverage 0.36; 19 false recolors
+- **antd-button** (warn): 3 false recolors; brand surfaces changed 6%; logo not swapped: slot selector stops matching after apply
 - **angular-material-button** (pass): all checks passed
 - **chakra-button** (warn): coverage 0.36; brand surfaces changed 0%; no primary role
-- **mantine-button** (warn): coverage 0.34; 2 false recolours
-- **radix-playground** (warn): 50 false recolours
-- **carbon-button** (warn): 292 false recolours; no header logo slot
+- **mantine-button** (warn): coverage 0.34; 2 false recolors
+- **radix-playground** (warn): 50 false recolors
+- **carbon-button** (warn): 292 false recolors; no header logo slot
 - **catalyst-demo** (warn): no primary role
-- **daisyui-button** (warn): 18 false recolours
+- **daisyui-button** (warn): 18 false recolors
 - **hackernews** (warn): coverage 0.10; no primary role
-- **python-org** (warn): coverage 0.45; 1 false recolours
+- **python-org** (warn): coverage 0.45; 1 false recolors
 - **craigslist** (warn): no primary role; no header logo slot
 - **wikipedia** (warn): no primary role
 - **stripe** (warn): coverage 0.39; brand surfaces changed 0%; no primary role
-- **govuk** (warn): 5 false recolours
+- **govuk** (warn): 5 false recolors
 - **sqlite** (pass): all checks passed
 - **debian** (warn): logo not swapped: slot selector stops matching after apply
 
 ## Patterns (auto-grouped by cause)
 
 - **Neutral-named variables (gray/slate/base/text-primary/border-secondary/foreground) bound into a brand role, by name hint or by hue** — 16 site(s): shadcn-dashboard (primary: 3, e.g. --card-foreground), shadcn-dashboard (secondary: 1, e.g. --color-neutral-100), shadcn-tasks (primary: 3, e.g. --card-foreground), shadcn-tasks (secondary: 1, e.g. --color-neutral-100), mui-dashboard (primary: 10, e.g. --muidocs-palette-text-primary), mui-dashboard (secondary: 4, e.g. --muidocs-palette-text-secondary), primeng-button (primary: 14, e.g. --color-slate-400), primevue-button (primary: 8, e.g. --color-slate-400), bootstrap-dashboard (secondary: 2, e.g. --bs-gray), bootstrap-buttons (secondary: 2, e.g. --bs-gray), antd-button (secondary: 14, e.g. --ant-color-border-secondary), radix-playground (primary: 10, e.g. --slate-a1), carbon-button (primary: 10, e.g. --cds-text-primary), carbon-button (secondary: 10, e.g. --cds-text-secondary), daisyui-button (primary: 13, e.g. --color-base-100), daisyui-button (secondary: 4, e.g. --color-base-300)
-- **A role was bound to a near-grey source (usually a name-hinted `--secondary`/`--primary` that is a neutral), so neutrals take the brand colour** — 11 site(s): shadcn-dashboard (primary=#000000), shadcn-dashboard (secondary=#f5f5f5), shadcn-dashboard (accent=#f5f5f5), shadcn-tasks (primary=#000000), shadcn-tasks (secondary=#f5f5f5), shadcn-tasks (accent=#f5f5f5), bootstrap-dashboard (secondary=#6c757d), bootstrap-buttons (secondary=#6c757d), carbon-button (primary=#171717), carbon-button (secondary=#f5f5f5), carbon-button (accent=#f5f5f5)
-- **Grey/neutral elements were recoloured** — 10 site(s): shadcn-dashboard (130 (unknown:8, primary:122)), shadcn-tasks (8 (unknown:6, primary:2)), mui-dashboard (154 (unknown:154)), primevue-button (1 (unknown:1, accent:12)), bootstrap-dashboard (4 (secondary:4)), bootstrap-buttons (16 (unknown:6, secondary:10, accent:3)), antd-button (3 (unknown:3)), radix-playground (50 (primary:47, unknown:3)), carbon-button (292 (primary:200, unknown:92)), daisyui-button (18 (primary:18))
-- **Brand surfaces left unchanged because their colour is not in the map (detected source/ramp misses the colour the page actually paints)** — 9 site(s): primeng-button (#a855f7 #e9d5ff #0ea5e9 #bae6fd), primevue-button (#0ea5e9 #bae6fd), bootstrap-dashboard (#712cf9), bootstrap-buttons (#712cf9), chakra-button (#0c5d56 #ccfbf1 #9333ea #0d9488), mantine-button (#4b6cb7 #253b67 #e47112 #5865f2), carbon-button (#0043ce #0f62fe #1d4ed8), daisyui-button (#1a77f2 #005fd8 #fee502 #f1d800), stripe (#533afd #b9b9f9 #4834db)
-- **Secondary/accent chosen from an unnamed hue cluster (no variable carries the role name): often code syntax highlighting, illustration or status colours** — 7 site(s): primevue-button (secondary=#6f42c1), primevue-button (accent=#22863a), angular-material-button (accent=#343dff), mantine-button (secondary=#cf222e), mantine-button (accent=#116329), python-org (secondary=#2b5b84), debian (secondary=#3366ff)
-- **No primary detected: nothing brand-coloured gets themed** — 6 site(s): chakra-button, catalyst-demo, hackernews, craigslist, wikipedia, stripe
+- **A role was bound to a near-gray source (usually a name-hinted `--secondary`/`--primary` that is a neutral), so neutrals take the brand color** — 11 site(s): shadcn-dashboard (primary=#000000), shadcn-dashboard (secondary=#f5f5f5), shadcn-dashboard (accent=#f5f5f5), shadcn-tasks (primary=#000000), shadcn-tasks (secondary=#f5f5f5), shadcn-tasks (accent=#f5f5f5), bootstrap-dashboard (secondary=#6c757d), bootstrap-buttons (secondary=#6c757d), carbon-button (primary=#171717), carbon-button (secondary=#f5f5f5), carbon-button (accent=#f5f5f5)
+- **Gray/neutral elements were recolored** — 10 site(s): shadcn-dashboard (130 (unknown:8, primary:122)), shadcn-tasks (8 (unknown:6, primary:2)), mui-dashboard (154 (unknown:154)), primevue-button (1 (unknown:1, accent:12)), bootstrap-dashboard (4 (secondary:4)), bootstrap-buttons (16 (unknown:6, secondary:10, accent:3)), antd-button (3 (unknown:3)), radix-playground (50 (primary:47, unknown:3)), carbon-button (292 (primary:200, unknown:92)), daisyui-button (18 (primary:18))
+- **Brand surfaces left unchanged because their color is not in the map (detected source/ramp misses the color the page actually paints)** — 9 site(s): primeng-button (#a855f7 #e9d5ff #0ea5e9 #bae6fd), primevue-button (#0ea5e9 #bae6fd), bootstrap-dashboard (#712cf9), bootstrap-buttons (#712cf9), chakra-button (#0c5d56 #ccfbf1 #9333ea #0d9488), mantine-button (#4b6cb7 #253b67 #e47112 #5865f2), carbon-button (#0043ce #0f62fe #1d4ed8), daisyui-button (#1a77f2 #005fd8 #fee502 #f1d800), stripe (#533afd #b9b9f9 #4834db)
+- **Secondary/accent chosen from an unnamed hue cluster (no variable carries the role name): often code syntax highlighting, illustration or status colors** — 7 site(s): primevue-button (secondary=#6f42c1), primevue-button (accent=#22863a), angular-material-button (accent=#343dff), mantine-button (secondary=#cf222e), mantine-button (accent=#116329), python-org (secondary=#2b5b84), debian (secondary=#3366ff)
+- **No primary detected: nothing brand-colored gets themed** — 6 site(s): chakra-button, catalyst-demo, hackernews, craigslist, wikipedia, stripe
 - **No header logo slot found** — 5 site(s): shadcn-dashboard, shadcn-tasks, bootstrap-dashboard, carbon-button, craigslist
-- **Brand surfaces unchanged although their colour is in the map (runtime could not reach the declaration: CSS-in-JS insertRule, shadow DOM, inline style, var() resolved elsewhere)** — 4 site(s): shadcn-dashboard (div.ml-auto.flex > div.hidden.w-full > button.inline-flex.shrink-0), shadcn-tasks (div.ml-auto.flex > div.hidden.w-full > button.inline-flex.shrink-0), bootstrap-buttons (div.bd-example.m-0 > p.d-inline-flex.gap-1 > button.btn.btn-primary "Disabled toggle butto), antd-button (div.ant-col.ant-col-xs-24 > section.acss-eivyxc > a.acss-1q8up9f.acss-1karcwn "Changelog")
-- **Status-coloured elements (danger/warning/success) were recoloured** — 4 site(s): primevue-button (12 via unknown/accent), bootstrap-buttons (3 via unknown/secondary/accent), mantine-button (2 via secondary), python-org (1 via primary)
+- **Brand surfaces unchanged although their color is in the map (runtime could not reach the declaration: CSS-in-JS insertRule, shadow DOM, inline style, var() resolved elsewhere)** — 4 site(s): shadcn-dashboard (div.ml-auto.flex > div.hidden.w-full > button.inline-flex.shrink-0), shadcn-tasks (div.ml-auto.flex > div.hidden.w-full > button.inline-flex.shrink-0), bootstrap-buttons (div.bd-example.m-0 > p.d-inline-flex.gap-1 > button.btn.btn-primary "Disabled toggle butto), antd-button (div.ant-col.ant-col-xs-24 > section.acss-eivyxc > a.acss-1q8up9f.acss-1karcwn "Changelog")
+- **Status-colored elements (danger/warning/success) were recolored** — 4 site(s): primevue-button (12 via unknown/accent), bootstrap-buttons (3 via unknown/secondary/accent), mantine-button (2 via secondary), python-org (1 via primary)
 - **Logo not swapped: the runtime rewrites the img `alt`, and the detected slot selector matches on `alt`, so the swap rule stops matching** — 2 site(s): antd-button (img[alt="logo"]), debian (#logo img[alt="Debian"])
 - **Brand surfaces painted by inline style attributes (never overridden by design)** — 2 site(s): mantine-button (div.m_4081bf90.mantine-Group-root > div.IQhwVq_social > a.mantine-focus-auto.mantine-activ), python-org (div.notification-bar.notification-bar--survey > span.notification-bar__message > a.button.)
 - **A role hit detect's 400-variable cap; the variables cut off (often per-instance hashed scopes) are never re-declared** — 1 site(s): antd-button (a role hit the 400-variable cap)
 - **Boxes moved during the run but not back after remove(): host animation, not counted as a tool layout diff** — 1 site(s): stripe (1 moved and did not move back after remove())
-- **Elements recoloured to a colour that is none of the theme hues: a variable whose value is far from its role source was shifted by the source-to-theme offset (e.g. a name-hinted `--brand-colour` in a different hue than the detected primary)** — 1 site(s): govuk (5, e.g. footer.gem-c-layout-footer.govuk-footer)
+- **Elements recolored to a color that is none of the theme hues: a variable whose value is far from its role source was shifted by the source-to-theme offset (e.g. a name-hinted `--brand-color` in a different hue than the detected primary)** — 1 site(s): govuk (5, e.g. footer.gem-c-layout-footer.govuk-footer)
 
-## Worst false recolours per site
+## Worst false recolors per site
 
 ### shadcn-dashboard
 

@@ -104,7 +104,7 @@ describe('classifyName', () => {
 });
 
 describe('semantic names and layers', () => {
-  it('spots status colours', () => {
+  it('spots status colors', () => {
     expect(isSemanticName('--bs-danger-rgb')).toBe(true);
     expect(isSemanticName('--mui-palette-error-main')).toBe(true);
     expect(isSemanticName('--primary')).toBe(false);
@@ -129,7 +129,7 @@ describe('semantic names and layers', () => {
 });
 
 describe('neutral names', () => {
-  it('marks grey scales whatever their namespace', () => {
+  it('marks gray scales whatever their namespace', () => {
     for (const name of ['--color-slate-400', '--bs-gray', '--p-zinc-950', '--color-neutral-100', '--slate-a1', '--mauve-a8', '--template-palette-grey-500', '--color-base-200', '--color-base-content']) {
       expect(isNeutralName(name), name).toBe(true);
     }

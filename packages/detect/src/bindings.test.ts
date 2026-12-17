@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RoleBinding } from '@right-label/core';
 import { analyze, type AnalysisInput } from './analyze.js';
-import { farGreyStep, offRamp } from './bindings.js';
+import { farGrayStep, offRamp } from './bindings.js';
 import { parseCssColor } from './color-values.js';
 import { rule, sample } from './test-helpers.js';
 
@@ -20,7 +20,7 @@ const page = [
 const buttons = (background: string, text: string, n = 2): ReturnType<typeof sample>[] =>
   Array.from({ length: n }, () => sample({ background, backgroundArea: 4000, text, textArea: 800, textBackground: background, interactive: true }));
 
-describe('a black or grey brand binds by name only', () => {
+describe('a black or gray brand binds by name only', () => {
   const input: AnalysisInput = {
     rules: [
       rule(':root', {
@@ -45,31 +45,31 @@ describe('a black or grey brand binds by name only', () => {
   };
   const { roles } = analyze(input);
 
-  it('takes the named grey as primary, with its own names and no value matches', () => {
+  it('takes the named gray as primary, with its own names and no value matches', () => {
     expect(roles.primary?.source).toBe('#171717');
     expect(names(roles.primary)).toEqual(['--primary', '--sidebar-primary']);
     expect(roles.primary?.literals).toEqual([]);
     expect(roles.primary?.foregroundVariables?.map((v) => v.name)).toEqual(['--primary-foreground', '--primary-foreground']);
   });
 
-  it('places a grey primary the page writes its text in on the rules that fill with it', () => {
+  it('places a gray primary the page writes its text in on the rules that fill with it', () => {
     expect(roles.primary?.variables.map((v) => `${v.name}@${v.scope}<${v.hostScope ?? ''}`)).toEqual([
       '--primary@.btn<:root',
       '--sidebar-primary@.sidebar .btn<:root',
     ]);
   });
 
-  it('reports a grey secondary and accent but binds nothing to them', () => {
+  it('reports a gray secondary and accent but binds nothing to them', () => {
     expect(roles.secondary).toMatchObject({ source: '#f5f5f5', variables: [], literals: [] });
     expect(roles.accent).toMatchObject({ source: '#f5f5f5', variables: [], literals: [] });
   });
 
-  it('leaves the text colours on the text role', () => {
+  it('leaves the text colors on the text role', () => {
     expect(names(roles.text)).toContain('--foreground');
     for (const role of ['primary', 'secondary', 'accent'] as const) expect(names(roles[role])).not.toContain('--card-foreground');
   });
 
-  it('drops a grey named secondary nothing interactive is painted with', () => {
+  it('drops a gray named secondary nothing interactive is painted with', () => {
     const quiet = analyze({ ...input, samples: [...page, ...buttons('rgb(23, 23, 23)', 'rgb(250, 250, 250)')] });
     expect(quiet.roles.secondary).toBeUndefined();
   });
@@ -93,7 +93,7 @@ describe('neutral names never join a chromatic brand', () => {
     page: WHITE_PAGE,
   });
 
-  it('keeps grey scales, text slots and faint translucent steps out', () => {
+  it('keeps gray scales, text slots and faint translucent steps out', () => {
     expect(names(roles.primary)).toEqual(['--mui-palette-primary-main', '--color-blue-600', '--indigo-a9']);
     expect(roles.primary?.literals).not.toContain('#566481');
     expect(roles.primary?.literals).not.toContain('#64748b');
@@ -120,7 +120,7 @@ describe('name-bound variables far from the role hue', () => {
     expect(report.binding.offHueNamed).toEqual(['--brand-colour@:root']);
   });
 
-  it('offRamp: another hue, or any hue under a grey source', () => {
+  it('offRamp: another hue, or any hue under a gray source', () => {
     expect(offRamp(oklch('#1d70b8'), oklch('#0f7a52'))).toBe(true);
     expect(offRamp(oklch('#0b5c3e'), oklch('#0f7a52'))).toBe(false);
     expect(offRamp(oklch('#0f62fe'), oklch('#171717'))).toBe(true);
@@ -128,7 +128,7 @@ describe('name-bound variables far from the role hue', () => {
   });
 });
 
-describe('status and code colours', () => {
+describe('status and code colors', () => {
   it('keep a red danger button out of a red brand ramp', () => {
     const { roles } = analyze({
       rules: [rule('.btn', { background: '#e8590c' }), rule('.btn-delete', { background: '#e03131' })],
@@ -241,12 +241,12 @@ describe('palette demos', () => {
   });
 });
 
-describe('farGreyStep', () => {
-  it('drops numbered steps of a grey ramp far in lightness from the source, never the role itself or a chromatic ramp', () => {
-    expect(farGreyStep('--p-primary-200', oklch('#e2e8f0'), oklch('#020617'))).toBe(true);
-    expect(farGreyStep('--p-primary-800', oklch('#1e293b'), oklch('#020617'))).toBe(false);
-    expect(farGreyStep('--primary', oklch('#e5e5e5'), oklch('#171717'))).toBe(false);
-    expect(farGreyStep('--blue-100', oklch('#dbeafe'), oklch('#2563eb'))).toBe(false);
+describe('farGrayStep', () => {
+  it('drops numbered steps of a gray ramp far in lightness from the source, never the role itself or a chromatic ramp', () => {
+    expect(farGrayStep('--p-primary-200', oklch('#e2e8f0'), oklch('#020617'))).toBe(true);
+    expect(farGrayStep('--p-primary-800', oklch('#1e293b'), oklch('#020617'))).toBe(false);
+    expect(farGrayStep('--primary', oklch('#e5e5e5'), oklch('#171717'))).toBe(false);
+    expect(farGrayStep('--blue-100', oklch('#dbeafe'), oklch('#2563eb'))).toBe(false);
   });
 });
 
@@ -289,7 +289,7 @@ describe('component-scoped variables with literal values', () => {
       }),
       rule('.btn-outline-danger', { '--bs-btn-color': '#dc3545', '--bs-btn-border-color': '#dc3545', '--bs-btn-disabled-color': '#dc3545' }),
       rule('.btn-secondary', { '--bs-btn-bg': '#6c757d', '--bs-btn-disabled-bg': '#6c757d' }),
-      rule('.btn-disabled-grey', { '--bs-btn-disabled-bg': '#adb5bd' }),
+      rule('.btn-disabled-gray', { '--bs-btn-disabled-bg': '#adb5bd' }),
       rule('.alert-danger', { '--bs-alert-color': '#842029', '--bs-alert-bg': '#f8d7da' }),
       rule('.btn-primary-ish', { '--bs-btn-bg': '#e8590c' }),
     ],
@@ -312,8 +312,8 @@ describe('component-scoped variables with literal values', () => {
     expect(scoped(roles.secondary)).toContain('--bs-btn-disabled-bg@.btn-secondary');
   });
 
-  it('keeps status scopes, greys and other hues out', () => {
+  it('keeps status scopes, grays and other hues out', () => {
     const all = Object.values(roles).flatMap((binding) => [...scoped(binding), ...(binding?.foregroundVariables ?? []).map((v) => `${v.name}@${v.scope}`)]);
-    expect(all.filter((name) => /danger|grey|primary-ish/.test(name))).toEqual([]);
+    expect(all.filter((name) => /danger|gray|primary-ish/.test(name))).toEqual([]);
   });
 });

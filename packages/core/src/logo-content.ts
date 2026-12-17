@@ -128,7 +128,7 @@ function webpSize(b: Uint8Array): ImageSize | null {
 
 /**
  * The pixel size of a raster image, read from its header, or null when the
- * bytes are not a well-formed `type` image (so a mislabelled file, an HTML or
+ * bytes are not a well-formed `type` image (so a mislabeled file, an HTML or
  * SVG page saved as `.png`, is caught here).
  *
  * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
@@ -205,7 +205,7 @@ export function logoSrcProblems(src: unknown): string[] {
 
 /**
  * Brings a logo source within the policy where that is possible: an SVG
- * `data:` URL is sanitised and re-encoded; every other source is checked as
+ * `data:` URL is sanitized and re-encoded; every other source is checked as
  * is. For sources that did not come through the studio's upload (a captured
  * page logo, a spec from an API).
  */

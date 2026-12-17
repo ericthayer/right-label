@@ -86,7 +86,7 @@ describe('<right-label-studio> editing', () => {
     expect(row(studio, 'primary').hex.value).toBe('#1F3A5F');
   });
 
-  it('commits a valid hex on Enter, normalised, as one coalesced theme-change', async () => {
+  it('commits a valid hex on Enter, normalized, as one coalesced theme-change', async () => {
     const studio = mount();
     studio.spec = SPEC;
     const events = record(studio);
@@ -129,7 +129,7 @@ describe('<right-label-studio> editing', () => {
     expect(events).toEqual([]);
   });
 
-  it('edits live from the colour picker', async () => {
+  it('edits live from the color picker', async () => {
     const studio = mount();
     const events = record(studio);
     const { pick, hex } = row(studio, 'text');

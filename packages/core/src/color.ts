@@ -9,7 +9,7 @@ import {
   relativeLuminance,
 } from './color-space.js';
 
-/** A colour in OKLCH. `l` 0..1, `c` >= 0, `h` degrees 0..360, `alpha` 0..1. */
+/** A color in OKLCH. `l` 0..1, `c` >= 0, `h` degrees 0..360, `alpha` 0..1. */
 export interface Oklch {
   readonly l: number;
   readonly c: number;
@@ -18,7 +18,7 @@ export interface Oklch {
 }
 
 /**
- * A `from` colour with chroma below this is treated as achromatic by
+ * A `from` color with chroma below this is treated as achromatic by
  * `remapColor`: its hue is noise, so hue rotation and chroma scaling are
  * replaced by an additive shift (see `remapColor`).
  *
@@ -27,12 +27,12 @@ export interface Oklch {
 export const ACHROMATIC_CHROMA = 0.02;
 
 /**
- * Parses any supported CSS colour string. Returns null when unparseable.
+ * Parses any supported CSS color string. Returns null when unparseable.
  *
  * Supported: hex (3, 4, 6, 8 digits), `rgb()`/`rgba()`, `hsl()`/`hsla()`
  * (legacy comma and modern space/slash syntax), `hwb()`, `oklch()`, `oklab()`,
  * `color(srgb ...)`, `color(srgb-linear ...)`, `transparent` and the CSS named
- * colours. Anything that needs a cascade to resolve (`var()`, `color-mix()`,
+ * colors. Anything that needs a cascade to resolve (`var()`, `color-mix()`,
  * `currentColor`, `calc()`) is rejected. Case and whitespace tolerant.
  */
 export function parseColor(input: string): Oklch | null {
@@ -46,8 +46,8 @@ function hexByte(unit: number): string {
 }
 
 /**
- * Serialises to a canonical lowercase hex string (`#rrggbb` or `#rrggbbaa`).
- * Colours outside sRGB are gamut-mapped by reducing chroma at constant
+ * Serializes to a canonical lowercase hex string (`#rrggbb` or `#rrggbbaa`).
+ * Colors outside sRGB are gamut-mapped by reducing chroma at constant
  * lightness and hue. The alpha byte is written only when it rounds below `ff`.
  */
 export function toHex(color: Oklch): string {
@@ -78,22 +78,22 @@ function rampWeight(l: number, anchor: number): number {
 
 /**
  * Carries one member of a ramp (hover, active, tints) across to a new brand
- * colour. Hue and chroma shift the way `from` shifts to `to`; lightness is
+ * color. Hue and chroma shift the way `from` shifts to `to`; lightness is
  * remapped so `from` lands exactly on `to` and the ramp keeps its order.
  * Invariants: `remapColor(from, from, to)` equals `to`, and
  * `remapColor(x, a, a)` equals `x`.
  *
  * Lightness: piecewise linear through 0→0, `from.l`→`to.l`, 1→1, so it is
  * monotonic. When `from.l` is exactly 0 or 1 one segment has zero width and
- * the other spans the whole ramp (black→orange maps greys onto `to.l`..1).
+ * the other spans the whole ramp (black→orange maps grays onto `to.l`..1).
  *
  * Hue and chroma, chromatic `from` (`c >= ACHROMATIC_CHROMA`): hue rotates by
  * `to.h - from.h`, chroma scales by `to.c / from.c`.
  *
- * Hue and chroma, achromatic `from` (black, white, greys, e.g. the shadcn
+ * Hue and chroma, achromatic `from` (black, white, grays, e.g. the shadcn
  * default primary): `from` has no usable hue and scaling would divide by ~0.
  * Instead the OKLab a/b offset `to - from` is added, weighted by how close
- * the colour sits to `from` in the ramp (1 at `from.l`, fading linearly to 0
+ * the color sits to `from` in the ramp (1 at `from.l`, fading linearly to 0
  * at black and white). `from` itself therefore adopts `to`'s hue and chroma
  * exactly, lighter and darker ramp members adopt `to`'s hue with
  * proportionally less chroma, and pure black and white stay neutral.
@@ -138,9 +138,9 @@ function ratioOf(lumA: number, lumB: number): number {
 }
 
 /**
- * WCAG 2.x contrast ratio, 1 to 21. Alpha is ignored: both colours are
- * treated as opaque, so composite translucent colours before calling.
- * Colours outside sRGB are gamut-mapped first.
+ * WCAG 2.x contrast ratio, 1 to 21. Alpha is ignored: both colors are
+ * treated as opaque, so composite translucent colors before calling.
+ * Colors outside sRGB are gamut-mapped first.
  */
 export function contrastRatio(a: Oklch, b: Oklch): number {
   return ratioOf(luminance(a), luminance(b));
@@ -151,7 +151,7 @@ const CONTRAST_MARGIN = 0.02;
 
 /**
  * Finds the lightness closest to `start` (moving towards `end`) at which the
- * colour's luminance satisfies `passes`. `end` must already pass.
+ * color's luminance satisfies `passes`. `end` must already pass.
  */
 function searchLightness(
   color: Oklch,
@@ -173,7 +173,7 @@ function searchLightness(
  * Adjusts the lightness of `foreground` until it meets `minRatio` on `background`.
  *
  * Hue and alpha are kept; chroma is kept as far as the sRGB gamut allows at
- * the new lightness (the returned colour is always in gamut when changed).
+ * the new lightness (the returned color is always in gamut when changed).
  * Both directions are considered: if lightening and darkening can each reach
  * the ratio, the smaller lightness change wins; if only one can, that one is
  * used. When neither black nor white reaches `minRatio`, whichever of the two

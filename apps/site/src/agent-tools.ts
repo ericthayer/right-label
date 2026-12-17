@@ -38,7 +38,7 @@ export function demoTools(controls: DemoControls): WebMcpTool[] {
     {
       name: 'demo_list_customers',
       title: 'List sample customers',
-      description: 'Lists the sample customers the Right Label demo can rebrand the stand-in CRM app for, with their brand colours. "original" shows the app as shipped.',
+      description: 'Lists the sample customers the Right Label demo can rebrand the stand-in CRM app for, with their brand colors. "original" shows the app as shipped.',
       inputSchema: NO_INPUT,
       annotations: { readOnlyHint: true },
       execute: async () => ({
@@ -70,9 +70,9 @@ export function demoTools(controls: DemoControls): WebMcpTool[] {
     },
     {
       name: 'demo_apply_colors',
-      title: 'Try your own brand colours',
+      title: 'Try your own brand colors',
       description:
-        'Applies custom brand colours to the demo app, starting from the theme on screen. Right Label recolours every detected token and keeps text readable (WCAG AA); the result says how many text colours it adjusted.',
+        'Applies custom brand colors to the demo app, starting from the theme on screen. Right Label recolors every detected token and keeps text readable (WCAG AA); the result says how many text colors it adjusted.',
       inputSchema: { type: 'object', additionalProperties: false, properties: { colors: COLORS_SCHEMA, name: NAME_SCHEMA } },
       execute: async (input) => {
         const edits = parseEdits(inputRecord(input));
@@ -86,7 +86,7 @@ export function demoTools(controls: DemoControls): WebMcpTool[] {
       name: 'demo_detect_brand',
       title: 'Show what Right Label detected',
       description:
-        'Returns how the demo app expresses its brand, as Right Label detected it with no configuration: colour roles, the CSS variables and hard-coded colours behind each, logo slots and themeable coverage.',
+        'Returns how the demo app expresses its brand, as Right Label detected it with no configuration: color roles, the CSS variables and hard-coded colors behind each, logo slots and themeable coverage.',
       inputSchema: NO_INPUT,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async () => brandSummary(controls.baseMap),

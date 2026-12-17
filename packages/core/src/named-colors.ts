@@ -1,4 +1,4 @@
-/** CSS named colours (CSS Color 4, 148 names) as `rrggbb`. `transparent` is handled by the parser. */
+/** CSS named colors (CSS Color 4, 148 names) as `rrggbb`. `transparent` is handled by the parser. */
 const TABLE =
   'aliceblue:f0f8ff,antiquewhite:faebd7,aqua:00ffff,aquamarine:7fffd4,azure:f0ffff,beige:f5f5dc,' +
   'bisque:ffe4c4,black:000000,blanchedalmond:ffebcd,blue:0000ff,blueviolet:8a2be2,brown:a52a2a,' +
@@ -29,7 +29,7 @@ const TABLE =
   'teal:008080,thistle:d8bfd8,tomato:ff6347,turquoise:40e0d0,violet:ee82ee,wheat:f5deb3,' +
   'white:ffffff,whitesmoke:f5f5f5,yellow:ffff00,yellowgreen:9acd32';
 
-/** Lowercase colour name to lowercase `rrggbb` (no leading `#`). */
+/** Lowercase color name to lowercase `rrggbb` (no leading `#`). */
 export const NAMED_COLORS: ReadonlyMap<string, string> = new Map(
   TABLE.split(',').map((entry): [string, string] => {
     const [name = '', hex = ''] = entry.split(':');

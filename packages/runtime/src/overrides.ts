@@ -1,7 +1,7 @@
 /**
  * Tier 2: reads the live CSSOM and builds override rules for hard-coded
- * colours. DOM read-only; everything it emits is browser-serialised text
- * (selectors, conditions, untouched values) or a colour built by `rewrite`.
+ * colors. DOM read-only; everything it emits is browser-serialized text
+ * (selectors, conditions, untouched values) or a color built by `rewrite`.
  *
  * The walk mirrors `@right-label/detect`'s stylesheet walker but keeps what
  * that one drops (conditions, layers, priority, nesting), so it is separate.
@@ -10,7 +10,7 @@
  * declarations of a rewritten property are re-emitted too. One that cannot be
  * read (a longhand of a shorthand holding var()) cannot be re-emitted; instead
  * every earlier override of that property is limited, with `:not(:where(…))`,
- * to elements it cannot style. Only colour longhands are ever emitted.
+ * to elements it cannot style. Only color longhands are ever emitted.
  */
 import { COLOR_PROPERTIES, isStatusSelector } from '@right-label/core';
 import { rewriteValue, type Literals } from './rewrite.js';
@@ -123,7 +123,7 @@ function rewrite(walk: Walk, value: string): string | null {
 
 function emit(walk: Walk, selector: string, style: StyleLike, wraps: readonly string[], base: string): void {
   const declarations: Array<[string, string]> = [];
-  // Status UI (`.btn-danger`, `.ui.positive`, `[aria-invalid=true]`, nested under one) keeps its colours
+  // Status UI (`.btn-danger`, `.ui.positive`, `[aria-invalid=true]`, nested under one) keeps its colors
   // whatever their hue: a literal it shares with a brand rule is themed only outside it.
   const status = isStatusSelector(selector) || wraps.some((wrap) => (wrap[0] !== '@' || wrap.startsWith('@scope')) && isStatusSelector(wrap));
   for (let i = 0; i < style.length; i++) {
@@ -159,8 +159,8 @@ function emit(walk: Walk, selector: string, style: StyleLike, wraps: readonly st
   walk.out.push({ open, selector, close: '}'.repeat(wraps.length), declarations });
 }
 
-/** Serialises the overrides, each limited to elements no later unreadable declaration may style. */
-function serialise(walk: Walk): string {
+/** Serializes the overrides, each limited to elements no later unreadable declaration may style. */
+function serialize(walk: Walk): string {
   const rules: string[] = [];
   walk.out.forEach(({ open, selector, close, declarations }, at) => {
     const groups = new Map<string, string>();
@@ -281,5 +281,5 @@ export function buildOverrides(
       // An unreadable sheet is skipped.
     }
   }
-  return serialise(walk);
+  return serialize(walk);
 }

@@ -24,7 +24,7 @@ export function refetcher(
         copy.replaceSync(await fetchStylesheet(href));
         fetched.set(href, copy);
       } catch {
-        // Stays unreadable; its hard-coded colours are left as they are.
+        // Stays unreadable; its hard-coded colors are left as they are.
       }
     }
   };

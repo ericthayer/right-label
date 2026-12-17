@@ -1,6 +1,6 @@
 # @right-label/core
 
-Theme schema, colour math and CSS emitter for Right Label. No DOM; runs in browsers, Node and edge runtimes.
+Theme schema, color math and CSS emitter for Right Label. No DOM; runs in browsers, Node and edge runtimes.
 
 ```sh
 npm install @right-label/core

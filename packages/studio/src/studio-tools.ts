@@ -1,6 +1,6 @@
 /**
  * WebMCP tools for one `<right-label-studio>`: an agent reads the theme being
- * edited, changes colours, resets and saves, through the same paths a person
+ * edited, changes colors, resets and saves, through the same paths a person
  * uses. Every edit fires `theme-change`, so the host's live preview follows,
  * and the studio shows the result, so the person sees what the agent did.
  */
@@ -63,16 +63,16 @@ export function studioTools(studio: RightLabelStudioElement): WebMcpTool[] {
       name: 'studio_get_theme',
       title: 'Read the theme being edited',
       description:
-        'Returns the theme open in the Right Label theme editor: its name, brand colours per role, logo, what the host app uses today for each role, how much of the app is themeable, and any text contrast problems (WCAG AA).',
+        'Returns the theme open in the Right Label theme editor: its name, brand colors per role, logo, what the host app uses today for each role, how much of the app is themeable, and any text contrast problems (WCAG AA).',
       inputSchema: NO_INPUT,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async () => studioSnapshot(studio),
     },
     {
       name: 'studio_set_colors',
-      title: 'Change theme colours',
+      title: 'Change theme colors',
       description:
-        'Sets or clears brand colours in the theme editor, and optionally renames the theme. The app preview updates live; nothing is saved until studio_save_theme. Returns the updated theme, including contrast problems to fix.',
+        'Sets or clears brand colors in the theme editor, and optionally renames the theme. The app preview updates live; nothing is saved until studio_save_theme. Returns the updated theme, including contrast problems to fix.',
       inputSchema: { type: 'object', additionalProperties: false, properties: { colors: COLORS_SCHEMA, name: NAME_SCHEMA } },
       execute: async (input) => {
         const edits = parseEdits(inputRecord(input));

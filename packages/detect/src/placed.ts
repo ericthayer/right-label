@@ -1,4 +1,4 @@
-/** Places a grey brand role's variables on the rules that paint it as a background. Pure. */
+/** Places a gray brand role's variables on the rules that paint it as a background. Pure. */
 import type { VariableBinding } from '@right-label/core';
 import { bindingValue, MAX_BINDINGS_PER_ROLE } from './collapse.js';
 import type { DiscoveredVariable, RuleRecord } from './model.js';
@@ -54,13 +54,13 @@ function aliasesOf(bound: ReadonlySet<string>, variables: readonly DiscoveredVar
 }
 
 /**
- * A grey primary (shadcn's black `--primary`) is also the colour of headings,
+ * A gray primary (shadcn's black `--primary`) is also the color of headings,
  * active nav text, chart strokes and icons: re-declaring it where the host
  * declares it turns those neutrals into the brand. Instead, the role's
  * variables are re-declared on the selectors of the rules that paint them as
  * a background (`.bg-primary { background-color: var(--primary) }`), so only
  * the elements the host fills with the role, and what they contain, take the
- * new colour. The role's foreground variables go to the same selectors, so
+ * new color. The role's foreground variables go to the same selectors, so
  * text on a background left alone keeps its contrast. Each binding keeps the value the host declares for the name
  * and, as `hostScope`, where it declares it. Aliases of a bound name
  * (`--color-primary: var(--primary)`) are placed the same way, since they

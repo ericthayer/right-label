@@ -27,7 +27,7 @@ export interface WebMcpTool {
   readonly description: string;
   readonly inputSchema: JsonSchema;
   readonly annotations?: ToolAnnotations;
-  /** Resolves to a JSON-serialisable value; the browser stringifies it for the agent. */
+  /** Resolves to a JSON-serializable value; the browser stringifies it for the agent. */
   readonly execute: (input: unknown, options: { readonly signal?: AbortSignal }) => Promise<unknown>;
 }
 

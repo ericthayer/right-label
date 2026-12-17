@@ -1,4 +1,4 @@
-/** Picks each role's source colour from name hints and real usage. Pure. */
+/** Picks each role's source color from name hints and real usage. Pure. */
 import type { ColorRole } from '@right-label/core';
 import { brandEntries, clusterScores, declaredHexes, hueClusters, type Cluster } from './clusters.js';
 import { brandWeight } from './usage.js';
@@ -22,7 +22,7 @@ export type RoleSources = Partial<Record<ColorRole, ParsedColor>>;
 const PRIMARY_THRESHOLD = 0.25;
 /** Added to a name-hinted primary that is also painted on interactive elements. */
 const NAME_CONFIRMED = 0.5;
-/** Unnamed secondary/accent colours must differ from every taken hue by at least this angle. */
+/** Unnamed secondary/accent colors must differ from every taken hue by at least this angle. */
 const DISTINCT_HUE = 30;
 /** ...carry at least this share of the chromatic paint on controls... */
 const CLUSTER_SHARE = 0.08;
@@ -52,7 +52,7 @@ function scopeFactor(variable: DiscoveredVariable): number {
   return variable.baseScope ? 0.8 : 0.4;
 }
 
-/** Best name-hinted colour per role, by hex. Only `base` hints nominate a source. */
+/** Best name-hinted color per role, by hex. Only `base` hints nominate a source. */
 export function namedCandidates(variables: readonly DiscoveredVariable[]): Map<ColorRole, Map<string, Named>> {
   const out = new Map<ColorRole, Map<string, Named>>();
   for (const variable of variables) {
@@ -81,7 +81,7 @@ function best(candidates: Iterable<Named>): Named | null {
 }
 
 /**
- * Hexes that read as status colours (error red, success green) or as code
+ * Hexes that read as status colors (error red, success green) or as code
  * highlighting: most of their evidence, by variable name, variable scope or
  * literal selector, is semantic, or most of their painted area sits inside
  * status UI or code samples.
@@ -109,8 +109,8 @@ export function semanticHexes(input: Pick<RoleInput, 'variables' | 'literals'> &
 }
 
 /**
- * Whether a named candidate may stand for its role. A grey can only be told
- * to be a brand colour by usage, and so can a colour declared only in a
+ * Whether a named candidate may stand for its role. A gray can only be told
+ * to be a brand color by usage, and so can a color declared only in a
  * scope that does not apply now (`.theme-blue { --accent }` on a page that
  * is not blue): either counts only when interactive elements are painted
  * with it. With no usage at all (no layout), names are all there is.
@@ -129,12 +129,12 @@ function pickPrimary(input: RoleInput, named: ReadonlyMap<string, Named> | undef
     scores.set(candidate.hex, { ...candidate, score: candidate.score + (painted ? NAME_CONFIRMED : 0) });
   }
   for (const [cluster, usage] of clusterScores(clusters)) {
-    // Usage alone nominates only a colour the page uses on controls and a stylesheet declares.
+    // Usage alone nominates only a color the page uses on controls and a stylesheet declares.
     if (cluster.declared && cluster.interactiveBackground + cluster.interactiveText > 0) {
       const existing = scores.get(cluster.hex);
       scores.set(cluster.hex, { color: cluster.color, hex: cluster.hex, score: (existing?.score ?? 0) + usage });
     }
-    // A named colour inside the cluster is backed by the whole ramp's usage.
+    // A named color inside the cluster is backed by the whole ramp's usage.
     for (const member of cluster.members) {
       const name = member.hex === cluster.hex ? undefined : scores.get(member.hex);
       if (name && named?.has(member.hex)) scores.set(member.hex, { ...name, score: name.score + usage });
@@ -150,7 +150,7 @@ function pickNeutral(measured: ParsedColor | null, named: ReadonlyMap<string, Na
   return top ? { color: top.color, hex: top.hex } : null;
 }
 
-/** The colour most text is set in, when one colour carries at least half of it. */
+/** The color most text is set in, when one color carries at least half of it. */
 function dominantText(usage: UsageStats): ParsedColor | null {
   let total = 0;
   let top: ParsedColor | null = null;
@@ -165,7 +165,7 @@ function dominantText(usage: UsageStats): ParsedColor | null {
   return top && total > 0 && topArea / total >= 0.5 ? { color: top.color, hex: top.hex } : null;
 }
 
-/** True when `hue` is far enough from every chromatic colour already taken. */
+/** True when `hue` is far enough from every chromatic color already taken. */
 function distinct(color: ParsedColor, taken: readonly ParsedColor[]): boolean {
   return taken.every((t) => !isBrandChromatic(t.color) || hueDistance(t.color.h, color.color.h) >= DISTINCT_HUE);
 }
@@ -186,7 +186,7 @@ function ratio(part: number, whole: number): number {
 
 /**
  * Secondary and accent from usage alone, for roles no name nominated. A
- * secondary or accent is a colour the page acts with, so every test is on
+ * secondary or accent is a color the page acts with, so every test is on
  * paint on controls (button fills and link text outside code and status UI):
  * a hue that mostly paints illustrations, hero bands, charts or tinted panels
  * is decoration, however much of the page it covers. A cluster qualifies
@@ -198,7 +198,7 @@ function ratio(part: number, whole: number): number {
  * swatch of a palette demo is not a role. When four or more hues besides the
  * primary's are each painted on >= 3 controls, the page shows a palette
  * (component variants, social sign-in buttons) and no hue is taken. Under
- * a grey primary the ramp test is skipped. Status and code colours never
+ * a gray primary the ramp test is skipped. Status and code colors never
  * qualify (they are excluded before clustering). A hue whose representative a status variable carries
  * (`--fg-error: var(--red-600)` makes the red scale the error scale) is ranked
  * like any other, so it can still show that the page is a palette demo, but
@@ -221,7 +221,7 @@ function unnamedRoles(
   const home = all.find((cluster) => cluster.members.some((m) => opaqueHex(m.hex) === opaqueHex(primary.hex)));
   const total = all.reduce((sum, cluster) => sum + controlPaint(cluster), 0);
   const share = (cluster: Cluster): number => ratio(controlPaint(cluster), total);
-  // A grey primary has no ramp to measure against: the share of the page stands in.
+  // A gray primary has no ramp to measure against: the share of the page stands in.
   const relative = (cluster: Cluster): number => (home ? ratio(controlPaint(cluster), controlPaint(home)) : share(cluster));
   const candidates = hueClusters(brandEntries(input.usage, semantic, CLUSTER_CHROMA), declared);
   // Buttons in many hues are a palette on show (a component demo, social sign-in buttons), not roles.
@@ -264,7 +264,7 @@ function unnamedRoles(
 }
 
 /**
- * Decides which colour stands for each role. A role is left out when neither
+ * Decides which color stands for each role. A role is left out when neither
  * a name nor measured usage supports it.
  */
 export function selectRoleSources(input: RoleInput): RoleSources {
@@ -297,15 +297,15 @@ export function selectRoleSources(input: RoleInput): RoleSources {
 
 /**
  * Why a page has nothing auto mode can theme, when no brand role was found.
- * `neutral`: no chromatic colour a stylesheet declares paints the page
+ * `neutral`: no chromatic color a stylesheet declares paints the page
  * (black-and-white designs such as Tailwind Catalyst). `unreachable`: the
- * page's heaviest brand-looking colour is painted only by HTML attributes or
+ * page's heaviest brand-looking color is painted only by HTML attributes or
  * inline styles (Hacker News' `bgcolor="#ff6600"`), which rewriting
- * stylesheets cannot reach; `colors` lists such colours, heaviest first.
+ * stylesheets cannot reach; `colors` lists such colors, heaviest first.
  */
 export interface NothingToTheme {
   readonly reason: 'neutral' | 'unreachable';
-  /** Chromatic colours the page paints that no stylesheet declares, heaviest first, at most 3. */
+  /** Chromatic colors the page paints that no stylesheet declares, heaviest first, at most 3. */
   readonly colors: readonly string[];
 }
 

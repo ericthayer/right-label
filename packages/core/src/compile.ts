@@ -32,7 +32,7 @@ export interface CompileOptions {
 const DEFAULT_MIN_CONTRAST = 4.5;
 const VARIABLE_NAME = /^--[A-Za-z0-9_-]{1,126}$/;
 /**
- * Brand-coloured text (links, headings, labels written in a role's ramp)
+ * Brand-colored text (links, headings, labels written in a role's ramp)
  * must stay at least this readable on its backdrop: WCAG's floor for large
  * text and UI. Body text is the text role's job, checked at `minContrast`.
  */
@@ -43,7 +43,7 @@ const BRAND_ROLES: readonly ColorRole[] = ['primary', 'secondary', 'accent'];
 const BLACK: Oklch = { l: 0, c: 0, h: 0, alpha: 1 };
 const WHITE: Oklch = { l: 1, c: 0, h: 0, alpha: 1 };
 
-/** A role the spec re-colours, or (text/surface only) one whose target a contrast fix moved. */
+/** A role the spec re-colors, or (text/surface only) one whose target a contrast fix moved. */
 interface RolePlan {
   readonly role: ColorRole;
   readonly binding: RoleBinding;
@@ -51,7 +51,7 @@ interface RolePlan {
   readonly to: Oklch;
 }
 
-/** scope → (variable name → serialised value), both in first-seen order. */
+/** scope → (variable name → serialized value), both in first-seen order. */
 type Declarations = Map<string, Map<string, string>>;
 
 /**
@@ -127,7 +127,7 @@ function declareAll(
     declare(declarations, variable, serializeValue(recolor(parsed.color), parsed.format), override);
     written += 1;
   }
-  // Split HSL channels: the three siblings compose one colour, recoloured once and written back channel by channel.
+  // Split HSL channels: the three siblings compose one color, recolored once and written back channel by channel.
   for (const group of groupSplitChannels(split, (variable) => HSL_CHANNELS.find((channel) => channel === variable.channel) ?? null)) {
     const color = recolor(group.color);
     for (const channel of HSL_CHANNELS) {
@@ -199,12 +199,12 @@ function checkTextOnSurface(
 /** Maps a member of the `from` ramp onto the `to` ramp; whatever rounds to `from` lands exactly on `to`. */
 function recolorer(from: Oklch, to: Oklch): (color: Oklch) => Oklch {
   // Authored values are often a rounded form of the source (`222.2 47.4% 11.2%`
-  // for #0f172a). Anything that rounds to the source lands exactly on the brand colour.
+  // for #0f172a). Anything that rounds to the source lands exactly on the brand color.
   const sourceHex = toHex(opaque(from));
   return (color: Oklch): Oklch => (toHex(opaque(color)) === sourceHex ? { ...to, alpha: color.alpha } : remapColor(color, from, to));
 }
 
-/** Opaque hexes a role's binding recolours: its source, literals and variable values. */
+/** Opaque hexes a role's binding recolors: its source, literals and variable values. */
 function controlledHexes(binding: RoleBinding): Set<string> {
   const hexes = new Set<string>();
   for (const value of [binding.source, ...listOf(binding.literals)]) {
@@ -222,10 +222,10 @@ function controlledHexes(binding: RoleBinding): Set<string> {
  * Keeps a brand role readable where the host writes it as text
  * (`RoleBinding.textOn`). Each pair readable on the host (>= 3:1) is mapped:
  * the text through its own role, the backdrop through the role that
- * recolours it (or left as is). A pair whose backdrop is the role's own ramp
+ * recolors it (or left as is). A pair whose backdrop is the role's own ramp
  * keeps its order and is skipped. A pair the mapping makes unreadable, below
  * 3:1 and to half or less of the host's contrast, is the mapping's doing,
- * not the brand's choice (a tenant colour merely a little lighter than the
+ * not the brand's choice (a tenant color merely a little lighter than the
  * host's is left alone). Fix mode then moves the role's target, in lightness
  * only, to the nearest shade that leaves no pair unreadable: a yellow
  * secondary written on a dark blue band must not become navy on the band
@@ -292,8 +292,8 @@ function checkTextOn(plans: Map<ColorRole, RolePlan>, fix: boolean): ContrastWar
 }
 
 /**
- * Checks the host's on-colour (e.g. button text) against the role's new
- * colour. The role colour is the brand's choice and is never altered; in fix
+ * Checks the host's on-color (e.g. button text) against the role's new
+ * color. The role color is the brand's choice and is never altered; in fix
  * mode the foreground variables are re-declared as black or white instead.
  */
 function checkForeground(
@@ -344,11 +344,11 @@ function compileLogos(spec: ThemeSpec, tokenMap: TokenMap): LogoReplacement[] {
 /**
  * Turns brand intent plus a host token map into an override stylesheet.
  *
- * Both inputs are treated as untrusted. Every colour in the output is
- * serialised from a parsed colour (never echoed), variable names must match
+ * Both inputs are treated as untrusted. Every color in the output is
+ * serialized from a parsed color (never echoed), variable names must match
  * a strict custom-property pattern, and bindings with unsafe scopes are
  * dropped, so the stylesheet can only ever contain custom property
- * re-declarations. Logo assets are passed through untouched; sanitising
+ * re-declarations. Logo assets are passed through untouched; sanitizing
  * them is the caller's job (see `LogoAsset`).
  *
  * Output is deterministic: roles in `COLOR_ROLES` order, scopes and

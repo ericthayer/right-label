@@ -56,7 +56,7 @@ describe('applyTheme', () => {
     expect(handle.warnings).toEqual([]);
   });
 
-  it('leaves unmapped colours alone apart from the cascade-order echo', async () => {
+  it('leaves unmapped colors alone apart from the cascade-order echo', async () => {
     handle = await applyTheme(spec(RED), { tokenMap: TOKEN_MAP });
     const css = themeCss();
     expect(css).toMatch(/\.btn-danger \{ background-color: #dc2626; \}/);

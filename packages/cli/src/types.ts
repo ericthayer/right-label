@@ -60,7 +60,7 @@ export interface SlotObservation {
 export interface PageProbe {
   readonly variables: readonly VariableObservation[];
   readonly slots: readonly SlotObservation[];
-  /** Every colour the page declares or paints, canonical hex, sorted. */
+  /** Every color the page declares or paints, canonical hex, sorted. */
   readonly colors: readonly string[];
   readonly unreadableStylesheets: number;
 }

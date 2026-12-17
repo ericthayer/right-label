@@ -40,7 +40,7 @@ describe('statusAliasTargets', () => {
     expect(targets).toEqual(new Set(['--red-700']));
   });
 
-  it('a status scope marks only its own target, not what the name points at elsewhere (Chakra colour palettes)', () => {
+  it('a status scope marks only its own target, not what the name points at elsewhere (Chakra color palettes)', () => {
     const targets = statusAliasTargets([
       variable('--chakra-colors-color-palette-600', 'var(--chakra-colors-red-600)', '.css-a:is([aria-invalid="true"])'),
       variable('--chakra-colors-color-palette-600', 'var(--chakra-colors-purple-600)', '.css-b'),

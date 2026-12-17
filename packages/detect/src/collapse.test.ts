@@ -34,7 +34,7 @@ describe('collapseBindings', () => {
   });
 
   it('merges theme zones that re-declare a token set, one run per value, without moving a value past another', () => {
-    // Carbon: every theme class re-declares every token; neighbouring themes share values.
+    // Carbon: every theme class re-declares every token; neighboring themes share values.
     const themes: [string, string][] = [
       ['.cds--white', '#0f62fe'],
       ['.cds--g10', '#0f62fe'],

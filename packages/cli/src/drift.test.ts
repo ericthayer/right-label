@@ -58,7 +58,7 @@ describe('findDrift', () => {
     expect(findDrift(map(), [checked('http://a/login', missing), checked('http://a/')])).toEqual([]);
   });
 
-  it('flags a source colour that left the page, with what detect reads now', () => {
+  it('flags a source color that left the page, with what detect reads now', () => {
     const probe = cleanProbe({ colors: ['#1d4ed8', '#1e40af', '#ffffff'] });
     const detected = map({ roles: { primary: { ...PRIMARY, source: '#7c3aed', literals: [] }, surface: { source: '#ffffff', variables: [], literals: [] } } });
     const findings = findDrift(map(), [checked('http://a/', probe, detected)]);

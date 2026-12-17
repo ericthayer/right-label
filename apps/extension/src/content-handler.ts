@@ -49,7 +49,7 @@ export function createContentHandler(deps: ContentDeps): ContentHandler {
       case 'ping':
         return { type: 'pong' };
       case 'detect': {
-        // While a theme is applied the page shows themed colours; the map
+        // While a theme is applied the page shows themed colors; the map
         // captured before theming is the truthful one.
         tokenMap = handle?.tokenMap ?? (await deps.detect(deps.document, { fetchStylesheet: deps.fetchStylesheet }));
         return { type: 'detected', tokenMap };
@@ -108,7 +108,7 @@ export function installContentScript(deps: ContentDeps, scope: GuardedScope = gl
     (message: unknown, sender, sendResponse: (response: ContentMessage) => void): boolean => {
       if (sender.id !== chrome.runtime.id) return false;
       if (!isPanelMessage(message)) {
-        sendResponse({ type: 'error', message: 'Unrecognised message.' });
+        sendResponse({ type: 'error', message: 'Unrecognized message.' });
         return false;
       }
       void (async (): Promise<void> => {

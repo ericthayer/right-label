@@ -50,5 +50,5 @@ export const TENANTS: readonly Tenant[] = [
   ),
 ];
 
-/** The swatch for "as shipped": the demo app's own brand colour. */
+/** The swatch for "as shipped": the demo app's own brand color. */
 export const ORIGINAL_SWATCH = '#2563EB';

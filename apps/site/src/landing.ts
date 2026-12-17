@@ -49,10 +49,10 @@ function report(status: HTMLElement, name: string, result: ApplyReport): void {
   const strong = document.createElement('strong');
   strong.textContent = name;
   const found = result.detected
-    ? ` Brand detected on the fly: ${result.variables} colour variables, ${result.literals} hard-coded colours, ${result.logoSlots} logo slots.`
+    ? ` Brand detected on the fly: ${result.variables} color variables, ${result.literals} hard-coded colors, ${result.logoSlots} logo slots.`
     : '';
   const fixes = result.contrastFixes;
-  const contrast = fixes > 0 ? ` Text colour adjusted on ${fixes} pair${fixes === 1 ? '' : 's'} to keep contrast at WCAG AA.` : '';
+  const contrast = fixes > 0 ? ` Text color adjusted on ${fixes} pair${fixes === 1 ? '' : 's'} to keep contrast at WCAG AA.` : '';
   status.replaceChildren(strong, ` applied in ${result.ms} ms.${found}${contrast}`);
 }
 

@@ -1,5 +1,5 @@
-/* Generated grid: for every colour family, a brand rewrite and a re-emitted reset, then a later
-   shorthand holding var() whose longhands the CSSOM cannot show. The var() colour must keep winning. */
+/* Generated grid: for every color family, a brand rewrite and a re-emitted reset, then a later
+   shorthand holding var() whose longhands the CSSOM cannot show. The var() color must keep winning. */
 :root { --line: #dee2e6; }
 
 /* The corpus repro, verbatim. */

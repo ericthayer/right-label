@@ -1,7 +1,7 @@
 /**
  * Status semantics (danger, warning, success, info) in CSS names and
- * selectors. Shared by detect, which keeps status colours out of brand roles,
- * and the runtime, which never rewrites colours inside status rules. Pure.
+ * selectors. Shared by detect, which keeps status colors out of brand roles,
+ * and the runtime, which never rewrites colors inside status rules. Pure.
  */
 
 /** Words that name a status. `alert`, `muted` and `chart` are not statuses (`.alert-primary` is the brand). */

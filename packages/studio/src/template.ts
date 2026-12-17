@@ -158,7 +158,7 @@ export function buildStudio(root: ShadowRoot): StudioRefs {
   return refs;
 }
 
-/** Builds one colour row; ids are derived from the (constant) role name. */
+/** Builds one color row; ids are derived from the (constant) role name. */
 export function buildRow(doc: Document, role: string): RowRefs {
   const fragment = cloneOf(ROW_MARKUP, doc);
   const row = fragment.firstElementChild;

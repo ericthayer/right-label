@@ -17,7 +17,7 @@ export const ROLE_LABELS: Readonly<Record<ColorRole, string>> = {
   text: 'Text',
 };
 
-/** Canonical lowercase hex for any CSS colour core accepts, else null. */
+/** Canonical lowercase hex for any CSS color core accepts, else null. */
 export function normalizeColor(input: string): string | null {
   const parsed = parseColor(input.trim());
   return parsed === null ? null : toHex(parsed);
@@ -48,7 +48,7 @@ export function bindingOf(tokenMap: TokenMap | null, role: ColorRole): RoleBindi
   return tokenMap.roles[role] ?? null;
 }
 
-/** The host's current colour for a role, canonical hex, or null when unknown. */
+/** The host's current color for a role, canonical hex, or null when unknown. */
 export function hostColor(tokenMap: TokenMap | null, role: ColorRole): string | null {
   const source = bindingOf(tokenMap, role)?.source;
   return typeof source === 'string' ? normalizeColor(source) : null;

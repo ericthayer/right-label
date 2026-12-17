@@ -5,8 +5,8 @@ The public API of every Right Label package, frozen for the first release
 imported.
 
 - [Stability promise](#stability-promise)
-- [`@right-label/core`](#right-labelcore): schema, validation, colour, the CSS compiler
-- [`@right-label/detect`](#right-labeldetect): reads a live page's colour tokens and logos
+- [`@right-label/core`](#right-labelcore): schema, validation, color, the CSS compiler
+- [`@right-label/detect`](#right-labeldetect): reads a live page's color tokens and logos
 - [`@right-label/runtime`](#right-labelruntime): applies a theme; `<right-label-theme>`
 - [`@right-label/server`](#right-labelserver): the theme in the first HTML response; validation for your API
 - [`@right-label/studio`](#right-labelstudio): the theme editor, `<right-label-studio>`
@@ -25,7 +25,7 @@ All packages are ES modules with TypeScript types, `"sideEffects": false`
 | After the pilot | `1.0` and up | [Semantic versioning](https://semver.org): breaking changes only in a major release. |
 
 **Covered** (changing these is breaking): every export listed on this page
-(name, signature, behaviour as documented); the `ThemeSpec` and `TokenMap`
+(name, signature, behavior as documented); the `ThemeSpec` and `TokenMap`
 JSON formats (`SCHEMA_VERSION`); custom element tag names, attributes,
 properties, methods, events and event `detail`; the studio's `--rl-*` custom
 properties and `actions` slot; the CLI's commands, flags, exit codes and
@@ -48,7 +48,7 @@ policy.
 
 ## `@right-label/core`
 
-Theme schema, validation, colour maths and the CSS compiler. Pure: no DOM, no
+Theme schema, validation, color maths and the CSS compiler. Pure: no DOM, no
 I/O. Runs in browsers, Node, Deno, Bun and edge runtimes.
 
 ```sh
@@ -59,21 +59,21 @@ npm i @right-label/core
 
 | Type | Description |
 |---|---|
-| `ThemeSpec` | `{ version: 1; name: string; colors: Partial<Record<ColorRole, string>>; logos: Partial<Record<LogoSlotKind, LogoAsset>> }`. A brand's intent: colours by role, logos by slot, no host selectors. What you store per tenant. |
+| `ThemeSpec` | `{ version: 1; name: string; colors: Partial<Record<ColorRole, string>>; logos: Partial<Record<LogoSlotKind, LogoAsset>> }`. A brand's intent: colors by role, logos by slot, no host selectors. What you store per tenant. |
 | `LogoAsset` | `{ src: string; alt?: string }`. `src` must meet the [logo policy](logo-safety.md). |
 | `ColorRole` | `'primary' \| 'secondary' \| 'accent' \| 'surface' \| 'text'` |
 | `LogoSlotKind` | `'header' \| 'favicon' \| 'other'` |
-| `TokenMap` | `{ version: 1; pinned: boolean; roles: Partial<Record<ColorRole, RoleBinding>>; logoSlots: readonly LogoSlot[]; coverage?: number }`. How one host app expresses colour and where its logos are. Detected (auto mode) or committed (pinned mode, [pinned-maps.md](pinned-maps.md)). |
-| `RoleBinding` | `{ source: string; variables: readonly VariableBinding[]; literals: readonly string[]; foreground?: string; foregroundVariables?: readonly VariableBinding[]; textOn?: readonly { text: string; background: string }[] }`. How one role appears on the host. `textOn` lists where the host writes the role as text (a colour of its ramp on the colour behind it, readable on the host); `compileTheme` keeps those pairs readable after mapping (see `ContrastWarning`). |
-| `VariableBinding` | `{ name: string; scope: string; value: string; channel?: 'h' \| 's' \| 'l'; hostScope?: string }`. A custom property that carries a role's colour. `hostScope` marks a binding placed on a rule's selector rather than where the host declares the variable (a grey primary that is also the text colour); `right-label check` looks it up at `hostScope`. |
+| `TokenMap` | `{ version: 1; pinned: boolean; roles: Partial<Record<ColorRole, RoleBinding>>; logoSlots: readonly LogoSlot[]; coverage?: number }`. How one host app expresses color and where its logos are. Detected (auto mode) or committed (pinned mode, [pinned-maps.md](pinned-maps.md)). |
+| `RoleBinding` | `{ source: string; variables: readonly VariableBinding[]; literals: readonly string[]; foreground?: string; foregroundVariables?: readonly VariableBinding[]; textOn?: readonly { text: string; background: string }[] }`. How one role appears on the host. `textOn` lists where the host writes the role as text (a color of its ramp on the color behind it, readable on the host); `compileTheme` keeps those pairs readable after mapping (see `ContrastWarning`). |
+| `VariableBinding` | `{ name: string; scope: string; value: string; channel?: 'h' \| 's' \| 'l'; hostScope?: string }`. A custom property that carries a role's color. `hostScope` marks a binding placed on a rule's selector rather than where the host declares the variable (a gray primary that is also the text color); `right-label check` looks it up at `hostScope`. |
 | `LogoSlot` | `{ kind: LogoSlotKind; selector: string; technique: LogoTechnique; width: number; height: number; matches?: number }`. Where a logo lives on the host. |
 | `LogoTechnique` | `'img' \| 'inline-svg' \| 'background-image' \| 'link-icon' \| 'text'` |
 | `LogoReplacement` | `{ slot: LogoSlot; asset: LogoAsset }` |
 | `CompiledTheme` | `{ css: string; literals: Readonly<Record<string, string>>; logos: readonly LogoReplacement[]; warnings: readonly ContrastWarning[] }`. Output of `compileTheme`. |
-| `ContrastWarning` | `{ role: ColorRole; foreground: string; background: string; ratio: number; required: number; fixed: boolean }`. A text/background pair the new colours put below the required contrast. Also reported, with `required: 3`, for a brand role's `textOn` pair the mapping makes unreadable (below 3:1 and to half or less of the host's); in `fix` mode the role's target moves, in lightness only, to the nearest shade that keeps its pairs readable. |
+| `ContrastWarning` | `{ role: ColorRole; foreground: string; background: string; ratio: number; required: number; fixed: boolean }`. A text/background pair the new colors put below the required contrast. Also reported, with `required: 3`, for a brand role's `textOn` pair the mapping makes unreadable (below 3:1 and to half or less of the host's); in `fix` mode the role's target moves, in lightness only, to the nearest shade that keeps its pairs readable. |
 | `CompileOptions` | `{ minContrast?: number; contrastMode?: 'warn' \| 'fix'; important?: boolean }`. Defaults: 4.5, `'fix'`, false. |
 | `ColorProperty` | One of `COLOR_PROPERTIES`. |
-| `Oklch` | `{ l: number; c: number; h: number; alpha: number }`. A colour in OKLCH. |
+| `Oklch` | `{ l: number; c: number; h: number; alpha: number }`. A color in OKLCH. |
 | `ThemeSpecValidation` | `{ ok: true; spec: ThemeSpec; errors: [] } \| { ok: false; errors: readonly ThemeSpecError[] }` |
 | `ThemeSpecError` | `{ path: string; message: string }`. `path` is dotted from the spec's root (`colors.primary`, `logos.header.src`); `''` for the value as a whole. |
 | `LogoImageType` | `'image/png' \| 'image/jpeg' \| 'image/gif' \| 'image/webp' \| 'image/svg+xml'` |
@@ -89,33 +89,33 @@ npm i @right-label/core
 | `COLOR_ROLES` | `['primary', 'secondary', 'accent', 'surface', 'text']` |
 | `LOGO_SLOT_KINDS` | `['header', 'favicon', 'other']` |
 | `LOGO_TECHNIQUES` | `['img', 'inline-svg', 'background-image', 'link-icon', 'text']` |
-| `COLOR_PROPERTIES` | The only CSS properties Right Label ever writes (colour, background, border, outline, fill, stroke, box-shadow and similar). Fonts, layout and behaviour are out of scope by construction. |
+| `COLOR_PROPERTIES` | The only CSS properties Right Label ever writes (color, background, border, outline, fill, stroke, box-shadow and similar). Fonts, layout and behavior are out of scope by construction. |
 | `SERVER_STYLE_ATTRIBUTE` | `'data-right-label-ssr'`. Marks the server-rendered `<style>` that the runtime adopts. |
 | `MAX_LOGO_BYTES` | `262144` (256 KB). Largest decoded logo file. |
 | `MAX_LOGO_DIMENSION` | `2048`. Largest raster logo width or height in pixels. |
 | `MAX_LOGO_SRC_LENGTH` | `786688`. Longest `LogoAsset.src` string. |
 | `LOGO_IMAGE_TYPES` | The five accepted `data:` image types. |
 | `MAX_THEME_NAME_LENGTH` | `200`. Longest `ThemeSpec.name` `validateThemeSpec` accepts. |
-| `MAX_COLOR_LENGTH` | `100`. Longest colour string `validateThemeSpec` accepts. |
+| `MAX_COLOR_LENGTH` | `100`. Longest color string `validateThemeSpec` accepts. |
 | `MAX_LOGO_ALT_LENGTH` | `300`. Longest `LogoAsset.alt` `validateThemeSpec` accepts. |
 
 ### Functions
 
 | Function | Description |
 |---|---|
-| `validateThemeSpec(value: unknown): ThemeSpecValidation` | The gate for storing a spec: structure, readable colours, logo policy with content checks, string lengths, no unknown keys. Every problem with its path. Repairs nothing. See [Validating on the server](#validating-on-the-server). |
+| `validateThemeSpec(value: unknown): ThemeSpecValidation` | The gate for storing a spec: structure, readable colors, logo policy with content checks, string lengths, no unknown keys. Every problem with its path. Repairs nothing. See [Validating on the server](#validating-on-the-server). |
 | `isThemeSpec(value: unknown): value is ThemeSpec` | Structural check only (types and known keys). Used by renderers; use `validateThemeSpec` before storing. |
 | `isTokenMap(value: unknown): value is TokenMap` | Structural check for an untrusted token map. |
-| `emptyThemeSpec(name?: string): ThemeSpec` | A spec with no colours or logos. `name` defaults to `'Untitled'`. |
-| `compileTheme(spec: ThemeSpec, tokenMap: TokenMap, options?: CompileOptions): CompiledTheme` | Turns a spec and a map into override CSS, a colour table, logo replacements and contrast warnings. Treats both inputs as untrusted; output is deterministic. |
-| `parseColor(input: string): Oklch \| null` | Parses hex, `rgb()`, `hsl()`, `hwb()`, `oklch()`, `oklab()`, `color(srgb …)`, `transparent` and named colours. `null` for anything that needs a cascade (`var()`, `color-mix()`, `currentColor`). |
+| `emptyThemeSpec(name?: string): ThemeSpec` | A spec with no colors or logos. `name` defaults to `'Untitled'`. |
+| `compileTheme(spec: ThemeSpec, tokenMap: TokenMap, options?: CompileOptions): CompiledTheme` | Turns a spec and a map into override CSS, a color table, logo replacements and contrast warnings. Treats both inputs as untrusted; output is deterministic. |
+| `parseColor(input: string): Oklch \| null` | Parses hex, `rgb()`, `hsl()`, `hwb()`, `oklch()`, `oklab()`, `color(srgb …)`, `transparent` and named colors. `null` for anything that needs a cascade (`var()`, `color-mix()`, `currentColor`). |
 | `toHex(color: Oklch): string` | Canonical lowercase `#rrggbb` or `#rrggbbaa`, gamut-mapped into sRGB. |
 | `contrastRatio(a: Oklch, b: Oklch): number` | WCAG 2.x contrast ratio, 1 to 21. Alpha ignored. |
 | `logoSrcProblem(src: unknown): string \| null` | Why a string is not an acceptable logo source (URL checks only), or `null`. |
 | `isLogoSrc(src: unknown): src is string` | `logoSrcProblem(src) === null`. |
 | `logoSrcProblems(src: unknown): string[]` | Every way `src` breaks the logo policy, decoded content included (size, image type, dimensions, SVG safety). |
-| `sanitizeLogoSrc(src: unknown): LogoSrcResult` | Brings a logo within the policy where possible: an SVG `data:` URL is sanitised and re-encoded; anything else is checked as is. |
-| `sanitizeSvg(input: string): SvgSanitizeResult` | Sanitises SVG markup against the allowlist ([logo-safety.md](logo-safety.md#svg-sanitiser)). |
+| `sanitizeLogoSrc(src: unknown): LogoSrcResult` | Brings a logo within the policy where possible: an SVG `data:` URL is sanitized and re-encoded; anything else is checked as is. |
+| `sanitizeSvg(input: string): SvgSanitizeResult` | Sanitizes SVG markup against the allowlist ([logo-safety.md](logo-safety.md#svg-sanitizer)). |
 | `isSafeSvg(text: string): SvgCheckResult` | Strict check: ok only when `sanitizeSvg` would remove nothing. |
 | `svgDataUrl(svg: string): string` | A canonical base64 `data:image/svg+xml` URL for SVG markup. |
 
@@ -141,7 +141,7 @@ A rejected spec answers, for example:
 ```json
 {
   "errors": [
-    { "path": "colors.primary", "message": "\"var(--brand)\" is not a colour Right Label can read. Use hex, rgb(), hsl(), hwb(), oklch(), oklab() or a CSS colour name; var(), color-mix() and currentColor are not accepted." },
+    { "path": "colors.primary", "message": "\"var(--brand)\" is not a color Right Label can read. Use hex, rgb(), hsl(), hwb(), oklch(), oklab() or a CSS color name; var(), color-mix() and currentColor are not accepted." },
     { "path": "logos.header.src", "message": "Logo URLs must use https: (got http:)." }
   ]
 }
@@ -181,7 +181,7 @@ unsafe in it, run `sanitizeLogoSrc` on its `src` first and store the result.
 
 ## `@right-label/detect`
 
-Reads a live document and describes how it expresses colour and where its
+Reads a live document and describes how it expresses color and where its
 logos are. Browser only (needs the DOM and CSSOM). The runtime loads it on
 demand in auto mode; pinned-mode apps never need it.
 
@@ -196,13 +196,13 @@ npm i @right-label/detect
 | `detectLogoSlots(root: Document): readonly LogoSlot[]` | Logo candidates only, best first. |
 | `DetectOptions` | `{ fetchStylesheet?: (href: string) => Promise<string> }`. Supplies the text of cross-origin stylesheets the page cannot read. |
 | `DetectionReport` | `{ tokenMap: TokenMap; stats: DetectionStats }` |
-| `DetectionStats` | `{ stylesheets; unreadableStylesheets; rules; colorVariables; sampledElements; truncated; cappedBindings; offHueVariables; nothingToTheme? }`. Counts from one run. `nothingToTheme` is present when no brand role (primary, secondary or accent) was found: `{ reason: 'neutral' \| 'unreachable'; colors: string[] }`, where `neutral` means the page paints no chromatic colour from its stylesheets and `unreachable` means its brand colours (`colors`) are set only by HTML attributes or inline styles, which a theme cannot override. |
+| `DetectionStats` | `{ stylesheets; unreadableStylesheets; rules; colorVariables; sampledElements; truncated; cappedBindings; offHueVariables; nothingToTheme? }`. Counts from one run. `nothingToTheme` is present when no brand role (primary, secondary or accent) was found: `{ reason: 'neutral' \| 'unreachable'; colors: string[] }`, where `neutral` means the page paints no chromatic color from its stylesheets and `unreachable` means its brand colors (`colors`) are set only by HTML attributes or inline styles, which a theme cannot override. |
 
 ---
 
 ## `@right-label/runtime`
 
-Applies a theme to a live page: one constructable stylesheet for colours and
+Applies a theme to a live page: one constructable stylesheet for colors and
 logos, plus the favicon `href` and logo accessible names. Keeps the theme on
 through host re-renders. Browser only.
 
@@ -298,7 +298,7 @@ npm i @right-label/studio
 | `theme` | | `light` for the light palette; unset is dark. |
 | `origin` | `origin: string` | The app being themed, shown in the panel header. |
 | | `spec: ThemeSpec` | The theme being edited. Setting it does not fire `theme-change` and becomes the Reset point. An invalid value becomes `emptyThemeSpec()`. |
-| | `tokenMap: TokenMap \| null` | The host's map: current colours, logo slots, coverage. Needed for contrast notices and the "Nothing to theme" notice (a map with no brand role). |
+| | `tokenMap: TokenMap \| null` | The host's map: current colors, logo slots, coverage. Needed for contrast notices and the "Nothing to theme" notice (a map with no brand role). |
 | | `currentLogoSrc: string \| null` | The host's own logo, for the "Current" tile. |
 | | `canCapture: boolean` | Shows "Capture from site", which fires `logo-capture`. |
 | | `status: string` | Text announced politely (e.g. "Theme saved."). |
@@ -339,7 +339,7 @@ tools never load it.
 | `registerTools(tools, options?: { doc?: Document; signal?: AbortSignal }): Promise<ToolRegistration>` | Registers any tools on the page's ModelContext. Failed tools are left out of `names`; never throws. |
 | `getModelContext(doc?: Document): ModelContextLike \| null` | `document.modelContext`, else `navigator.modelContext` (early Chrome origin trial), else `null`. |
 | `inputRecord(input: unknown): Record<string, unknown>` | Agent input as a plain object (parses JSON text from Chrome before 155). |
-| `COLORS_SCHEMA`, `NAME_SCHEMA` | JSON Schemas for colour edits by role and a theme name. |
+| `COLORS_SCHEMA`, `NAME_SCHEMA` | JSON Schemas for color edits by role and a theme name. |
 | `parseEdits(input): ParsedEdits`, `withEdits(spec, edits): ThemeSpec` | Validates `{ colors?, name? }` from an agent; applies it to a spec. |
 | `ToolRegistration` | `{ supported: boolean; names: readonly string[]; dispose(): void }` |
 | `WebMcpTool`, `ToolAnnotations`, `JsonSchema`, `ModelContextLike`, `StudioSnapshot`, `ColorEdits`, `ParsedEdits` | Types. |

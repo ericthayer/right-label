@@ -1,7 +1,7 @@
 # right-label
 
-Framework-agnostic white labelling for web apps. Swap the logo and a few theme
-colours on any web application, without touching fonts, layout or behaviour.
+Framework-agnostic white labeling for web apps. Swap the logo and a few theme
+colors on any web application, without touching fonts, layout or behavior.
 The driving use case is SaaS products letting their customers brand the UI.
 
 ## How it works
@@ -10,10 +10,10 @@ The driving use case is SaaS products letting their customers brand the UI.
 Detect ──► Map ──► Emit ──► Apply
 ```
 
-A **ThemeSpec** holds brand intent only (colours by role, logos by slot). A
-**TokenMap** describes how a host app expresses colour and where its logos
+A **ThemeSpec** holds brand intent only (colors by role, logos by slot). A
+**TokenMap** describes how a host app expresses color and where its logos
 live. `compileTheme(spec, tokenMap)` produces an override stylesheet limited
-to colour properties.
+to color properties.
 
 | Mode | TokenMap | Use |
 |---|---|---|
@@ -24,8 +24,8 @@ to colour properties.
 
 | Path | Package | Role |
 |---|---|---|
-| `packages/core` | `@right-label/core` | Schema, colour math, CSS emitter. No DOM |
-| `packages/detect` | `@right-label/detect` | Finds colour tokens and logo slots on a live page |
+| `packages/core` | `@right-label/core` | Schema, color math, CSS emitter. No DOM |
+| `packages/detect` | `@right-label/detect` | Finds color tokens and logo slots on a live page |
 | `packages/runtime` | `@right-label/runtime` | Applies a theme; `<right-label-theme>` |
 | `packages/studio` | `@right-label/studio` | Editor UI; `<right-label-studio>` |
 | `packages/server` | `@right-label/server` | `renderThemeHead`: the theme in the first HTML response (Node, edge, static) |
@@ -68,7 +68,7 @@ CI runs all four in the `browser` job of `.github/workflows/ci.yml`, with a pinn
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
 - [Flash-free first paint](docs/first-paint.md): render the theme on the server; what can and cannot be in the first frame.
 - [WebMCP](docs/webmcp.md): the studio's tools for AI agents in the browser, feature-detected.
-- [Logo safety](docs/logo-safety.md): what a logo source may be, the SVG sanitiser, and where each rule is enforced.
+- [Logo safety](docs/logo-safety.md): what a logo source may be, the SVG sanitizer, and where each rule is enforced.
 - [Framework examples](examples/README.md): Next.js (React 19), Angular and Nuxt (Vue 3) apps with server first paint and the runtime, runnable with `npm install && npm run dev`.
 - [Content Security Policy](docs/content-security-policy.md): what runtime, server, studio and logos need a strict CSP (no `'unsafe-inline'`) to allow.
 

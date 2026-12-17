@@ -96,7 +96,7 @@ describe('studio tools', () => {
     expect(studio.spec).toEqual(SPEC);
   });
 
-  it('rejects unknown roles and unreadable colours without applying anything', async () => {
+  it('rejects unknown roles and unreadable colors without applying anything', async () => {
     const { studio, context } = setup();
     await registerStudioTools(studio);
     const result = (await context.call('studio_set_colors', { colors: { primary: '#123456', brand: '#fff', text: 'var(--x)' } })) as {
@@ -136,7 +136,7 @@ describe('studio tools', () => {
     expect(context.tools.size).toBe(0);
   });
 
-  it('summarises a data-URL logo instead of returning it', async () => {
+  it('summarizes a data-URL logo instead of returning it', async () => {
     const { studio, context } = setup();
     studio.spec = { ...SPEC, logos: { header: { src: `data:image/png;base64,${'A'.repeat(4096)}`, alt: 'Brand' } } };
     await registerStudioTools(studio);

@@ -104,7 +104,7 @@ describe('analyze: usage only (no variables)', () => {
   ];
   const { roles, coverage } = analyze({ rules, samples, page: { background: 'rgb(253, 253, 253)', text: 'rgb(51, 51, 51)' } });
 
-  it('takes primary from the dominant chromatic colour on interactive elements', () => {
+  it('takes primary from the dominant chromatic color on interactive elements', () => {
     expect(roles.primary?.source).toBe('#e67e22');
     expect(roles.primary?.variables).toEqual([]);
     expect(roles.primary?.foreground).toBe('#ffffff');
@@ -119,7 +119,7 @@ describe('analyze: usage only (no variables)', () => {
     expect(roles.secondary?.literals).toEqual(['#16a085', '#1abc9c']);
   });
 
-  it('does not promote a status colour to accent', () => {
+  it('does not promote a status color to accent', () => {
     expect(roles.accent).toBeUndefined();
   });
 
@@ -128,7 +128,7 @@ describe('analyze: usage only (no variables)', () => {
     expect(roles.text).toMatchObject({ source: '#333333', literals: ['#333333'] });
   });
 
-  it('never lets greys or other hues into a brand ramp', () => {
+  it('never lets grays or other hues into a brand ramp', () => {
     const brand = [...(roles.primary?.literals ?? []), ...(roles.secondary?.literals ?? [])];
     for (const hex of ['#dddddd', '#eeeeee', '#777777', '#333333', '#ffffff', '#c0392b', '#e74c3c', '#0000000d']) {
       expect(brand).not.toContain(hex);
@@ -175,7 +175,7 @@ describe('analyze: Bootstrap-style variables and literals', () => {
   ];
   const { roles } = analyze({ rules, samples, page: WHITE_PAGE });
 
-  it('binds primary by name and by colour, including channel triplets and scoped button variables', () => {
+  it('binds primary by name and by color, including channel triplets and scoped button variables', () => {
     expect(roles.primary?.source).toBe('#0d6efd');
     expect(names(roles.primary)).toEqual([
       '--bs-blue@:root',
@@ -192,7 +192,7 @@ describe('analyze: Bootstrap-style variables and literals', () => {
     expect(roles.primary?.literals).toEqual(['#0a58ca', '#0d6efd', '#0d6efd80']);
   });
 
-  it('finds the button label colour and the variables that carry it', () => {
+  it('finds the button label color and the variables that carry it', () => {
     expect(roles.primary?.foreground).toBe('#ffffff');
     expect(names(roles.primary, 'foregroundVariables')).toEqual(['--bs-btn-color@.btn-primary', '--bs-btn-hover-color@.btn-primary']);
   });
@@ -205,11 +205,11 @@ describe('analyze: Bootstrap-style variables and literals', () => {
     }
   });
 
-  it('reports a grey secondary by name but binds nothing to it', () => {
+  it('reports a gray secondary by name but binds nothing to it', () => {
     expect(roles.secondary).toMatchObject({ source: '#6c757d', literals: [], variables: [] });
   });
 
-  it('binds neutral roles by name and exact colour, respecting the text/background side', () => {
+  it('binds neutral roles by name and exact color, respecting the text/background side', () => {
     expect(names(roles.surface)).toEqual(['--bs-body-bg@:root']);
     expect(roles.surface?.literals).toEqual(['#ffffff']);
     expect(names(roles.text)).toEqual(['--bs-body-color@:root']);
@@ -234,12 +234,12 @@ describe('analyze: restraint', () => {
     expect(roles.surface?.source).toBe('#ffffff');
   });
 
-  it('does not make a grey button colour primary', () => {
+  it('does not make a gray button color primary', () => {
     const { roles } = analyze({ rules: [], samples: [...bodySamples, ...buttons('rgb(108, 117, 125)', 'rgb(255, 255, 255)')], page: WHITE_PAGE });
     expect(roles.primary).toBeUndefined();
   });
 
-  it('lets a named variable beat a louder unnamed colour', () => {
+  it('lets a named variable beat a louder unnamed color', () => {
     const { roles } = analyze({
       rules: [rule(':root', { '--primary': '#111827' }), rule('.btn-blue', { 'background-color': '#2563eb' })],
       samples: [...bodySamples, ...buttons('rgb(17, 24, 39)', 'rgb(255, 255, 255)'), ...buttons('rgb(37, 99, 235)', 'rgb(255, 255, 255)', 3)],
@@ -260,7 +260,7 @@ describe('analyze: restraint', () => {
     expect(names(roles.primary)).toEqual(['--blue-600@:root']);
   });
 
-  it('assigns a colour between two brand ramps to the nearer one only', () => {
+  it('assigns a color between two brand ramps to the nearer one only', () => {
     const { roles } = analyze({
       rules: [
         rule(':root', { '--primary': 'oklch(0.6 0.2 250)', '--accent': 'oklch(0.6 0.2 268)' }),
@@ -276,7 +276,7 @@ describe('analyze: restraint', () => {
   });
 });
 
-describe('analyze: status colours never join a brand role', () => {
+describe('analyze: status colors never join a brand role', () => {
   /** Shoelace: the danger scale is the red palette, reached through aliases; an orange secondary sits near it in hue. */
   const shoelace = (withDangerAliases: boolean): AnalysisInput => ({
     rules: [
@@ -342,7 +342,7 @@ describe('analyze: status colours never join a brand role', () => {
   });
 });
 
-describe('analyze: a grey primary that is also the text colour (shadcn)', () => {
+describe('analyze: a gray primary that is also the text color (shadcn)', () => {
   const rules = [
     rule(':root', {
       '--background': '#fff',
@@ -380,7 +380,7 @@ describe('analyze: a grey primary that is also the text colour (shadcn)', () => 
     ]);
   });
 
-  it('keeps document-wide bindings for a grey primary that mostly fills controls', () => {
+  it('keeps document-wide bindings for a gray primary that mostly fills controls', () => {
     const fills = [...headings, ...buttons('rgb(0, 0, 0)', 'rgb(255, 255, 255)', 20)];
     const { roles } = analyze({ rules, samples: fills, page });
     expect(names(roles.primary)).toEqual(['--primary@:root', '--primary@.dark']);
@@ -427,7 +427,7 @@ describe('analyze: a near-black primary whose ramp is also the text ramp (PrimeN
 });
 
 describe('analyze: nothing to theme', () => {
-  const greyPage = [
+  const grayPage = [
     sample({ background: 'rgb(255, 255, 255)', backgroundArea: 1_000_000 }),
     sample({ text: 'rgb(24, 24, 27)', textArea: 40_000, textBackground: 'rgb(255, 255, 255)' }),
     ...buttons('rgb(24, 24, 27)', 'rgb(255, 255, 255)', 4),
@@ -436,18 +436,18 @@ describe('analyze: nothing to theme', () => {
   it('says a black-and-white design is neutral', () => {
     const result = analyze({
       rules: [rule(':root', { '--color-zinc-900': '#18181b' }), rule('.btn', { background: 'var(--color-zinc-900)' })],
-      samples: greyPage,
+      samples: grayPage,
       page: { background: 'rgb(255, 255, 255)', text: 'rgb(24, 24, 27)' },
     });
     expect(result.roles.primary).toBeUndefined();
     expect(result.nothingToTheme).toEqual({ reason: 'neutral', colors: [] });
   });
 
-  it('names a brand colour only an HTML attribute paints as unreachable', () => {
+  it('names a brand color only an HTML attribute paints as unreachable', () => {
     const result = analyze({
       rules: [rule('body', { color: '#000' }), rule('a', { color: '#828282' })],
       samples: [
-        ...greyPage,
+        ...grayPage,
         sample({ background: 'rgb(255, 102, 0)', backgroundArea: 30_000 }),
         ...Array.from({ length: 5 }, () => sample({ text: 'rgb(130, 130, 130)', textArea: 400, textBackground: 'rgb(255, 255, 255)', interactive: true })),
       ],
@@ -460,7 +460,7 @@ describe('analyze: nothing to theme', () => {
   it('is null once a brand role is found', () => {
     const result = analyze({
       rules: [rule('.btn', { background: '#e67e22' })],
-      samples: [...greyPage, ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3)],
+      samples: [...grayPage, ...buttons('rgb(230, 126, 34)', 'rgb(255, 255, 255)', 3)],
       page: WHITE_PAGE,
     });
     expect(result.roles.primary?.source).toBe('#e67e22');
@@ -503,10 +503,10 @@ describe('analyze: where a brand role is written as text (textOn)', () => {
     sample({ text: 'rgb(255, 211, 67)', textArea: 500, textBackground: 'rgb(255, 255, 255)' }),
   ];
 
-  it('records the readable pairs, heaviest first, and not the grey labels the ramp sits under', () => {
+  it('records the readable pairs, heaviest first, and not the gray labels the ramp sits under', () => {
     const { roles } = analyze({ rules, samples, page: WHITE_PAGE });
     expect(roles.secondary?.source).toBe('#ffd343');
-    // Yellow on white (1.5:1) was never readable; the grey label on the yellow button is not the role written as text.
+    // Yellow on white (1.5:1) was never readable; the gray label on the yellow button is not the role written as text.
     expect(roles.secondary?.textOn).toEqual([{ text: '#ffd343', background: '#1c3b56' }]);
     expect(roles.primary?.textOn).toBeUndefined();
   });
