@@ -18,7 +18,7 @@ export interface AnalysisInput {
 export interface Analysis {
   readonly roles: Partial<Record<ColorRole, RoleBinding>>;
   readonly coverage: number;
-  /** Custom properties whose value is a colour. */
+  /** Custom properties whose value is a color. */
   readonly colorVariables: number;
   /** What binding left out: off-hue named variables, capped bindings. */
   readonly binding: BindingStats;

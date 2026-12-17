@@ -1,7 +1,7 @@
 # Flash-free first paint
 
 Without help, every page load paints your own brand first. The tenant's
-colours arrive later, once the runtime has loaded, fetched the theme and
+colors arrive later, once the runtime has loaded, fetched the theme and
 applied it. In the Chromium proof below that window is **1.5 s** of the
 vendor's blue on a page with a slow stylesheet and a slow theme endpoint.
 `@right-label/server` closes it. It renders the theme into the first HTML
@@ -60,7 +60,7 @@ in the nonce'd element per request.
 | Tier 1: CSS custom property overrides | **Yes** | Pure CSS from spec + map. Declared `!important`, so it wins wherever the `<style>` sits in `<head>`, even before your own stylesheets. The runtime declares them `!important` too, so a host rule that is more specific (or an inline style) cannot win back after load. |
 | Logo swap for `img`, `background-image`, `inline-svg` and `text` slots | **Yes**, header slots only inside `header`/`[role=banner]`, or inside the slot's `region` | Pure CSS, the same rules the runtime writes. The server has no DOM, so it always confines header slots to header landmarks: look-alikes elsewhere (sponsors, partner walls, the footer) are never painted, even without JavaScript. On a page without a header landmark, detect names the bar that serves as the header (a full-width top or sticky bar holding the logo) as the slot's `region`, and the server and the runtime confine the slot to it instead. A header logo in neither (no landmark, no bar, such as a logo in a side column) is swapped by the runtime on load instead. The server also cannot count matches, so run `right-label check` in CI: it fails a map whose selector would paint more than one element. |
 | Contrast fixes on foreground variables | **Yes** | Part of tier 1. |
-| Tier 2: hard-coded colour literals | **No** | A theme stores no host selectors by design. The runtime finds the rules that hard-code a brand colour by reading the live CSSOM after your stylesheets load. Those elements show your colour until the runtime applies. If that matters, move them onto variables. |
+| Tier 2: hard-coded color literals | **No** | A theme stores no host selectors by design. The runtime finds the rules that hard-code a brand color by reading the live CSSOM after your stylesheets load. Those elements show your color until the runtime applies. If that matters, move them onto variables. |
 | Favicon `href`, logo `alt` | **No** | Attributes, not CSS. The runtime sets them; neither is page paint. |
 | Auto mode (no pinned map) | **No** | The server needs the map. |
 
@@ -78,7 +78,7 @@ Give the runtime the **same pinned map**
 
 Without a pinned map (auto mode), the runtime removes the server style
 *before* detecting, because detection would otherwise read the tenant's
-colours as yours. That brings the flash back, so do not mix server rendering
+colors as yours. That brings the flash back, so do not mix server rendering
 with auto mode.
 
 The bundle cost of adoption in the runtime is 91 B gzip. The runtime's
@@ -89,8 +89,8 @@ counted.
 
 ## Security
 
-Spec and map are untrusted input. Every colour in the output is re-serialised
-from a parsed colour, never echoed. Variable names must match a strict pattern,
+Spec and map are untrusted input. Every color in the output is re-serialized
+from a parsed color, never echoed. Variable names must match a strict pattern,
 and scopes and logo selectors must pass `isSafeScope` (no `{ } ; < @`,
 comments or unbalanced brackets). Logo URLs must be http(s) or `data:image/*`
 and are written only as quoted, escaped CSS strings. On top of that, every `<`
@@ -109,8 +109,8 @@ under a nonce CSP. It captures every rendered frame two ways: screenshots
 sampled for pixels, and a `requestAnimationFrame` recorder installed before
 any page script. It asserts that:
 
-- the runtime-only page paints the host colour first (the flash is real, 1.5 s);
-- with the server style, no frame ever paints the host colour on tier-1 elements, the header border or the logo, and the first painted frame is already the tenant's;
+- the runtime-only page paints the host color first (the flash is real, 1.5 s);
+- with the server style, no frame ever paints the host color on tier-1 elements, the header border or the logo, and the first painted frame is already the tenant's;
 - tier 2 is absent at first paint and present once the runtime applies;
 - no frame falls between the server style leaving and the runtime sheet arriving;
 - fonts and every box are identical to the unthemed page, at first paint and after the runtime applies;

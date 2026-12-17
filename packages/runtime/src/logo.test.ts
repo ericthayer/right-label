@@ -95,7 +95,7 @@ describe('logoCss', () => {
     );
   });
 
-  it('paints a text wordmark in its content box, hiding its text, underline and children, never its colour', () => {
+  it('paints a text wordmark in its content box, hiding its text, underline and children, never its color', () => {
     const background =
       'background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important';
     expect(logoCss([logo('text', '/a.svg', 'a.brand')], baseDoc())).toBe(

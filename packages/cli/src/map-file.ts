@@ -9,7 +9,7 @@ import { CliError } from './errors.js';
  * runtime and core ignore the key; `isTokenMap` accepts extra keys.
  */
 export interface CheckSettings {
-  /** Hard-coded colours the vendor reviewed and decided are not brand colours. */
+  /** Hard-coded colors the vendor reviewed and decided are not brand colors. */
   readonly ignoreLiterals: readonly string[];
 }
 
@@ -23,7 +23,7 @@ function readSettings(value: unknown, path: string): CheckSettings {
   const ignore: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, 'ignoreLiterals') : null;
   if (ignore === undefined) return { ignoreLiterals: [] };
   if (!Array.isArray(ignore) || !ignore.every((item): item is string => typeof item === 'string' && hexOf(item) !== null)) {
-    throw new CliError(`${path}: check.ignoreLiterals must be an array of CSS colours`);
+    throw new CliError(`${path}: check.ignoreLiterals must be an array of CSS colors`);
   }
   return { ignoreLiterals: ignore };
 }

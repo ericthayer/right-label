@@ -6,7 +6,7 @@
  * - redirect cycles (a 307 to the same URL that sets a cookie, tracking pixels
  *   bouncing between two hosts until a cookie test passes): replayed without
  *   cookies they loop forever, so `load` never fires or navigation fails;
- * - entries with status -1 (requests cancelled while recording).
+ * - entries with status -1 (requests canceled while recording).
  *
  * Both are dropped, so those requests abort (`notFound: 'abort'`) on replay.
  * Response headers are tidied as well: `Critical-CH` (makes Chromium restart

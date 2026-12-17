@@ -8,7 +8,7 @@ Confirmed by Eric on 2026-12-11.
 
 | Area | Criterion |
 |---|---|
-| Quality | Main corpus: ≥ 20 of 24 pass, 0 fail. Held-out corpus: ≥ 4 of 6 pass, 0 fail. No status colour (danger, warning, success) recoloured on any site. |
+| Quality | Main corpus: ≥ 20 of 24 pass, 0 fail. Held-out corpus: ≥ 4 of 6 pass, 0 fail. No status color (danger, warning, success) recolored on any site. |
 | Safety | No open high or medium security finding. Runtime works under a strict CSP without `unsafe-inline`. |
 | Integration | Pilot product themed in pinned mode with server first paint. `right-label check` runs in its CI. |
 | Release | Versioned packages installable by the pilot team. Changelog and integration guide published. |
@@ -28,9 +28,9 @@ Confirmed by Eric on 2026-12-11.
 ## Where we are
 
 - MVP feature-complete: core, detect, runtime, studio, server, CLI and Chrome extension. 1,050 unit tests; the four real-browser suites run in CI on every PR.
-- Main corpus: 20 pass, 1 n/a, 3 warn, 0 fail. Held-out corpus: 4 pass, 2 warn, 0 fail (replay, 2026-12-12, scorer of PR #24). The main warns are Hacker News (its orange is an HTML `bgcolor`, out of reach without runtime work) and Carbon and Stripe (scripts missing from their recordings); the held-out warns are Bulma (3 status false recolours) and Fomantic (28% of brand surfaces changed).
-- Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-5, M1-6, M1-7, M1-8, M2-2, M2-5, M2-7, M2-8 (PRs #5, #7 to #15); M1-5 (grey `--primary` placed on the rules that fill with it: 0 neutral false recolours on both shadcn sites); M1-8 (Catalyst and Hacker News have no chromatic colour a theme can reach; detect reports `nothingToTheme`, shown by `right-label scan` and the studio's "Nothing to theme" notice).
-- M1-6 done: unnamed secondary/accent need paint on controls, are not taken from a palette demo, and not from a hue painted mostly on severity or palette variant controls (PrimeNG and PrimeVue's purple `p-button-help`). The pattern is down from 8 main sites to 2 (Python's yellow, Debian's link blue). Also fixed with it: a near-black primary no longer drags the slate text ramp into the brand (PrimeNG noir), a brand role written as text stays readable on its mapped backdrop (`RoleBinding.textOn`; Python's yellow-on-blue heading), and a declaration inside an `@media` that does not apply now is not re-declared over the value the page uses (Django's dark-scheme card colour).
+- Main corpus: 20 pass, 1 n/a, 3 warn, 0 fail. Held-out corpus: 4 pass, 2 warn, 0 fail (replay, 2026-12-12, scorer of PR #24). The main warns are Hacker News (its orange is an HTML `bgcolor`, out of reach without runtime work) and Carbon and Stripe (scripts missing from their recordings); the held-out warns are Bulma (3 status false recolors) and Fomantic (28% of brand surfaces changed).
+- Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-5, M1-6, M1-7, M1-8, M2-2, M2-5, M2-7, M2-8 (PRs #5, #7 to #15); M1-5 (gray `--primary` placed on the rules that fill with it: 0 neutral false recolors on both shadcn sites); M1-8 (Catalyst and Hacker News have no chromatic color a theme can reach; detect reports `nothingToTheme`, shown by `right-label scan` and the studio's "Nothing to theme" notice).
+- M1-6 done: unnamed secondary/accent need paint on controls, are not taken from a palette demo, and not from a hue painted mostly on severity or palette variant controls (PrimeNG and PrimeVue's purple `p-button-help`). The pattern is down from 8 main sites to 2 (Python's yellow, Debian's link blue). Also fixed with it: a near-black primary no longer drags the slate text ramp into the brand (PrimeNG noir), a brand role written as text stays readable on its mapped backdrop (`RoleBinding.textOn`; Python's yellow-on-blue heading), and a declaration inside an `@media` that does not apply now is not re-declared over the value the page uses (Django's dark-scheme card color).
 - M2-7 done: `examples/` holds Next.js 16 (React 19), Angular 22 (standalone, signals, OnPush) and Nuxt 4 (Vue 3 `<script setup>`) apps. Each renders the tenant's theme into the first HTML response (`@right-label/server`) and hands over to the runtime with the same pinned map; tenant switches update the theme in place (Angular, Nuxt) or reload (Next.js, through `<right-label-theme>`). They sit outside the pnpm workspace and install the packages from tarballs (`node examples/pack.mjs`) until M3-2 publishes them; the CI `examples` job type-checks and builds all three. Found on the way: importing `@right-label/runtime` during server rendering threw (`HTMLElement` is undefined); fixed, importing it in Node is now side-effect-safe, so a static import works on the server. The examples still load it with a dynamic `import()` where it is used.
 - Live preview site and demo at rightlabel.netlify.app.
 
@@ -39,7 +39,7 @@ Confirmed by Eric on 2026-12-11.
 | | Milestone | Outcome | Can start |
 |---|---|---|---|
 | M0 | Foundations | Corpus recordings and browser suites are reproducible by any agent, in CI | Now |
-| M1 | Detection quality | Brand colour coverage up and false recolours down; meets the quality exit criteria | After M0-1 (recordings) |
+| M1 | Detection quality | Brand color coverage up and false recolors down; meets the quality exit criteria | After M0-1 (recordings) |
 | M2 | Integration readiness | Everything a product team needs to adopt it safely | Now, in parallel with M1 |
 | M3 | Release | Versioned, published, documented | After M2 API freeze (M2-1) |
 | M4 | Pilot | Live on one product, with measured results | After M1 and M3 |
@@ -63,14 +63,14 @@ Size: S under half a day, M about a day, L multi-day. **Lane** is the area an it
 
 | ID | Item | Lane | Size | Depends on | Done when |
 |---|---|---|---|---|---|
-| M1-1 | **Keep status colours out of brand roles.** Danger, warning and success shades must never join a role, whatever their hue (Shoelace's red Danger button turns navy today). | detect | M | M0-1 | No status false recolours on any corpus site; Shoelace fixture added |
-| M1-2 | Reach colours derived from variables: `color-mix()`, `hsl(var(--x))`, relative colour syntax | detect + runtime | L | M0-1 | PrimeNG, PrimeVue, Chakra and Stripe brand surface coverage at 80% or more |
+| M1-1 | **Keep status colors out of brand roles.** Danger, warning and success shades must never join a role, whatever their hue (Shoelace's red Danger button turns navy today). | detect | M | M0-1 | No status false recolors on any corpus site; Shoelace fixture added |
+| M1-2 | Reach colors derived from variables: `color-mix()`, `hsl(var(--x))`, relative color syntax | detect + runtime | L | M0-1 | PrimeNG, PrimeVue, Chakra and Stripe brand surface coverage at 80% or more |
 | M1-3 | Component-scoped variables: bindings declared on component selectors rather than `:root` (Mantine, Ant Design) | detect | M | M0-1 | Mantine and Ant Design brand surfaces at 90% or more |
 | M1-4 | CSS-in-JS: rules inserted with `insertRule` (Emotion, styled-components) are read and overridden | runtime | M | M0-1 | Unreached `insertRule` surfaces in the corpus pattern list drop to 0 |
-| M1-5 | Neutral-hinted roles: a `--primary` that is black or grey (shadcn) must not pull neutrals into the brand | detect | M | M1-1 | 0 neutral false recolours on shadcn-dashboard and shadcn-tasks |
+| M1-5 | Neutral-hinted roles: a `--primary` that is black or gray (shadcn) must not pull neutrals into the brand | detect | M | M1-1 | 0 neutral false recolors on shadcn-dashboard and shadcn-tasks |
 | M1-6 | Secondary/accent chosen from unnamed hue clusters (syntax highlighting, illustrations): require usage on interactive surfaces | detect | M | M1-1 | That corpus pattern drops from 8 sites to 2 or fewer |
 | M1-7 | Carbon: lift or page the 400-variable cap per role for hashed per-instance scopes | detect | S | M0-1 | Carbon passes |
-| M1-8 | No primary detected (Catalyst, Hacker News): fall back to the most-used chromatic interactive colour, or report "nothing to theme" clearly in studio and CLI | detect + studio | M | M1-1 | Both sites either theme correctly or show a clear message |
+| M1-8 | No primary detected (Catalyst, Hacker News): fall back to the most-used chromatic interactive color, or report "nothing to theme" clearly in studio and CLI | detect + studio | M | M1-1 | Both sites either theme correctly or show a clear message |
 | M1-9 | Header logo when the page has no `header`/`[role=banner]` landmark (5 sites) | detect + runtime | M | M0-4 | 3 of the 5 sites get a correct logo swap with 0 foreign swaps |
 | M1-10 | Expand the held-out corpus from 6 to 15 sites, including two internal apps | corpus + HITL | M | M0-1 | Held-out results reported in `CURRENT.md` |
 
@@ -84,7 +84,7 @@ M1-2, M1-3, M1-4 and M1-7 touch different modules and can run in parallel. M1-1 
 | M2-2 | CSP: verify adopted stylesheets under `style-src 'self'` with a nonce, and document what an app must allow | runtime + docs | S | none | Runtime suite passes under a strict CSP fixture; doc section added |
 | M2-3 | Shadow DOM: theme open shadow roots (web-component design systems such as Shoelace and Lit apps) | runtime | L | M0-4 | A Shoelace fixture themes inside its shadow roots; `remove()` restores them |
 | M2-4 | Dark mode: themes declare light and dark values; overrides land on the host's dark scope (`.dark`, `[data-theme]`, `prefers-color-scheme`) | core + runtime + studio | L | M2-1 | shadcn and MUI fixtures theme both modes correctly |
-| M2-5 | Logo safety: decide and enforce the SVG policy (types say "sanitised before it gets here"; nothing sanitises today). Size and dimension limits on upload. | studio + core | M | none | Policy documented; studio rejects or sanitises per policy; tests cover hostile SVG |
+| M2-5 | Logo safety: decide and enforce the SVG policy (types say "sanitized before it gets here"; nothing sanitizes today). Size and dimension limits on upload. | studio + core | M | none | Policy documented; studio rejects or sanitizes per policy; tests cover hostile SVG |
 | M2-6 | Server-side theme validation helper: `validateThemeSpec` with error messages for the product's API layer | core + server | S | M2-1 | Exported, documented, tested |
 | M2-7 | Framework guides with runnable examples: React (Next.js), Angular, Vue (Nuxt) | docs | M | M2-1 | Three example apps in `examples/`, each built in CI |
 | M2-8 | Studio accessibility audit (WCAG 2.2 AA: keyboard, screen reader, contrast) and fixes | studio | M | none | axe clean; manual keyboard and NVDA pass recorded |

@@ -20,7 +20,7 @@ export interface ParsedColor {
   readonly hex: string;
 }
 
-/** A custom property declaration, before its value is known to be a colour. */
+/** A custom property declaration, before its value is known to be a color. */
 export interface RawVariable {
   readonly name: string;
   readonly scope: string;
@@ -28,7 +28,7 @@ export interface RawVariable {
   readonly inactive: boolean;
 }
 
-/** A custom property whose value resolves to a colour. */
+/** A custom property whose value resolves to a color. */
 export interface DiscoveredVariable extends ParsedColor {
   readonly name: string;
   readonly scope: string;
@@ -43,20 +43,20 @@ export interface DiscoveredVariable extends ParsedColor {
   readonly inactive: boolean;
 }
 
-/** A hard-coded colour found in colour declarations. */
+/** A hard-coded color found in color declarations. */
 export interface LiteralUse extends ParsedColor {
   readonly count: number;
-  /** True when every use sits in a selector that reads as a status colour (error, success, ...). */
+  /** True when every use sits in a selector that reads as a status color (error, success, ...). */
   readonly semanticOnly: boolean;
 }
 
-/** A rule that paints a background and sets the text colour on it. */
+/** A rule that paints a background and sets the text color on it. */
 export interface RulePairing {
   readonly background: string;
   readonly foreground: string;
 }
 
-/** What one rendered element contributes to colour usage. Colours are raw CSS strings. */
+/** What one rendered element contributes to color usage. Colors are raw CSS strings. */
 export interface ElementSample {
   readonly background: string | null;
   /** Computed `background-image`, when it is a gradient. */
@@ -85,7 +85,7 @@ export interface UsageEntry extends ParsedColor {
   borderArea: number;
   interactiveBackgroundArea: number;
   interactiveTextArea: number;
-  /** Interactive elements painting this colour as background or text. */
+  /** Interactive elements painting this color as background or text. */
   interactiveCount: number;
   /** Area painted inside code samples and inside status UI. */
   codeArea: number;
@@ -98,8 +98,8 @@ export interface UsageStats {
   readonly entries: ReadonlyMap<string, UsageEntry>;
   /** Page background, when known. */
   readonly pageBackground: ParsedColor | null;
-  /** Computed text colour of the body. */
+  /** Computed text color of the body. */
   readonly bodyText: ParsedColor | null;
-  /** Background hex to (text hex to area): what the host writes on each colour. */
+  /** Background hex to (text hex to area): what the host writes on each color. */
   readonly onColor: ReadonlyMap<string, ReadonlyMap<string, number>>;
 }

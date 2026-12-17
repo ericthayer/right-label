@@ -316,7 +316,7 @@ describe('PanelController studio integration', () => {
     expect(applies().at(-1)).toEqual(expected);
   });
 
-  it('sanitises a captured inline SVG logo, and refuses one outside the policy', async () => {
+  it('sanitizes a captured inline SVG logo, and refuses one outside the policy', async () => {
     const { controller, studio } = setup();
     await controller.start();
     const markup = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><path d="M0 0"/></svg>';

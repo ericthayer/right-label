@@ -28,20 +28,20 @@ export function scoreSite(r) {
   const notes = [];
   let nothingToTheme = false;
   if (m.layout.diffs > 0) fail.push(`${m.layout.diffs} layout/typography diffs`);
-  if (m.remove.mismatches > 0) fail.push(`${m.remove.mismatches} colours not restored by remove()`);
+  if (m.remove.mismatches > 0) fail.push(`${m.remove.mismatches} colors not restored by remove()`);
   const pageErrors = r.errors.introduced.filter((/** @type {string} */ e) => e.startsWith('pageerror'));
   if (pageErrors.length) fail.push(`${pageErrors.length} page errors after injection`);
   if (m.foreignLogo?.foreign) fail.push(`${m.foreignLogo.foreign} foreign logo swaps (tenant logo painted on an element that is not the host's header logo)`);
   const measured = m.brand.total >= THRESHOLDS.minBrandSurfaces;
   const brandShare = measured ? m.brand.changed / m.brand.total : 0;
   if (r.detection.coverage < THRESHOLDS.minCoverage) {
-    // detect's coverage is its own estimate over every coloured area, demo variants in other palettes included.
+    // detect's coverage is its own estimate over every colored area, demo variants in other palettes included.
     // Direct measurement of the brand surfaces overrules it when there is enough of it and it is clearly good.
     if (measured && brandShare >= THRESHOLDS.minBrandOverrule) notes.push(`detect coverage ${r.detection.coverage.toFixed(2)} overruled: ${pct(m.brand.changed, m.brand.total)} of ${m.brand.total} brand surfaces changed`);
     else warn.push(`coverage ${r.detection.coverage.toFixed(2)}`);
   }
-  const fr = m.falseRecolours.status + m.falseRecolours.neutral + (m.falseRecolours.offTheme ?? 0) + (m.falseRecolours.notBrand ?? 0);
-  if (fr > 0) warn.push(`${fr} false recolours`);
+  const fr = m.falseRecolors.status + m.falseRecolors.neutral + (m.falseRecolors.offTheme ?? 0) + (m.falseRecolors.notBrand ?? 0);
+  if (fr > 0) warn.push(`${fr} false recolors`);
   if (measured && brandShare < THRESHOLDS.minBrandChanged) warn.push(`brand surfaces changed ${pct(m.brand.changed, m.brand.total)}`);
   if (m.illegible?.count) warn.push(`${m.illegible.count} text elements made hard to read (contrast fell below ${LEGIBLE}:1 and to half or less)`);
   if (!r.detection.roles.primary) {
@@ -81,7 +81,7 @@ function causes(/** @type {any} */ r) {
   const roles = r.detection.roles;
   if (!roles.primary) out.push(['no-primary', '']);
   for (const role of ['primary', 'secondary', 'accent']) {
-    if (roles[role] && chroma(rgb(roles[role].source)) <= 0.08) out.push(['grey-role', `${role}=${roles[role].source}`]);
+    if (roles[role] && chroma(rgb(roles[role].source)) <= 0.08) out.push(['gray-role', `${role}=${roles[role].source}`]);
   }
   const full = r.tokenMap?.roles ?? {};
   // Named as detect reads names: `tertiary` names the accent, and a component rule's selector
@@ -97,19 +97,19 @@ function causes(/** @type {any} */ r) {
     if (neutralVars.length) out.push(['neutral-vars-in-role', `${role}: ${neutralVars.length}, e.g. ${neutralVars[0].name}`]);
   }
   if ((full.primary?.variables.length ?? 0) >= 400 || (full.secondary?.variables.length ?? 0) >= 400) out.push(['role-cap', 'a role hit the 400-variable cap']);
-  if (m.falseRecolours.offTheme) out.push(['off-theme', `${m.falseRecolours.offTheme}, e.g. ${m.falseRecolours.worst.find((/** @type {any} */ w) => w.reason === 'off-theme')?.sel ?? ''}`]);
-  if (m.falseRecolours.status) out.push(['status-recoloured', `${m.falseRecolours.status} via ${Object.keys(m.falseRecolours.byRole).join('/')}`]);
-  if (m.falseRecolours.neutral) out.push(['neutral-recoloured', `${m.falseRecolours.neutral} (${Object.entries(m.falseRecolours.byRole).map(([k, v]) => `${k}:${v}`).join(', ')})`]);
+  if (m.falseRecolors.offTheme) out.push(['off-theme', `${m.falseRecolors.offTheme}, e.g. ${m.falseRecolors.worst.find((/** @type {any} */ w) => w.reason === 'off-theme')?.sel ?? ''}`]);
+  if (m.falseRecolors.status) out.push(['status-recolored', `${m.falseRecolors.status} via ${Object.keys(m.falseRecolors.byRole).join('/')}`]);
+  if (m.falseRecolors.neutral) out.push(['neutral-recolored', `${m.falseRecolors.neutral} (${Object.entries(m.falseRecolors.byRole).map(([k, v]) => `${k}:${v}`).join(', ')})`]);
   const missed = (/** @type {string} */ why) => m.brand.missed.filter((/** @type {any} */ x) => x.why === why);
-  const unmapped = missed('colour not in the map');
-  if (unmapped.length) out.push(['brand-unmapped', [...new Set(unmapped.flatMap((/** @type {any} */ x) => x.colours))].slice(0, 4).join(' ')]);
-  if (missed('colour is in the map but not overridden').length) out.push(['brand-mapped-not-overridden', missed('colour is in the map but not overridden')[0].sel]);
+  const unmapped = missed('color not in the map');
+  if (unmapped.length) out.push(['brand-unmapped', [...new Set(unmapped.flatMap((/** @type {any} */ x) => x.colors))].slice(0, 4).join(' ')]);
+  if (missed('color is in the map but not overridden').length) out.push(['brand-mapped-not-overridden', missed('color is in the map but not overridden')[0].sel]);
   if (missed('inline style').length) out.push(['brand-inline', missed('inline style')[0].sel]);
   if (r.detection.stats.unreadableStylesheets) out.push(['unreadable-sheets', `${r.detection.stats.unreadableStylesheets}`]);
   if (m.layout.diffs) out.push(['layout', m.layout.examples[0]?.sel ?? '']);
   if (m.layout.notReverted) out.push(['layout-noise', `${m.layout.notReverted} moved and did not move back after remove()`]);
   if (m.remove.mismatches) out.push(['remove-mismatch', m.remove.examples[0]?.sel ?? '']);
-  if (m.falseRecolours.notBrand) out.push(['not-brand-recoloured', `${m.falseRecolours.notBrand}, e.g. ${m.falseRecolours.worst.find((/** @type {any} */ w) => w.reason.startsWith('expected unchanged'))?.sel ?? ''}`]);
+  if (m.falseRecolors.notBrand) out.push(['not-brand-recolored', `${m.falseRecolors.notBrand}, e.g. ${m.falseRecolors.worst.find((/** @type {any} */ w) => w.reason.startsWith('expected unchanged'))?.sel ?? ''}`]);
   if (m.illegible?.count) out.push(['illegible', `${m.illegible.count}, e.g. ${m.illegible.examples[0]?.sel ?? ''}`]);
   if (!r.logo.found && r.logo.pageLogos?.length === 0) out.push(['logo-none-on-page', '']);
   else if (!r.logo.found) out.push(['logo-missing', r.logo.pageLogos?.[0] ?? '']);
@@ -123,24 +123,24 @@ function causes(/** @type {any} */ r) {
 
 const PATTERN_TEXT = {
   'run-failed': 'Run failed (site unreachable, timeout or crash)',
-  'no-primary': 'No primary detected: nothing brand-coloured gets themed',
-  'unnamed-role': 'Secondary/accent chosen from an unnamed hue cluster (no bound variable carries the role name in its name or scope): often code syntax highlighting, illustration or status colours',
+  'no-primary': 'No primary detected: nothing brand-colored gets themed',
+  'unnamed-role': 'Secondary/accent chosen from an unnamed hue cluster (no bound variable carries the role name in its name or scope): often code syntax highlighting, illustration or status colors',
   'neutral-vars-in-role': 'Neutral-named variables (gray/slate/base/text-primary/border-secondary/foreground) bound into a brand role, by name hint or by hue',
   'role-cap': 'A role hit detect\'s 400-variable cap; the variables cut off (often per-instance hashed scopes) are never re-declared',
-  'off-theme': 'Elements recoloured to a colour that is none of the theme hues: a variable whose value is far from its role source was shifted by the source-to-theme offset (e.g. a name-hinted `--brand-colour` in a different hue than the detected primary)',
-  'grey-role': 'A role was bound to a near-grey source (usually a name-hinted `--secondary`/`--primary` that is a neutral), so neutrals take the brand colour',
-  'status-recoloured': 'Status-coloured elements (danger/warning/success) were recoloured',
-  'neutral-recoloured': 'Grey/neutral elements were recoloured',
-  'brand-unmapped': 'Brand surfaces left unchanged because their colour is not in the map (detected source/ramp misses the colour the page actually paints)',
-  'brand-mapped-not-overridden': 'Brand surfaces unchanged although their colour is in the map (runtime could not reach the declaration: CSS-in-JS insertRule, shadow DOM, inline style, var() resolved elsewhere)',
+  'off-theme': 'Elements recolored to a color that is none of the theme hues: a variable whose value is far from its role source was shifted by the source-to-theme offset (e.g. a name-hinted `--brand-color` in a different hue than the detected primary)',
+  'gray-role': 'A role was bound to a near-gray source (usually a name-hinted `--secondary`/`--primary` that is a neutral), so neutrals take the brand color',
+  'status-recolored': 'Status-colored elements (danger/warning/success) were recolored',
+  'neutral-recolored': 'Gray/neutral elements were recolored',
+  'brand-unmapped': 'Brand surfaces left unchanged because their color is not in the map (detected source/ramp misses the color the page actually paints)',
+  'brand-mapped-not-overridden': 'Brand surfaces unchanged although their color is in the map (runtime could not reach the declaration: CSS-in-JS insertRule, shadow DOM, inline style, var() resolved elsewhere)',
   'brand-inline': 'Brand surfaces painted by inline style attributes (never overridden by design)',
   'unreadable-sheets': 'Stylesheets stayed unreadable even with the fetch bridge',
   layout: 'Layout or typography changed',
   'layout-noise': 'Boxes moved during the run but not back after remove(): host animation, not counted as a tool layout diff',
-  'remove-mismatch': 'remove() did not restore computed colours',
+  'remove-mismatch': 'remove() did not restore computed colors',
   'logo-missing': 'No header logo slot found although the page header shows a logo',
   'logo-none-on-page': 'No header logo slot, and the page header shows no logo (not scored)',
-  'not-brand-recoloured': 'Elements in colours the site\'s `expect.notBrand` lists (other-palette demo variants, ink) were recoloured',
+  'not-brand-recolored': 'Elements in colors the site\'s `expect.notBrand` lists (other-palette demo variants, ink) were recolored',
   illegible: 'Text whose contrast against its backdrop fell below 3:1, and to half or less, after apply',
   'logo-resized': 'Logo slot box changed size',
   'logo-selector-lost': 'Logo not swapped: the runtime rewrites the img `alt`, and the detected slot selector matches on `alt`, so the swap rule stops matching',
@@ -158,7 +158,7 @@ export function writeReport(results, meta) {
     '',
     'Test theme: primary #E8590C, secondary #1F3A5F, accent #0F766E, header logo (data: PNG). Detected map, auto mode.',
     '',
-    '| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme/not-brand) | made hard to read | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |',
+    '| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolors (status/neutral/off-theme/not-brand) | made hard to read | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   const scored = results.map((r) => ({ r, s: scoreSite(r) }));
@@ -170,13 +170,13 @@ export function writeReport(results, meta) {
     const m = r.metrics;
     const roles = Object.entries(r.detection.roles).map(([k, v]) => `${k[0]}${k === 'secondary' ? 'e' : ''}:${/** @type {any} */ (v).source}`).join(' ');
     lines.push(
-      `| ${r.id} | ${r.library} | ${r.detection.coverage.toFixed(2)} | ${roles || '–'} | ${pct(m.changed, m.stable)} | ${pct(m.brand.changed, m.brand.total)} (${m.brand.changed}/${m.brand.total}) | ${m.falseRecolours.status}/${m.falseRecolours.neutral}/${m.falseRecolours.offTheme ?? 0}/${m.falseRecolours.notBrand ?? 0} | ${m.illegible?.count ?? '–'} | ${m.layout.diffs}${r.logo.found && !r.logo.sizeKept ? ' +logo' : ''} | ${m.remove.mismatches} | ${m.foreignLogo ? `${m.foreignLogo.foreign}/${m.foreignLogo.painted}` : '–'} | ${r.detection.ms}+${r.apply.ms} | **${s.status}** |`,
+      `| ${r.id} | ${r.library} | ${r.detection.coverage.toFixed(2)} | ${roles || '–'} | ${pct(m.changed, m.stable)} | ${pct(m.brand.changed, m.brand.total)} (${m.brand.changed}/${m.brand.total}) | ${m.falseRecolors.status}/${m.falseRecolors.neutral}/${m.falseRecolors.offTheme ?? 0}/${m.falseRecolors.notBrand ?? 0} | ${m.illegible?.count ?? '–'} | ${m.layout.diffs}${r.logo.found && !r.logo.sizeKept ? ' +logo' : ''} | ${m.remove.mismatches} | ${m.foreignLogo ? `${m.foreignLogo.foreign}/${m.foreignLogo.painted}` : '–'} | ${r.detection.ms}+${r.apply.ms} | **${s.status}** |`,
     );
   }
   const count = (/** @type {string} */ st) => scored.filter((x) => x.s.status === st).length;
   lines.push('', `pass ${count('pass')} · n/a ${count('n/a')} · warn ${count('warn')} · fail ${count('fail')}`, '');
   lines.push('Foreign logo swaps: foreign/painted, elements painted with the tenant logo that are not the host\'s header logo / all elements painted with it.', '');
-  lines.push('Roles: p primary, se secondary, a accent, s surface, t text (source colours as detected).', '');
+  lines.push('Roles: p primary, se secondary, a accent, s surface, t text (source colors as detected).', '');
   lines.push('## Status reasons', '');
   for (const { r, s } of scored) {
     lines.push(`- **${r.id}** (${s.status}): ${s.reasons.join('; ') || 'all checks passed'}${s.notes.length ? ` — note: ${s.notes.join('; ')}` : ''}`);
@@ -216,10 +216,10 @@ export function writeReport(results, meta) {
     for (const r of foreign) for (const f of r.metrics.foreignLogo.examples) lines.push(`- **${r.id}** \`${f.sel}\` — ${f.why}`);
   }
 
-  lines.push('', '## Worst false recolours per site', '');
-  for (const r of results.filter((x) => x.ok && x.metrics.falseRecolours.worst.length)) {
+  lines.push('', '## Worst false recolors per site', '');
+  for (const r of results.filter((x) => x.ok && x.metrics.falseRecolors.worst.length)) {
     lines.push(`### ${r.id}`, '');
-    for (const w of r.metrics.falseRecolours.worst.slice(0, 5)) {
+    for (const w of r.metrics.falseRecolors.worst.slice(0, 5)) {
       const change = Object.entries(w.changes).slice(0, 2).map(([p, [a, b]]) => `${p}: ${a.slice(0, 40)} → ${b.slice(0, 40)}`).join('; ');
       lines.push(`- \`${w.sel}\`${w.count > 1 ? ` ×${w.count}` : ''} — ${w.reason}, via ${w.role}, ${w.area}px² — ${change}`);
     }

@@ -60,7 +60,7 @@ async function loadChromium(): Promise<PwChromium> {
   const specifier = 'playwright';
   let loaded: unknown;
   try {
-    // require() honours NODE_PATH, so a globally installed Playwright is found too.
+    // require() honors NODE_PATH, so a globally installed Playwright is found too.
     loaded = createRequire(import.meta.url)(specifier);
   } catch {
     try {

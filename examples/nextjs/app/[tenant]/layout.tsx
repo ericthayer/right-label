@@ -25,7 +25,7 @@ export default async function TenantLayout({ children, params }: Props) {
   const tenant = findTenant(slug);
   if (!tenant) notFound();
 
-  // Flash-free first paint: the tenant's colours and header logo are in the
+  // Flash-free first paint: the tenant's colors and header logo are in the
   // HTML itself. renderThemeCss returns '' when there is nothing to override.
   const css = tenant.theme ? renderThemeCss(tenant.theme, tokenMap) : '';
 

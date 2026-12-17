@@ -2,7 +2,7 @@
 
 Three minimal apps that theme a multi-tenant product with Right Label, each
 in its framework's own idiom. All three use the same host design (a header
-logo and a `--brand` colour), the same pinned [`token-map.json`](nextjs/public/token-map.json)
+logo and a `--brand` color), the same pinned [`token-map.json`](nextjs/public/token-map.json)
 and the same two tenant themes (Acme, Globex), plus a vendor workspace with
 no theme (Northwind).
 
@@ -14,13 +14,13 @@ no theme (Northwind).
 
 Each one:
 
-- paints the tenant's colours and logo in the first frame (no flash of the
+- paints the tenant's colors and logo in the first frame (no flash of the
   vendor's brand), then hands over to the runtime with the same pinned map
   ([first-paint.md](../docs/first-paint.md#handover-to-the-runtime));
 - uses only the public API in [docs/api.md](../docs/api.md);
 - is TypeScript strict and has a `typecheck` script;
-- keeps the markup accessible: `lang`, a labelled `nav` landmark with
-  `aria-current`, a real `<button>`, visible focus, and brand colours that
+- keeps the markup accessible: `lang`, a labeled `nav` landmark with
+  `aria-current`, a real `<button>`, visible focus, and brand colors that
   keep 4.5:1 against white (vendor 5.2, Acme 4.7, Globex 5.0). The runtime
   sets the logo's `alt` to the tenant's.
 

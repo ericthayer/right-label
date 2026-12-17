@@ -25,6 +25,6 @@ export function sample(partial: Partial<ElementSample>): ElementSample {
 
 export function hexOf(value: string): string {
   const parsed = parseVariableColor(value);
-  if (!parsed) throw new Error(`not a colour: ${value}`);
+  if (!parsed) throw new Error(`not a color: ${value}`);
   return parsed.hex;
 }

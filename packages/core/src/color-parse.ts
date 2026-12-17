@@ -1,4 +1,4 @@
-/** CSS colour string parser. Internal to core; exposed as `parseColor` in `color.ts`. */
+/** CSS color string parser. Internal to core; exposed as `parseColor` in `color.ts`. */
 import type { Oklch } from './color.js';
 import {
   clamp,

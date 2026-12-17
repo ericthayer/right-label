@@ -140,7 +140,7 @@ export function logoRules(logos: readonly LogoReplacement[], base: string): stri
     // shifted out of its content box, which clips it, and the new image is
     // painted as a background fitted to that content box.
     // text: a wordmark. The text and its underline go transparent through
-    // their own colours, so `color` (and every currentColor border) is
+    // their own colors, so `color` (and every currentColor border) is
     // untouched; the children are hidden like an SVG's (below), and the logo
     // is fitted to the content box, inside the host's padding, as for img.
     rules.push(

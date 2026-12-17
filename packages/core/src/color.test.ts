@@ -44,7 +44,7 @@ describe('parseColor', () => {
     expect(green.h).toBeCloseTo(142.5, 1);
   });
 
-  it('gives exact greys zero chroma', () => {
+  it('gives exact grays zero chroma', () => {
     expect(must('#fff')).toMatchObject({ c: 0, h: 0 });
     expect(must('#fff').l).toBeCloseTo(1, 6);
     expect(must('#000')).toEqual({ l: 0, c: 0, h: 0, alpha: 1 });
@@ -127,7 +127,7 @@ describe('parseColor', () => {
     expect(parseColor(input)).toBeNull();
   });
 
-  it('has the full named colour table with valid values', () => {
+  it('has the full named color table with valid values', () => {
     expect(NAMED_COLORS.size).toBe(148);
     for (const [name, value] of NAMED_COLORS) {
       expect(name).toMatch(/^[a-z]+$/);
@@ -210,7 +210,7 @@ describe('remapColor', () => {
     expect(out('#fff').l).toBeCloseTo(1, 6);
   });
 
-  it('rebrands a black primary to orange with tinted, ordered greys', () => {
+  it('rebrands a black primary to orange with tinted, ordered grays', () => {
     const black = must('#000000');
     const orange = must('#f97316');
     expect(toHex(remapColor(black, black, orange))).toBe('#f97316');
@@ -279,8 +279,8 @@ describe('ensureContrast', () => {
   });
 
   it('returns the better of black and white when the ratio is unreachable', () => {
-    const grey = must('#777777');
-    expect(toHex(ensureContrast(must('#808080'), grey, 7))).toBe('#000000');
+    const gray = must('#777777');
+    expect(toHex(ensureContrast(must('#808080'), gray, 7))).toBe('#000000');
     expect(toHex(ensureContrast(must('#3b82f6'), must('#555555'), 15))).toBe('#ffffff');
   });
 });

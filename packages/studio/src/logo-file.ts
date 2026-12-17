@@ -2,7 +2,7 @@
  * Reads a user-picked logo file into a data URL, within the logo policy
  * (docs/logo-safety.md): at most `MAX_LOGO_BYTES`, rasters whose header
  * proves their type and at most `MAX_LOGO_DIMENSION` px a side, SVG through
- * core's allowlist sanitiser.
+ * core's allowlist sanitizer.
  */
 import {
   MAX_LOGO_BYTES,
@@ -51,7 +51,7 @@ function readBytes(file: Blob): Promise<Uint8Array> {
   });
 }
 
-/** The SVG, sanitised, as a data URL; or why it cannot be used. */
+/** The SVG, sanitized, as a data URL; or why it cannot be used. */
 function svgResult(bytes: Uint8Array): LogoFileResult {
   let text: string;
   try {

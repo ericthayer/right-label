@@ -17,7 +17,7 @@
  *
  * Every paint is captured twice, independently: CDP screencast frames (pixels
  * sampled in a second page through <canvas>) and a requestAnimationFrame
- * recorder installed before any page script, which reads computed colours at
+ * recorder installed before any page script, which reads computed colors at
  * the start of every rendered frame. Exits 1 when an assertion fails.
  */
 import { createRequire } from 'node:module';
@@ -221,7 +221,7 @@ async function capture(variant) {
       const r = document.querySelector(s).getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     };
-    // Inside the padding, clear of the label: a centre pixel can land on a glyph whose
+    // Inside the padding, clear of the label: a center pixel can land on a glyph whose
     // anti-aliasing depends on the system fonts installed (it did on GitHub runners).
     const fill = (s) => {
       const r = document.querySelector(s).getBoundingClientRect();
@@ -256,18 +256,18 @@ for (const [variant, run] of Object.entries(runs)) {
 
 const { control, ssr, plain } = runs;
 const hostFrames = (run, probe) => run.pixels.filter((frame) => near(frame[probe], HOST)).length;
-check('control (runtime only) does flash: the host colour is painted before the runtime applies', PROBES.every((p) => hostFrames(control, p) > 0) && near(rgbOf(control.recorded.find((f) => f.styled).tier1), HOST), JSON.stringify(control.pixels[0]));
-check('control eventually paints the tenant colour', near(control.pixels.at(-1).tier1, TENANT), JSON.stringify(control.pixels.at(-1)));
+check('control (runtime only) does flash: the host color is painted before the runtime applies', PROBES.every((p) => hostFrames(control, p) > 0) && near(rgbOf(control.recorded.find((f) => f.styled).tier1), HOST), JSON.stringify(control.pixels[0]));
+check('control eventually paints the tenant color', near(control.pixels.at(-1).tier1, TENANT), JSON.stringify(control.pixels.at(-1)));
 
 for (const probe of PROBES) {
-  check(`ssr: no screencast frame ever paints the host colour (${probe})`, hostFrames(ssr, probe) === 0, JSON.stringify(ssr.pixels.map((f) => f[probe])));
+  check(`ssr: no screencast frame ever paints the host color (${probe})`, hostFrames(ssr, probe) === 0, JSON.stringify(ssr.pixels.map((f) => f[probe])));
   const rafHost = ssr.recorded.filter((f) => f.styled && near(rgbOf(f[probe]), HOST, 2));
-  check(`ssr: no rendered rAF frame computes the host colour (${probe})`, rafHost.length === 0, JSON.stringify(rafHost[0]));
+  check(`ssr: no rendered rAF frame computes the host color (${probe})`, rafHost.length === 0, JSON.stringify(rafHost[0]));
 }
 const firstPainted = ssr.pixels.find((frame) => !near(frame.tier1, [255, 255, 255], 8));
-check('ssr: the first painted frame already shows the tenant colour', firstPainted !== undefined && near(firstPainted.tier1, TENANT) && near(firstPainted.chip, TENANT) && near(firstPainted.border, TENANT), JSON.stringify(firstPainted));
+check('ssr: the first painted frame already shows the tenant color', firstPainted !== undefined && near(firstPainted.tier1, TENANT) && near(firstPainted.chip, TENANT) && near(firstPainted.border, TENANT), JSON.stringify(firstPainted));
 const firstStyled = ssr.recorded.find((f) => f.styled);
-check('ssr: the first styled rAF frame computes tenant colours with the server style in place', firstStyled?.ssr === true && firstStyled.adopted === 0 && PROBES.every((p) => near(rgbOf(firstStyled[p]), TENANT, 2)), JSON.stringify(firstStyled));
+check('ssr: the first styled rAF frame computes tenant colors with the server style in place', firstStyled?.ssr === true && firstStyled.adopted === 0 && PROBES.every((p) => near(rgbOf(firstStyled[p]), TENANT, 2)), JSON.stringify(firstStyled));
 check('ssr: the logo is the tenant logo from the first frame, never the host logo', ssr.pixels.every((f) => !near(f.logo, HOST_LOGO, 12)) && near(firstPainted?.logo ?? [], TENANT_LOGO), JSON.stringify(ssr.pixels.map((f) => f.logo)));
 check('ssr: tier 2 (hard-coded literal) is not in first paint, as documented', near(rgbOf(firstStyled?.tier2), HOST, 2), firstStyled?.tier2);
 

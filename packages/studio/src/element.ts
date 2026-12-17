@@ -116,7 +116,7 @@ export class RightLabelStudioElement extends HTMLElement {
     this.#scheduleCompile();
   }
 
-  /** What was detected on the host: current colours, logo slots, coverage. */
+  /** What was detected on the host: current colors, logo slots, coverage. */
   get tokenMap(): TokenMap | null {
     return this.#tokenMap;
   }

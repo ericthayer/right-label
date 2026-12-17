@@ -1,6 +1,6 @@
 /*
  * The host app's own brand. Right Label re-declares --brand (and, when a
- * tenant colour needs it, --brand-contrast) through the pinned token map;
+ * tenant color needs it, --brand-contrast) through the pinned token map;
  * nothing else here is touched.
  */
 :root {

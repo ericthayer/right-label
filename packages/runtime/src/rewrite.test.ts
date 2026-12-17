@@ -4,7 +4,7 @@ import { mapColor, rewriteValue } from './rewrite.js';
 const literals = { '#2563eb': '#e11d48', '#1d4ed8': '#be123c', '#ffffff': '#fff7ed' };
 
 describe('mapColor', () => {
-  it('maps any spelling of a mapped colour', () => {
+  it('maps any spelling of a mapped color', () => {
     expect(mapColor('#2563EB', literals)).toBe('#e11d48');
     expect(mapColor('rgb(37, 99, 235)', literals)).toBe('#e11d48');
     expect(mapColor('rgb(37 99 235)', literals)).toBe('#e11d48');
@@ -42,7 +42,7 @@ describe('rewriteValue', () => {
     expect(rewriteValue('var(--primary)', literals)).toBeNull();
   });
 
-  it('rewrites colour stops inside gradients and leaves the rest alone', () => {
+  it('rewrites color stops inside gradients and leaves the rest alone', () => {
     expect(
       rewriteValue('linear-gradient(to right, rgb(37, 99, 235) 0%, rgb(220, 38, 38) 50%, #1d4ed8 100%)', literals),
     ).toBe('linear-gradient(to right, #e11d48 0%, rgb(220, 38, 38) 50%, #be123c 100%)');
@@ -66,14 +66,14 @@ describe('rewriteValue', () => {
     expect(rewriteValue('url("a)b#2563eb") , white', literals)).toBe('url("a)b#2563eb") , #fff7ed');
   });
 
-  it('descends into color-mix() but leaves relative colours alone', () => {
+  it('descends into color-mix() but leaves relative colors alone', () => {
     expect(rewriteValue('color-mix(in srgb, #2563eb 50%, black)', literals)).toBe(
       'color-mix(in srgb, #e11d48 50%, black)',
     );
     expect(rewriteValue('rgb(from #2563eb r g b / 50%)', literals)).toBeNull();
   });
 
-  it('does not read numbers with units as colours', () => {
+  it('does not read numbers with units as colors', () => {
     expect(rewriteValue('0 0 0 2px #2563eb', literals)).toBe('0 0 0 2px #e11d48');
     expect(rewriteValue('1e3px 2tan red', { '#ff0000': '#00ff00' })).toBe('1e3px 2tan #00ff00');
   });

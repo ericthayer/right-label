@@ -34,7 +34,7 @@ export function checkTitle(title) {
       `"${trimmed}" is not a Conventional Commits title.\n` +
       'Expected `type(scope): subject` or `type: subject`, with an optional `!` before the colon for a breaking change.\n' +
       `Types: ${TYPES.join(', ')}. Scope is optional, lowercase, e.g. runtime, detect, cli, studio, server, core, extension, site.\n` +
-      'Example: `fix(detect): keep status colours out of brand roles`'
+      'Example: `fix(detect): keep status colors out of brand roles`'
     );
   }
   return null;

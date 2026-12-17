@@ -1,13 +1,13 @@
 /**
- * SVG logo safety, DOM-free: an allowlist sanitiser and a strict checker
+ * SVG logo safety, DOM-free: an allowlist sanitizer and a strict checker
  * built on one small XML tokenizer, so the studio (browser), the extension
  * and a product's server (Node, edge) reach byte-identical results.
  *
  * Deliberately not DOMParser-based: XML parsers differ between engines and
- * test DOMs (namespaces, CDATA, entities), and a sanitiser that walks one
+ * test DOMs (namespaces, CDATA, entities), and a sanitizer that walks one
  * engine's tree then trusts another engine's re-parse is the classic bypass.
  * Instead the tokenizer is strict (anything it cannot read unambiguously is
- * rejected, not guessed at) and the output is re-serialised canonically
+ * rejected, not guessed at) and the output is re-serialized canonically
  * from what was kept: double-quoted, escaped attributes; escaped text; no
  * DOCTYPE, comments or processing instructions. Any XML parser reads that
  * output the same way.
@@ -90,7 +90,7 @@ const CSS_AT_RULES = words('media keyframes -webkit-keyframes supports');
 export interface SvgSanitizeResult {
   /** False when the file cannot be made safe; `svg` is then empty and `problems` says why. */
   readonly ok: boolean;
-  /** The canonical, sanitised SVG markup. */
+  /** The canonical, sanitized SVG markup. */
   readonly svg: string;
   /** What was taken out, deduplicated, e.g. `<script>`, `onload attribute`. */
   readonly removed: readonly string[];
@@ -203,7 +203,7 @@ interface Frame {
 }
 
 /**
- * Sanitises SVG markup against the allowlist. `ok: false` when the file is
+ * Sanitizes SVG markup against the allowlist. `ok: false` when the file is
  * not well-formed, too large, uses entity declarations, or is not an SVG.
  */
 export function sanitizeSvg(input: string): SvgSanitizeResult {
@@ -365,7 +365,7 @@ function closeElement(frame: Frame, out: string[], removed: Set<string>, selfClo
 
 /**
  * Strict check, for content that should already be safe (a stored spec, a
- * server-side upload check): ok only when the sanitiser would remove nothing.
+ * server-side upload check): ok only when the sanitizer would remove nothing.
  * Never repairs; anything not provably safe is a problem.
  */
 export function isSafeSvg(text: string): SvgCheckResult {

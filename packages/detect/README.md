@@ -1,6 +1,6 @@
 # @right-label/detect
 
-Discovers a host page's colour tokens and logo slots, so a theme can be mapped onto an existing UI.
+Discovers a host page's color tokens and logo slots, so a theme can be mapped onto an existing UI.
 
 ```sh
 npm install @right-label/detect

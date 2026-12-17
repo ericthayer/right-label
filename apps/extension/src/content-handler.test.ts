@@ -161,7 +161,7 @@ describe('installContentScript', () => {
     };
     expect(fake.onMessage.emit({ type: 'ping' }, { id: 'someone-else' }, push)).toEqual([false]);
     expect(fake.onMessage.emit({ type: 'apply', spec: { nope: true } }, sender, push)).toEqual([false]);
-    expect(responses).toEqual([{ type: 'error', message: 'Unrecognised message.' }]);
+    expect(responses).toEqual([{ type: 'error', message: 'Unrecognized message.' }]);
   });
 });
 

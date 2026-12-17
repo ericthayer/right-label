@@ -1,11 +1,11 @@
-/** Rewrites the colours inside one declaration value. Pure. */
+/** Rewrites the colors inside one declaration value. Pure. */
 import { parseColor, toHex } from '@right-label/core';
 
-/** Host colour → themed colour, both canonical hex (`CompiledTheme.literals`). */
+/** Host color → themed color, both canonical hex (`CompiledTheme.literals`). */
 export type Literals = Readonly<Record<string, string>>;
 
 const COLOR_FUNCTION = /^(rgba?|hsla?|hwb|oklch|oklab|color)$/;
-/** Functions whose contents are never colours we may touch. */
+/** Functions whose contents are never colors we may touch. */
 const OPAQUE_FUNCTION = /^(var|env|url|attr|image-set)$/;
 const TOKEN = /["']|#[0-9a-f]+|[a-z_-][\w-]*\(?|[\d.]+[\w%]*/gi;
 const MAX_VALUE_LENGTH = 4000;
@@ -37,10 +37,10 @@ function lookup(literals: Literals, key: string): string | undefined {
 }
 
 /**
- * Themed replacement for one colour token, or null when the token is not a
- * mapped colour. A translucent token whose opaque form is mapped keeps its
+ * Themed replacement for one color token, or null when the token is not a
+ * mapped color. A translucent token whose opaque form is mapped keeps its
  * own alpha, written exactly (not rounded to a hex byte). The result is
- * always serialised from parsed numbers, never echoed from the theme.
+ * always serialized from parsed numbers, never echoed from the theme.
  */
 export function mapColor(token: string, literals: Literals): string | null {
   let color;
@@ -62,7 +62,7 @@ export function mapColor(token: string, literals: Literals): string | null {
 }
 
 /**
- * Returns `value` with every mapped colour replaced (inside gradients and
+ * Returns `value` with every mapped color replaced (inside gradients and
  * shadows too), or null when nothing in it is mapped. Strings, `url()`,
  * `var()` and anything a cascade must resolve are left untouched.
  */

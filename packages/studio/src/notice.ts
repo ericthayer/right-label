@@ -7,7 +7,7 @@ export interface NoticeCopy {
   readonly fixed: readonly string[];
   /** Pairs that still fail. */
   readonly unfixed: readonly string[];
-  /** Set when the map has no brand role: the colours set here will not show on the page. */
+  /** Set when the map has no brand role: the colors set here will not show on the page. */
   readonly empty: string | null;
 }
 
@@ -27,9 +27,9 @@ function tone(hex: string): string {
 }
 
 /**
- * A warning is about the host's on-colour (button text) unless it is the
+ * A warning is about the host's on-color (button text) unless it is the
  * text-on-surface pair. Core reports both with a role, so tell them apart by
- * whether the failing foreground is the role's declared on-colour.
+ * whether the failing foreground is the role's declared on-color.
  */
 function isForegroundPair(warning: ContrastWarning, tokenMap: TokenMap): boolean {
   if (warning.role !== 'text' && warning.role !== 'surface') return true;
@@ -57,8 +57,8 @@ function describe(warning: ContrastWarning, tokenMap: TokenMap): string {
 
 /**
  * Copy for a map with no primary, secondary or accent: detect found no brand
- * colour a theme can change (a neutral design, or colours set by HTML
- * attributes), so picking colours here changes nothing on the page.
+ * color a theme can change (a neutral design, or colors set by HTML
+ * attributes), so picking colors here changes nothing on the page.
  */
 export function nothingToThemeCopy(tokenMap: TokenMap): string | null {
   if ((['primary', 'secondary', 'accent'] as const).some((role) => bindingOf(tokenMap, role) !== null)) return null;

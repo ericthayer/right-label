@@ -1,4 +1,4 @@
-/** Which declarations can carry a colour the emitter is allowed to write. Pure. */
+/** Which declarations can carry a color the emitter is allowed to write. Pure. */
 import { COLOR_PROPERTIES } from '@right-label/core';
 
 /**
@@ -33,7 +33,7 @@ export function isCustomProperty(property: string): boolean {
   return property.startsWith('--');
 }
 
-/** True for declarations worth keeping: custom properties and colour-bearing properties. */
+/** True for declarations worth keeping: custom properties and color-bearing properties. */
 export function isRelevantProperty(property: string): boolean {
   return isCustomProperty(property) || isColorBearingProperty(property);
 }

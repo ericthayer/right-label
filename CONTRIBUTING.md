@@ -22,7 +22,7 @@ type(scope): subject
 - **scope** (optional, lowercase): the package or app, such as `core`, `detect`, `runtime`, `server`, `cli`, `studio`, `extension`, `site` or `corpus`.
 - **`!`** before the colon marks a breaking change, for example `feat(runtime)!: rename applyTheme options`.
 
-Examples: `fix(detect): keep status colours out of brand roles`, `docs: add the CSP guide`, `ci: cache Playwright browsers`.
+Examples: `fix(detect): keep status colors out of brand roles`, `docs: add the CSP guide`, `ci: cache Playwright browsers`.
 
 The **PR title** check (`.github/workflows/pr-title.yml`) enforces this. If it fails, edit the title; the check runs again. To try a title locally:
 
@@ -36,7 +36,7 @@ Commit messages inside a branch are not checked, since only the PR title reaches
 
 Versions and changelogs are managed with [Changesets](https://changesets.dev). A changeset is a small Markdown file in `.changeset/` that says which packages a change releases, the bump type, and the text that goes into `CHANGELOG.md`.
 
-**Add a changeset when a PR changes the behaviour or API of a published package** (`packages/*`). Skip it for changes that do not reach users of the packages: tests, CI, docs in `docs/`, `apps/*` and `tools/*`.
+**Add a changeset when a PR changes the behavior or API of a published package** (`packages/*`). Skip it for changes that do not reach users of the packages: tests, CI, docs in `docs/`, `apps/*` and `tools/*`.
 
 ```sh
 pnpm changeset

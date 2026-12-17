@@ -1,6 +1,6 @@
 # @right-label/studio
 
-Theme editor UI as Web Components (`<right-label-studio>`), for letting tenants set their own brand colours and logo.
+Theme editor UI as Web Components (`<right-label-studio>`), for letting tenants set their own brand colors and logo.
 
 ```sh
 npm install @right-label/studio

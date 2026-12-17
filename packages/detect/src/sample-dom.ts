@@ -1,4 +1,4 @@
-/** Samples rendered elements for colour usage. DOM, read-only, chunked. */
+/** Samples rendered elements for color usage. DOM, read-only, chunked. */
 import { parseCssColor } from './color-values.js';
 import type { ElementSample, SampleContext } from './model.js';
 import { yieldToMain } from './scheduler.js';
@@ -36,7 +36,7 @@ interface Frame {
   readonly variant: boolean;
 }
 
-/** Labels of destructive actions, which hosts paint in their danger colour. */
+/** Labels of destructive actions, which hosts paint in their danger color. */
 const DESTRUCTIVE_LABEL = /^(?:delete|remove|destroy|discard)\b/i;
 
 /**
@@ -171,7 +171,7 @@ export async function collectSamples(root: Document): Promise<SampleResult> {
     pageBackground = isPainted(htmlBackground) ? htmlBackground : body && isPainted(body.backgroundColor) ? body.backgroundColor : '#ffffff';
     pageText = body ? body.color : null;
   } catch {
-    // Leave the page colours unknown.
+    // Leave the page colors unknown.
   }
 
   const stack: Frame[] = [{ element: html, behind: pageBackground, interactive: false, context: null, variant: false }];

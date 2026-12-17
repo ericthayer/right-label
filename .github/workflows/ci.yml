@@ -51,7 +51,7 @@ jobs:
         run: npm run build
 
   # Real-browser suites (packages/*/scripts/verify-browser.mjs). They load
-  # Playwright with require('playwright'), which honours NODE_PATH. Playwright
+  # Playwright with require('playwright'), which honors NODE_PATH. Playwright
   # is deliberately not a workspace dependency, so it is installed into a
   # throwaway directory outside the repo and exposed through NODE_PATH. Each
   # suite builds what it needs from source (the CLI suite runs tsc and its page

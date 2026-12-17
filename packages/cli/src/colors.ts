@@ -1,11 +1,11 @@
-/** Colour helpers shared by the page probe and the drift check. No DOM. */
+/** Color helpers shared by the page probe and the drift check. No DOM. */
 import { parseColor, parseVariableValue, toHex } from '@right-label/core';
 
 const COLOR_TOKEN =
   /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\((?:[^()]|\([^()]*\))*\)/gi;
 const HEX = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/;
 
-/** Canonical hex of any CSS colour or custom-property colour value (`221 83% 53%`), or null. */
+/** Canonical hex of any CSS color or custom-property color value (`221 83% 53%`), or null. */
 export function hexOf(value: string): string | null {
   const parsed = parseVariableValue(value);
   if (parsed) return toHex(parsed.color);
@@ -13,7 +13,7 @@ export function hexOf(value: string): string | null {
   return color ? toHex(color) : null;
 }
 
-/** Canonical hex of every colour written in a declared or computed value. */
+/** Canonical hex of every color written in a declared or computed value. */
 export function colorsIn(value: string): string[] {
   const found = new Set<string>();
   const whole = hexOf(value.trim());
@@ -32,7 +32,7 @@ function channels(hex: string): number[] | null {
 }
 
 /**
- * True when two colours are the same to the eye: equal canonical hex, or
+ * True when two colors are the same to the eye: equal canonical hex, or
  * every channel within one step (authored `hsl()` channels round differently
  * from the hex they were taken from).
  */
@@ -52,7 +52,7 @@ export function includesColor(list: Iterable<string>, color: string): boolean {
   return false;
 }
 
-/** Same authored value, or the same colour written differently. */
+/** Same authored value, or the same color written differently. */
 export function sameValue(a: string, b: string): boolean {
   return a.trim() === b.trim() || (hexOf(a) !== null && sameColor(a, b));
 }

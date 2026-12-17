@@ -162,7 +162,7 @@ describe('renderThemeHead: injection', () => {
     expect(url).toBe('https://cdn.example.com/a%22b)c%3C/style%3E%3Cscript%3Ex%3C/script%3E.png');
   });
 
-  it('drops the hostile primary colour instead of echoing it', () => {
+  it('drops the hostile primary color instead of echoing it', () => {
     const html = renderThemeHead(hostileSpec, MAP);
     expect(html).not.toContain('--primary');
     expect(html).not.toContain('red;}');

@@ -92,7 +92,7 @@ describe('compileTheme: shadcn-style host', () => {
     expect(value('--primary', '.dark').l).toBeGreaterThan(primary.l);
   });
 
-  it('maps literals and fixes the on-primary foreground without touching the brand colour', () => {
+  it('maps literals and fixes the on-primary foreground without touching the brand color', () => {
     expect(out.literals['#0f172a']).toBe('#f97316');
     expect(out.literals['#1e293b']).toMatch(/^#[0-9a-f]{6}$/);
     expect(color(out.literals['#1e293b'] ?? '').l).toBeGreaterThan(color('#f97316').l);
@@ -129,7 +129,7 @@ describe('compileTheme: shadcn-style host', () => {
     expect(contrastRatio(color(dark.literals['#020817'] ?? ''), color('#111827'))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('nudges a chosen text colour that fails on the host surface, or warns', () => {
+  it('nudges a chosen text color that fails on the host surface, or warns', () => {
     const fixed = compileTheme(spec({ text: '#cbd5e1' }), shadcn);
     expect(fixed.warnings).toMatchObject([{ role: 'text', foreground: '#cbd5e1', background: '#ffffff', fixed: true }]);
     expect(contrastRatio(color(fixed.literals['#020817'] ?? ''), color('#fff'))).toBeGreaterThanOrEqual(4.5);
@@ -182,13 +182,13 @@ describe('compileTheme: Bootstrap-style host', () => {
 describe('compileTheme: roles, literals and logos', () => {
   const binding = (source: string, literals: string[] = []): RoleBinding => ({ source, variables: [], literals });
 
-  it('skips roles missing on either side or with unparseable colours', () => {
-    const host = map({ primary: binding('#0000ff'), accent: binding('not-a-colour') });
+  it('skips roles missing on either side or with unparseable colors', () => {
+    const host = map({ primary: binding('#0000ff'), accent: binding('not-a-color') });
     const out = compileTheme(spec({ primary: 'var(--x)', secondary: '#f00', accent: '#0f0' }), host);
     expect(out).toEqual({ css: '', literals: {}, logos: [], warnings: [] });
   });
 
-  it('accepts any CSS colour in the spec and canonicalises literal keys', () => {
+  it('accepts any CSS color in the spec and canonicalizes literal keys', () => {
     const host = map({ primary: binding('#00F', ['RGB(0 0 128)', 'junk']) });
     const out = compileTheme(spec({ primary: 'hsl(0 100% 50%)' }), host);
     expect(Object.keys(out.literals)).toEqual(['#0000ff', '#000080']);
@@ -228,7 +228,7 @@ describe('compileTheme: injection resistance', () => {
     '\\66 66',
   ];
 
-  it('never echoes spec colours', () => {
+  it('never echoes spec colors', () => {
     for (const value of evil) {
       const out = compileTheme(spec({ primary: value, text: value, surface: value }), shadcn);
       expect(out).toEqual({ css: '', literals: {}, logos: [], warnings: [] });
@@ -315,7 +315,7 @@ describe('compileTheme: split HSL channels (Bulma)', () => {
         { name: '--bulma-primary-h', scope: ':root', value: '171deg', channel: 'h' },
         { name: '--bulma-primary-s', scope: ':root', value: '100%', channel: 's' },
         { name: '--bulma-primary-l', scope: ':root', value: '41%', channel: 'l' },
-        // Incomplete or mislabelled groups are never written.
+        // Incomplete or mislabeled groups are never written.
         { name: '--bulma-link-h', scope: ':root', value: '233deg', channel: 'h' },
         { name: '--bulma-link-s', scope: ':root', value: '100%', channel: 's' },
         { name: '--odd-x', scope: ':root', value: '10%', channel: 'l' },
@@ -325,7 +325,7 @@ describe('compileTheme: split HSL channels (Bulma)', () => {
     },
   });
 
-  it('re-declares all three siblings so they compose the brand colour', () => {
+  it('re-declares all three siblings so they compose the brand color', () => {
     const out = compileTheme(spec({ primary: '#e8590c' }), bulma);
     expectOnlyCustomProperties(out.css);
     const value = (name: string): string => new RegExp(`${name}: ([^;]+);`).exec(out.css)?.[1] ?? '';
@@ -367,7 +367,7 @@ describe('compileTheme: brand text on its backdrop (textOn)', () => {
     expect(out.warnings).toEqual([]);
   });
 
-  it('moves the role to the nearest readable shade of the brand colour, and says so', () => {
+  it('moves the role to the nearest readable shade of the brand color, and says so', () => {
     const out = compileTheme(theme, python(pair));
     const shade = color(out.literals['#ffd343'] ?? '');
     expect(ratio(out)).toBeGreaterThanOrEqual(3);
@@ -389,7 +389,7 @@ describe('compileTheme: brand text on its backdrop (textOn)', () => {
     }
   });
 
-  it('leaves the brand colour alone when the text is merely weaker than on the host (above half its contrast)', () => {
+  it('leaves the brand color alone when the text is merely weaker than on the host (above half its contrast)', () => {
     // Yellow on the primary blue is 3.4:1 on the host; #2a4a7a on the new orange is 2.5:1, more than half of that.
     const out = compileTheme(spec({ primary: '#E8590C', secondary: '#2a4a7a' }), python([{ text: '#ffd343', background: '#3776ab' }]));
     expect(out.literals['#ffd343']).toBe('#2a4a7a');

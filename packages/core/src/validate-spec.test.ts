@@ -69,28 +69,28 @@ describe('validateThemeSpec', () => {
     expect(errorsOf(spec({ name: '' }))).toEqual([]);
   });
 
-  it('accepts every colour syntax core reads', () => {
+  it('accepts every color syntax core reads', () => {
     for (const color of ['#abc', '#aabbccdd', 'rgb(1, 2, 3)', 'hsla(10 50% 50% / 0.5)', 'hwb(10 10% 10%)', 'oklab(0.5 0.1 0.1)', 'color(srgb 1 0 0)', 'RebeccaPurple', 'transparent', '  #0a7cff  ']) {
       expect(errorsOf(spec({ colors: { primary: color } })), color).toEqual([]);
     }
   });
 
-  it('rejects colours core cannot read, so a stored theme never silently does nothing', () => {
-    for (const color of ['var(--brand)', 'color-mix(in srgb, red, blue)', 'currentColor', 'not-a-colour', '', '#12345', 'red; background: url(x)']) {
+  it('rejects colors core cannot read, so a stored theme never silently does nothing', () => {
+    for (const color of ['var(--brand)', 'color-mix(in srgb, red, blue)', 'currentColor', 'not-a-color', '', '#12345', 'red; background: url(x)']) {
       const errors = errorsOf(spec({ colors: { primary: color } }));
       expect(errors, color).toHaveLength(1);
       expect(errors[0]?.path).toBe('colors.primary');
-      expect(errors[0]?.message).toMatch(/is not a colour Right Label can read/);
+      expect(errors[0]?.message).toMatch(/is not a color Right Label can read/);
     }
   });
 
-  it('rejects unknown roles, non-string and overlong colours', () => {
+  it('rejects unknown roles, non-string and overlong colors', () => {
     expect(errorsOf(spec({ colors: { font: '#000' } }))).toEqual([
-      { path: 'colors.font', message: 'Unknown colour role "font"; expected one of: primary, secondary, accent, surface, text.' },
+      { path: 'colors.font', message: 'Unknown color role "font"; expected one of: primary, secondary, accent, surface, text.' },
     ]);
-    expect(errorsOf(spec({ colors: { text: 0 } }))).toEqual([{ path: 'colors.text', message: 'The colour must be a string.' }]);
+    expect(errorsOf(spec({ colors: { text: 0 } }))).toEqual([{ path: 'colors.text', message: 'The color must be a string.' }]);
     expect(errorsOf(spec({ colors: { text: `#000${' '.repeat(MAX_COLOR_LENGTH)}` } }))).toEqual([
-      { path: 'colors.text', message: `The colour is longer than ${String(MAX_COLOR_LENGTH)} characters.` },
+      { path: 'colors.text', message: `The color is longer than ${String(MAX_COLOR_LENGTH)} characters.` },
     ]);
   });
 
