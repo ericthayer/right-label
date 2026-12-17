@@ -1,6 +1,6 @@
 {
   "name": "@right-label/studio",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/ericthayer/right-label.git", "directory": "packages/studio" },
   "homepage": "https://github.com/ericthayer/right-label/tree/main/packages/studio#readme",
