@@ -10,14 +10,14 @@ Releases run from `.github/workflows/release.yml` (Changesets; see CONTRIBUTING.
 2. On that PR, click **Approve workflows to run**: a bot opened it, so CI waits for a maintainer. Repeat after every merge to `main` that updates it.
 3. Merge it once CI passes. The workflow tests, builds and packs, then waits.
 4. Open the run → **Review deployments** → `npm` → **Approve and deploy**. This publishes; a version number can never be reused.
-5. Check that npm serves the new version of **every** package: `npm view <package> version`. New versions can take a few minutes. If npm is holding one, approve it on npmjs.com → account settings → **Staged Packages**. Until all are out, packages that depend on the missing one do not install.
+5. Check that npm serves the new version of **every** package: `npm view <package> version`. New versions can take a few minutes: npm released the 0.1.0 packages one by one, 1 to 5 minutes after the publish. If one is still missing after that, look for it on npmjs.com → account settings → **Staged Packages** and approve it. Until all are out, packages that depend on the missing one do not install.
 
 ## Adding a package
 
 A package must exist on npm before it can have a trusted publisher, so publish its first version by hand, **before** the release that includes it:
 
 1. `pnpm --filter <package> pack`, then `npm publish <tarball> --access public` with two-factor authentication. Leave `provenance` out of its `publishConfig`: npm can only create provenance in CI, and the workflow turns it on there.
-2. npm shows a `0.0.0-stage` placeholder until the version is released; see step 5 above.
+2. npm shows a `0.0.0-stage` placeholder first and replaces it by itself within minutes; see step 5 above.
 3. Set up its trusted publisher and publishing access as below.
 4. Add it to `fixed` in `.changeset/config.json`.
 
