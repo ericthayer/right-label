@@ -1,7 +1,7 @@
 lockfileVersion: '9.0'
 
 settings:
-  autoInstallPeers: true
+  autoInstallPeers: false
   excludeLinksFromLockfile: false
 
 importers:
@@ -23,6 +23,9 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+      vite:
+        specifier: ^7.3.8
+        version: 7.3.8(@types/node@22.20.7)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(happy-dom@21.0.4)(vite@7.3.8(@types/node@22.20.7)(yaml@2.9.1))
@@ -77,6 +80,16 @@ importers:
       '@right-label/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/right-label:
+    dependencies:
+      '@right-label/cli':
+        specifier: workspace:*
+        version: link:../cli
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
 
   packages/runtime:
     dependencies:
@@ -1239,7 +1252,7 @@ snapshots:
 
   '@types/ws@8.18.2':
     dependencies:
-      '@types/node': 20.19.43
+      '@types/node': 22.20.7
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true
@@ -1316,7 +1329,7 @@ snapshots:
 
   buffer-image-size@0.6.4:
     dependencies:
-      '@types/node': 20.19.43
+      '@types/node': 22.20.7
 
   cac@7.1.1: {}
 

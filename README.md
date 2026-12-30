@@ -30,6 +30,7 @@ to color properties.
 | `packages/studio` | `@right-label/studio` | Editor UI; `<right-label-studio>` |
 | `packages/server` | `@right-label/server` | `renderThemeHead`: the theme in the first HTML response (Node, edge, static) |
 | `packages/cli` | `@right-label/cli` | `right-label scan` / `check`: pinned maps from a running app, drift checks in CI |
+| `packages/right-label` | `right-label` | The bare package name, so `npx right-label` runs `@right-label/cli` |
 | `apps/extension` | private | Chrome MV3 side panel for authoring on any URL |
 | `apps/site` | private | Preview site and live demo, deployed to Netlify (`netlify.toml`). Build with `node apps/site/scripts/build.mjs` |
 

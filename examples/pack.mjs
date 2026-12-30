@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Builds the published packages and packs them into examples/.packs/ as
- * tarballs, so the examples can `npm install` them before they are on npm
- * (roadmap M3-2). pnpm rewrites `workspace:*` to real versions when packing,
+ * tarballs, so the examples test this checkout and not the last release
+ * on npm. pnpm rewrites `workspace:*` to real versions when packing,
  * which plain `file:../../packages/x` links cannot do.
  *
  *   pnpm install && node examples/pack.mjs

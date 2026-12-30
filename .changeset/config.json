@@ -11,7 +11,8 @@
       "@right-label/runtime",
       "@right-label/server",
       "@right-label/cli",
-      "@right-label/studio"
+      "@right-label/studio",
+      "right-label"
     ]
   ],
   "linked": [],

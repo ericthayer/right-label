@@ -8,11 +8,10 @@ name: Release
 #                - otherwise -> "none"
 #   version      opens or updates the version PR (bumps versions, writes
 #                CHANGELOG.md files, deletes the consumed changesets)
-#   pack/publish publishes to npm with provenance. GATED OFF: these jobs run
-#                only when the repository variable NPM_PUBLISH is 'true'
-#                (Settings > Secrets and variables > Actions > Variables).
-#                Nothing is published until the registry and auth are decided
-#                (roadmap M3-2).
+#   pack/publish publishes to npm with provenance. These jobs run only
+#                when the repository variable NPM_PUBLISH is 'true' (Settings >
+#                Secrets and variables > Actions > Variables); set it to
+#                anything else to stop releases. See docs/releasing.md.
 #
 # Each job declares its own permissions; only publish gets id-token: write, and
 # only its last step gets the npm token. Actions are pinned to commits, because
