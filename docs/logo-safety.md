@@ -46,7 +46,8 @@ Every function here is in `@right-label/core` and needs no DOM, so it gives the 
 - **`href` and `xlink:href`:** only `#fragment` references are kept. On `<image>`, a base64 PNG, JPEG, GIF or WebP data URL is also kept. `xlink:href` is written out as `href`.
 - **CSS** (`<style>`, `style=`, presentation attributes): removed when it has `@import` or any at-rule other than `@media`, `@keyframes` or `@supports`, a `url()` that is not a `#fragment`, `image-set()` and similar functions, `expression()`, `-moz-binding`, `javascript:`, or any backslash escape.
 - **`<a>`:** unwrapped. Its children stay.
-- **Whole file rejected:** a DOCTYPE with an internal subset or any `<!ENTITY` (XXE, billion laughs), undeclared entities, malformed XML, a root that is not `<svg>`, more than 256 levels of nesting, or more than 256 KB.
+- **Whole file rejected:** a DOCTYPE with an internal subset or any `<!ENTITY` (XXE, billion laughs), undeclared entities, malformed XML, a second DOCTYPE, a root that is not `<svg>`, more than 256 levels of nesting, or more than 256 KB.
+- **Reference bombs rejected:** `<use>`, masks, clips, patterns, markers and filters draw their target again at every reference, so 1 KB of nested references can draw millions of elements and hang the browser. The sanitizer counts what the references draw and rejects a file that adds more than 10,000 elements, refers back to itself, or hides a reference where it cannot be followed (a `--custom-property`). It does not price the drawing itself: a file full of heavy filters can still take a second or two to paint.
 - **Output:** canonical. Double-quoted, escaped attributes; escaped text; no DOCTYPE, comments or processing instructions; one `xmlns` on the root.
 
 It does not use `DOMParser`. XML parsers differ between engines and test DOMs (happy-dom mishandles namespaces, for example). A sanitizer that walks one engine's tree and then trusts another engine's re-parse is a well-known way past sanitizers. Instead, the tokenizer is strict: what it cannot read unambiguously is rejected rather than guessed at. The output is then rebuilt from what was kept, in a form that every XML parser reads the same way.
@@ -59,7 +60,7 @@ It does not use `DOMParser`. XML parsers differ between engines and test DOMs (h
 | Runtime favicon (`<link rel=icon href>`) | Set with `setAttribute`, rendered as an image | Low | Low |
 | Studio and extension preview (`<img src>`) | Image context, inert | Low | Low |
 | A stored SVG data URL with script, used outside an image context | Inert in all current paths. It becomes stored XSS the moment a consumer inlines it (`innerHTML`), opens it in `<object>`, `<embed>` or `<iframe>`, or serves the decoded file from the product's own origin, for example a logo download or CDN path | Medium, latent. It becomes high as soon as such a consumer exists. Uploads and captured inline SVGs were stored verbatim | Sanitized on upload and capture; `validateThemeSpec` rejects it on store |
-| Server-side SVG processing (resizing, rasterizing) | An XML parser on the server | XXE and billion laughs, if a library expands entities | Entity declarations are rejected |
+| Server-side SVG processing (resizing, rasterizing) | An XML parser on the server | XXE and billion laughs, if a library expands entities; nested references, if it draws them | Entity declarations and reference bombs are rejected |
 | Mislabeled rasters | `data:image/png` holding HTML or SVG | Low | Rejected by header sniffing |
 
 Specs stored before this policy are not migrated. They still render, because every render path above is script-inert. Run `validateThemeSpec` over them, or `sanitizeLogoSrc` on each logo, to bring them within the policy.

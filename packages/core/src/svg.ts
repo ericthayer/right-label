@@ -20,9 +20,11 @@
  * base64 raster data URL), CSS with `@import`, non-fragment `url()`,
  * escapes or legacy script hooks, prefixed (editor) elements and attributes.
  * `<a>` is unwrapped. A DOCTYPE with an internal subset (entities: XXE,
- * billion laughs) fails the whole file.
+ * billion laughs) fails the whole file, and so do fragment references that
+ * multiply into too many drawn elements (svg-references.ts).
  */
 import { MAX_LOGO_BYTES } from './logo-src.js';
+import { SvgReferences, type SvgNode } from './svg-references.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
@@ -198,6 +200,8 @@ interface Frame {
   readonly emitted: boolean;
   /** Inside a dropped subtree. */
   readonly dropped: boolean;
+  /** The nearest kept element: itself, or for an unwrapped one its parent. */
+  readonly node?: SvgNode | undefined;
   /** Text collected for a kept `<style>`. */
   css?: string;
 }
@@ -216,7 +220,10 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
   const text = input.replace(/^﻿/, '');
   const out: string[] = [];
   const stack: Frame[] = [];
+  const references = new SvgReferences();
+  let root: SvgNode | undefined;
   let rootSeen = false;
+  let doctypeSeen = false;
   let elements = 0;
   let pos = 0;
   try {
@@ -265,6 +272,9 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
       if (/^<!DOCTYPE/i.test(text.slice(pos, pos + 9))) {
         const end = text.indexOf('>', pos);
         const decl = end === -1 ? '' : text.slice(pos, end + 1);
+        // Checked first: the entity search below reads the whole file, so it may run only once.
+        if (doctypeSeen) throw new Failure('The SVG has more than one DOCTYPE.');
+        doctypeSeen = true;
         if (end === -1 || decl.includes('[') || /<!ENTITY/i.test(text)) {
           throw new Failure('The SVG declares entities in a DOCTYPE, which is not allowed.');
         }
@@ -279,7 +289,7 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
         if (close === null || top === undefined || close[1] !== top.name) throw new Failure('The SVG is not well-formed XML (mismatched end tag).');
         stack.pop();
         pos += close[0].length;
-        closeElement(top, out, removed, false);
+        closeElement(top, out, removed, references, false);
         continue;
       }
       const start = readStartTag(text, pos + 1);
@@ -294,8 +304,9 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
         rootSeen = true;
       }
       if (++elements > MAX_ELEMENTS || stack.length >= MAX_DEPTH) throw new Failure('The SVG is too complex.');
-      const frame = openElement(tag, top, stack.length === 0, out, removed);
-      if (tag.selfClosing) closeElement(frame, out, removed, true);
+      const frame = openElement(tag, top, stack.length === 0, out, removed, references);
+      root ??= frame.node;
+      if (tag.selfClosing) closeElement(frame, out, removed, references, true);
       else stack.push(frame);
     }
   } catch (error) {
@@ -303,10 +314,19 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
     throw error;
   }
   if (!rootSeen || stack.length > 0) return fail('The SVG is not well-formed XML (unclosed elements).');
+  const tooMuch = root === undefined ? null : references.problem(root);
+  if (tooMuch !== null) return fail(tooMuch);
   return { ok: true, svg: out.join(''), removed: [...removed], problems: [] };
 }
 
-function openElement(tag: Tag, parent: Frame | undefined, isRoot: boolean, out: string[], removed: Set<string>): Frame {
+function openElement(
+  tag: Tag,
+  parent: Frame | undefined,
+  isRoot: boolean,
+  out: string[],
+  removed: Set<string>,
+  references: SvgReferences,
+): Frame {
   const { name } = tag;
   if (parent?.dropped === true) return { name, emitted: false, dropped: true };
   const declared = tag.attributes.find(([attribute]) => attribute === 'xmlns')?.[1];
@@ -317,13 +337,14 @@ function openElement(tag: Tag, parent: Frame | undefined, isRoot: boolean, out: 
   }
   if (!foreign && UNWRAP.has(name)) {
     removed.add(`<${name}> (unwrapped)`);
-    return { name, emitted: false, dropped: false };
+    return { name, emitted: false, dropped: false, node: parent?.node };
   }
   if (foreign || !ELEMENTS.has(name)) {
     removed.add(`<${name}>`);
     return { name, emitted: false, dropped: true };
   }
   const kept: string[] = [];
+  const attributes: Array<readonly [string, string]> = [];
   const seen = new Set<string>();
   let hasHref = false;
   for (const [rawName, rawValue] of tag.attributes) {
@@ -347,18 +368,22 @@ function openElement(tag: Tag, parent: Frame | undefined, isRoot: boolean, out: 
       if (hasHref) continue;
       hasHref = true;
     }
+    attributes.push([attribute, value]);
     kept.push(` ${attribute}="${escapeAttribute(value)}"`);
   }
   out.push(`<${name}${isRoot ? ` xmlns="${SVG_NS}"` : ''}${kept.join('')}${tag.selfClosing ? '/>' : '>'}`);
-  return name === 'style' ? { name, emitted: true, dropped: false, css: '' } : { name, emitted: true, dropped: false };
+  const node = references.add(name, attributes, parent?.node);
+  return name === 'style' ? { name, emitted: true, dropped: false, node, css: '' } : { name, emitted: true, dropped: false, node };
 }
 
-function closeElement(frame: Frame, out: string[], removed: Set<string>, selfClosing: boolean): void {
+function closeElement(frame: Frame, out: string[], removed: Set<string>, references: SvgReferences, selfClosing: boolean): void {
   if (!frame.emitted || selfClosing) return;
   if (frame.css !== undefined) {
     const problem = cssProblem(frame.css);
-    if (problem === null) out.push(escapeText(frame.css));
-    else removed.add(`<style> content (${problem})`);
+    if (problem === null) {
+      out.push(escapeText(frame.css));
+      references.addStyle(frame.css);
+    } else removed.add(`<style> content (${problem})`);
   }
   out.push(`</${frame.name}>`);
 }

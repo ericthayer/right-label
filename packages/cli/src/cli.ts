@@ -1,5 +1,6 @@
 /** The two commands, with I/O injected so they can be tested without a browser. */
 import { USAGE, parseCommand, type Command, type PageOptions } from './args.js';
+import { plainText } from './plain-text.js';
 import { openSession, type Session } from './browser.js';
 import { findDrift, probeRequest } from './drift.js';
 import { CliError } from './errors.js';
@@ -19,7 +20,7 @@ export interface Io {
 export type ExitCode = 0 | 1 | 2;
 
 async function withSession<T>(io: Io, options: PageOptions, run: (session: Session) => Promise<T>): Promise<T> {
-  const session = await io.openSession(options, (line) => io.stderr(`${line}\n`));
+  const session = await io.openSession(options, (line) => io.stderr(plainText(`${line}\n`)));
   try {
     return await run(session);
   } finally {
@@ -38,7 +39,7 @@ async function scan(command: Extract<Command, { kind: 'scan' }>, io: Io): Promis
   if (toStdout) io.stdout(serializeMap(merged.tokenMap));
   else await writeMapFile(command.out, merged.tokenMap, command.force);
   const review = formatReview(pages, merged, toStdout ? 'the map to stdout' : command.out);
-  (toStdout ? io.stderr : io.stdout)(review);
+  (toStdout ? io.stderr : io.stdout)(plainText(review));
   return 0;
 }
 
@@ -52,7 +53,7 @@ async function check(command: Extract<Command, { kind: 'check' }>, io: Io): Prom
   });
   const findings = findDrift(file.tokenMap, pages, { ignoreLiterals: file.check.ignoreLiterals });
   const summary = summarize(findings, command.urls, command.map, command.strict);
-  io.stdout(command.json ? formatCheckJson(summary) : formatCheck(summary));
+  io.stdout(command.json ? formatCheckJson(summary) : plainText(formatCheck(summary)));
   return summary.ok ? 0 : 1;
 }
 
@@ -70,8 +71,8 @@ export async function run(argv: readonly string[], io: Io): Promise<ExitCode> {
     }
     return command.kind === 'scan' ? await scan(command, io) : await check(command, io);
   } catch (error) {
-    if (error instanceof CliError) io.stderr(`right-label: ${error.message}\n`);
-    else io.stderr(`right-label: unexpected error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
+    if (error instanceof CliError) io.stderr(plainText(`right-label: ${error.message}\n`));
+    else io.stderr(plainText(`right-label: unexpected error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`));
     return 2;
   }
 }

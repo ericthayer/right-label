@@ -120,3 +120,22 @@ test('nothing to theme is n/a only when neutral and no brand surface; unreachabl
   // A fail still wins over n/a.
   assert.equal(scoreSite(result({ detection: neutral, metrics: { layout: { diffs: 1, examples: [], notReverted: 0 } } })).status, 'fail');
 });
+
+test('a status button whose only change is its link-blue focus ring is not a status recolor', () => {
+  const red = [255, 102, 133, 1];
+  const navy = [31, 58, 95];
+  const button = (/** @type {Record<string, number[]>} */ paint) =>
+    rec('button.is-danger', { 'background-color': red, color: [36, 0, 7, 1], ...paint }, { kind: 'button', status: 'danger' });
+  const blueRing = { 'border-top-color': [66, 88, 255, 1], 'box-shadow': [66, 88, 255, 0.25] };
+  const themedRing = { 'border-top-color': [...navy, 1], 'box-shadow': [...navy, 0.25] };
+  const m = run([button(blueRing)], [button(themedRing)]);
+  assert.equal(m.falseRecolors.status, 0);
+  assert.equal(m.statusRing, 1);
+
+  // Everything else on a status element still counts: the fill with the ring, the text, a red or gray edge.
+  const count = (/** @type {any} */ before, /** @type {any} */ after) => run([button(before)], [button(after)]).falseRecolors.status;
+  assert.equal(count(blueRing, { ...themedRing, 'background-color': [...navy, 1] }), 1);
+  assert.equal(count({ color: [66, 88, 255, 1] }, { color: [...navy, 1] }), 1);
+  assert.equal(count({ 'border-top-color': red }, { 'border-top-color': [...navy, 1] }), 1);
+  assert.equal(count({ 'border-top-color': [120, 120, 120, 1] }, { 'border-top-color': [...navy, 1] }), 1);
+});

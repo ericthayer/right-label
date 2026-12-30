@@ -207,7 +207,7 @@ import { renderThemeHead } from '@right-label/server';
 const theme = await db.themes.get(tenant.id); // null when the tenant has none
 const pageUrl = new URL(req.originalUrl, `https://${req.get('host')}`).href; // resolves relative logo paths
 const head = theme ? renderThemeHead(theme.spec, tokenMap, { nonce: res.locals.cspNonce, baseUrl: pageUrl }) : '';
-html = html.replace('</head>', `${head}</head>`);
+html = html.replace('</head>', () => `${head}</head>`); // a function, so `$` in the theme stays literal
 ```
 
 In the browser, apply the same spec with the same pinned map, either from

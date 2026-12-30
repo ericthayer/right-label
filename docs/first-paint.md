@@ -16,7 +16,7 @@ import { renderThemeHead } from '@right-label/server';
 
 // spec: the tenant's ThemeSpec (from your DB). tokenMap: your pinned map (docs/pinned-maps.md).
 const head = renderThemeHead(spec, tokenMap, { nonce: res.locals.cspNonce });
-html = html.replace('</head>', `${head}</head>`);
+html = html.replace('</head>', () => `${head}</head>`); // a function, so `$` in the theme stays literal
 ```
 
 `renderThemeHead(spec, tokenMap, options?)` returns one
@@ -95,7 +95,9 @@ and scopes and logo selectors must pass `isSafeScope` (no `{ } ; < @`,
 comments or unbalanced brackets). Logo URLs must be http(s) or `data:image/*`
 and are written only as quoted, escaped CSS strings. On top of that, every `<`
 in the output is escaped as `\3c `, so nothing can close the `<style>` element
-or open a comment. Hostile inputs (`</style><script>`, `javascript:` logos,
+or open a comment. A `$` that `String.replace` would expand (`` $` ``, `$'`, `$&`)
+is escaped as `\24 `, so a logo URL cannot paste the rest of your page into the
+style; pass a function to `replace` anyway, as above. Hostile inputs (`</style><script>`, `javascript:` logos,
 selector break-outs) are covered in `packages/server/src/head.test.ts`.
 
 For the CSP directives the server style and the runtime need, see

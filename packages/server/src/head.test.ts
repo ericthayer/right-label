@@ -169,3 +169,16 @@ describe('renderThemeHead: injection', () => {
     expect(html.split('\n').filter((line) => line.includes('alert'))).toEqual([expect.stringMatching(/^:where\(header,\[role="banner"\]\) :is\(img\.logo\)\{background-image:url\("data:/)]);
   });
 });
+
+describe('renderThemeHead as a String.replace replacement', () => {
+  it('expands no `$` pattern, and the logo URL still decodes to the same text', () => {
+    const src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Ctitle%3E$`$'$&$$$1$%3C/title%3E%3C/svg%3E".replaceAll(' ', '%20');
+    const head = renderThemeHead(spec({ primary: '#e11d48' }, { header: { src } }), MAP);
+    expect(head).toContain('data:image/svg+xml');
+    const page = '<head><style>SECRET</style></head><body>BODY</body>';
+    expect(page.replace('</head>', `${head}</head>`)).toBe(page.replace('</head>', () => `${head}</head>`));
+    const raw = head.replaceAll('\\24 ', '$');
+    expect(raw).toContain("$`$");
+    expect(raw).toContain('$&$$$1$');
+  });
+});

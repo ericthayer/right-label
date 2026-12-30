@@ -23,15 +23,16 @@ Confirmed by Eric on 2026-12-11.
 | License | MIT (M0-6 done) |
 | Logo policy | `http:` logos are dropped; SVG animation (SMIL) is stripped |
 | Registry (M3-2) | Public npm, `@right-label` scope, npm account `ethayer594` (2026-12-13); setup in docs/releasing.md |
-| Pilot product (M4-1) | Open |
+| Pilot product (M4-1) | Chosen (2026-12-30). A private product, so it is not named in this public repository. Pilot customers: open |
 
 ## Where we are
 
 - MVP feature-complete: core, detect, runtime, studio, server, CLI and Chrome extension. 1,050 unit tests; the four real-browser suites run in CI on every PR.
-- Main corpus: 20 pass, 1 n/a, 3 warn, 0 fail. Held-out corpus: 4 pass, 2 warn, 0 fail (replay, 2026-12-12, scorer of PR #24). The main warns are Hacker News (its orange is an HTML `bgcolor`, out of reach without runtime work) and Carbon and Stripe (scripts missing from their recordings); the held-out warns are Bulma (3 status false recolors) and Fomantic (28% of brand surfaces changed).
+- Main corpus: 20 pass, 1 n/a, 3 warn, 0 fail. Held-out corpus: 4 pass, 2 warn, 0 fail (replay, 2026-12-30), and no status color recolored on any of the 30 sites. The main warns are Hacker News (its orange is an HTML `bgcolor`, out of reach without runtime work) and Carbon and Stripe (scripts missing from their recordings); the held-out warns are Bulma (coverage 0.27; the 3 status false recolors reported earlier were its link-blue focus ring, which the scorer no longer counts) and Fomantic (28% of brand surfaces changed).
 - Done: M0-1, M0-2, M0-4, M0-6, M1-1, M1-4, M1-5, M1-6, M1-7, M1-8, M2-2, M2-5, M2-7, M2-8 (PRs #5, #7 to #15); M1-5 (gray `--primary` placed on the rules that fill with it: 0 neutral false recolors on both shadcn sites); M1-8 (Catalyst and Hacker News have no chromatic color a theme can reach; detect reports `nothingToTheme`, shown by `right-label scan` and the studio's "Nothing to theme" notice).
 - M1-6 done: unnamed secondary/accent need paint on controls, are not taken from a palette demo, and not from a hue painted mostly on severity or palette variant controls (PrimeNG and PrimeVue's purple `p-button-help`). The pattern is down from 8 main sites to 2 (Python's yellow, Debian's link blue). Also fixed with it: a near-black primary no longer drags the slate text ramp into the brand (PrimeNG noir), a brand role written as text stays readable on its mapped backdrop (`RoleBinding.textOn`; Python's yellow-on-blue heading), and a declaration inside an `@media` that does not apply now is not re-declared over the value the page uses (Django's dark-scheme card color).
 - M2-7 done: `examples/` holds Next.js 16 (React 19), Angular 22 (standalone, signals, OnPush) and Nuxt 4 (Vue 3 `<script setup>`) apps. Each renders the tenant's theme into the first HTML response (`@right-label/server`) and hands over to the runtime with the same pinned map; tenant switches update the theme in place (Angular, Nuxt) or reload (Next.js, through `<right-label-theme>`). They sit outside the pnpm workspace and install the packages from tarballs (`node examples/pack.mjs`) until M3-2 publishes them; the CI `examples` job type-checks and builds all three. Found on the way: importing `@right-label/runtime` during server rendering threw (`HTMLElement` is undefined); fixed, importing it in Node is now side-effect-safe, so a static import works on the server. The examples still load it with a dynamic `import()` where it is used.
+- M3-6 reviewed (2026-12-30): no high findings; the medium ones in code are fixed. The last one closes when the release settings in [releasing.md](releasing.md) (steps 3 and 4) are in place.
 - Live preview site and demo at rightlabel.netlify.app.
 
 ## Milestones
@@ -106,7 +107,7 @@ M1-2, M1-3, M1-4 and M1-7 touch different modules and can run in parallel. M1-1 
 
 | ID | Item | Lane | Size | Depends on | Done when |
 |---|---|---|---|---|---|
-| M4-1 | Choose the pilot product and 3 to 5 pilot customers | HITL | S | none | Named in this doc |
+| M4-1 | Choose the pilot product and 3 to 5 pilot customers | HITL | S | none | Product chosen (private, not named here); customers agreed |
 | M4-2 | Scan and pin the pilot product's token map; review it with its team | pilot | M | M4-1, M1 | Map committed in the product repo |
 | M4-3 | Integrate: runtime, server first paint, theme storage per tenant, studio in the product's settings | pilot | L | M4-2, M3-2 | Behind a feature flag in production |
 | M4-4 | `right-label check` in the product's CI | pilot | S | M4-2 | Drift fails their CI |

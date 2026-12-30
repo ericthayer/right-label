@@ -3,7 +3,7 @@
 A **TokenMap** tells right-label how your app expresses color (which CSS
 variables and hard-coded colors carry each brand role) and where its logos
 live. In auto mode the runtime detects it on every page load. On real apps that
-guess is right on roughly 9 apps in 24, so if you are a SaaS vendor letting
+guess passes every corpus check on 20 pages in 24, and yours may be one of the others, so if you are a SaaS vendor letting
 tenants brand your app, **pin the map**: generate it once, correct it, commit
 it, and let CI tell you when a deploy has moved away from it.
 
@@ -49,6 +49,9 @@ requires a `text/css` response under 5 MB, and refuses loopback, private,
 link-local and other non-public addresses (checked on the address actually
 connected to). The one exception is the host of the URL you passed, so a local
 dev server keeps working. A sheet that is refused is counted as unreadable.
+These rules cover the CLI's own fetches, not the browser's: a scanned page can
+still redirect or send requests to addresses your machine can reach, as in any
+browser. Scan only apps you trust.
 
 The map is written with `"pinned": true` and without `coverage` (an auto-mode
 estimate). The review summary on stdout lists, per role, the source color, the
