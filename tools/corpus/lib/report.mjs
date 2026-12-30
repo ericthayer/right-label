@@ -42,6 +42,7 @@ export function scoreSite(r) {
   }
   const fr = m.falseRecolors.status + m.falseRecolors.neutral + (m.falseRecolors.offTheme ?? 0) + (m.falseRecolors.notBrand ?? 0);
   if (fr > 0) warn.push(`${fr} false recolors`);
+  if (m.statusRing) notes.push(`${m.statusRing} status elements had only a brand-colored ring themed (status color unchanged)`);
   if (measured && brandShare < THRESHOLDS.minBrandChanged) warn.push(`brand surfaces changed ${pct(m.brand.changed, m.brand.total)}`);
   if (m.illegible?.count) warn.push(`${m.illegible.count} text elements made hard to read (contrast fell below ${LEGIBLE}:1 and to half or less)`);
   if (!r.detection.roles.primary) {

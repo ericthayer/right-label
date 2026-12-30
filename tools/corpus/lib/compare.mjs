@@ -41,6 +41,18 @@ const statusHue = (/** @type {number[]} */ c) => {
   return h <= 70 || h >= 330 || (h >= 80 && h <= 170);
 };
 const isStatus = (/** @type {Rec} */ rec) => rec.status !== null && chromaticCols(rec).some(statusHue);
+/** Edges drawn around an element: borders, outlines and shadows, never its fill or its text. */
+const EDGE = /^(border-.*-color|outline-color|box-shadow)$/;
+/**
+ * Only the ring around a status element changed, and it was painted in another chromatic hue: a focus
+ * ring in the host's link color (Bulma's blue ring on its red, amber and green buttons). The status
+ * color itself is untouched. A ring that was gray or a status hue does not qualify.
+ */
+const brandRingOnly = (/** @type {Rec} */ b, /** @type {string[]} */ props) =>
+  props.every((p) => {
+    const cols = b.cols[p] ?? [];
+    return EDGE.test(p) && cols.length > 0 && cols.every((c) => chroma(c) >= CHROMATIC && !statusHue(c));
+  });
 /** Fills (background, border, fill) that match one of the detected role sources, chromatic or not. */
 const paintsSource = (/** @type {Rec} */ rec, /** @type {number[][]} */ sources) =>
   Object.entries(rec.cols)
@@ -180,6 +192,8 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources, not
     followsControl: 0,
     /** Changes confined to paint below 10% alpha before and after: not visible, not scored. */
     invisible: 0,
+    /** Status elements whose only change is a ring painted in another hue (a focus ring in the link color). */
+    statusRing: 0,
     /** Elements that paint only `expect.notBrand` colors (sites.json): not brand surfaces. */
     notBrand: 0,
     /** Text whose contrast against its backdrop fell from >= LEGIBLE to below it. */
@@ -258,6 +272,8 @@ export function compare({ A, B, C, D, C2, logoIndex, theme, mapped, sources, not
     const suspect = status || neutral || other;
     if (changed && suspect && invisibleChange(b, c, props)) {
       out.invisible++;
+    } else if (changed && status && !offTheme(theme, b, c, props) && brandRingOnly(b, props)) {
+      out.statusRing++;
     } else if (changed && (neutral || other) && backdropChanged && props.every((p) => FOREGROUND.has(p))) {
       out.contrastAdjusted++;
     } else if (changed && neutral && followsControl(b, c, props)) {

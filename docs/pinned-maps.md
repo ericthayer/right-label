@@ -3,7 +3,7 @@
 A **TokenMap** tells right-label how your app expresses color (which CSS
 variables and hard-coded colors carry each brand role) and where its logos
 live. In auto mode the runtime detects it on every page load. On real apps that
-guess is right on roughly 9 apps in 24, so if you are a SaaS vendor letting
+guess passes every corpus check on 20 pages in 24, and yours may be one of the others, so if you are a SaaS vendor letting
 tenants brand your app, **pin the map**: generate it once, correct it, commit
 it, and let CI tell you when a deploy has moved away from it.
 

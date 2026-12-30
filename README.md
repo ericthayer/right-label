@@ -63,6 +63,7 @@ CI runs all four in the `browser` job of `.github/workflows/ci.yml`, with a pinn
 
 ## Docs
 
+- [Integration guide](docs/integration-guide.md): **start here.** Fit check, token map, storage, first paint, studio, CI and rollout, in order.
 - [API reference](docs/api.md): every public export, the custom elements' attributes and events, and the stability promise (0.x during the pilot, semver from 1.0).
 - [Embedding the studio](docs/studio.md): `<right-label-studio>` in a product's settings page; saving, validating and serving themes per tenant.
 - [Pinned token maps](docs/pinned-maps.md): scan, review, commit, check in CI.
