@@ -1,5 +1,13 @@
 # @right-label/studio
 
+## 0.1.1
+
+### Patch Changes
+
+- @right-label/core@0.1.1
+  - @right-label/detect@0.1.1
+  - @right-label/runtime@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
