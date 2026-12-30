@@ -241,6 +241,25 @@ check('SSRF: the internal stylesheet never reached the map', !hostileScan.stdout
 internal.close();
 hostile.close();
 
+// ---- 8. a page that stops answering fails, it does not hang --------------
+const STUCK = {
+  '/loop': '<!doctype html><title>x</title><p style="color:#1d4ed8">x</p><script>addEventListener("load", () => setTimeout(() => { for (;;); }, 50));</script>',
+  '/fonts': '<!doctype html><title>x</title><style>:root{--primary:#1d4ed8}button{background:var(--primary)}</style><button>Go</button><script>Object.defineProperty(document, "fonts", { value: { ready: new Promise(() => {}) } });</script>',
+};
+const stuck = createServer((request, response) => response.writeHead(200, { 'content-type': 'text/html' }).end(STUCK[request.url] ?? ''));
+await new Promise((done) => stuck.listen(0, '127.0.0.1', done));
+const stuckUrl = (path) => `http://127.0.0.1:${stuck.address().port}${path}`;
+const timed = async (path) => {
+  const start = Date.now();
+  const result = await cli('scan', stuckUrl(path), '--out', '-', '--timeout', '3000');
+  return { ...result, ms: Date.now() - start };
+};
+const [loop, fonts] = await Promise.all([timed('/loop'), timed('/fonts')]);
+check('stuck page: an endless loop exits 2 and says why', loop.code === 2 && loop.stderr.includes('did not answer within'), loop.stderr);
+check('stuck page: the process ends soon after the limit', loop.ms < 30_000, `${loop.ms} ms`);
+check('stuck page: fonts that never load do not stop the scan', fonts.code === 0 && fonts.stdout.includes('--primary'), fonts.stderr);
+stuck.close();
+
 for (const server of [runtimeServer, detectLocal, detectRemote]) server.close();
 const failed = results.filter((ok) => !ok).length;
 console.log(`\n${results.length - failed}/${results.length} assertions passed (${runs} CLI runs)`);

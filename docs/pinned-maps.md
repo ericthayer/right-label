@@ -36,7 +36,7 @@ npx right-label scan http://localhost:3000/ http://localhost:3000/settings --out
 | `--storage-state <file>` | Playwright storage state for screens behind a login (see below). |
 | `--viewport <WxH>` | Default `1440x900`. Logo sizes are measured at this size, so use the same value for `check`. |
 | `--wait <selector>` | Wait until this element is visible before reading the page (client-rendered apps). |
-| `--timeout <ms>` | Navigation and `--wait` timeout per page. Default 45000. |
+| `--timeout <ms>` | Navigation and `--wait` timeout per page. Default 45000. Reading the page may take twice this; a page that stops answering ends the run with exit code 2. |
 
 Each URL gets a fresh browser context. After `load` the CLI waits for network
 idle (up to 10 s), web fonts and `--wait`, then runs `@right-label/detect` in the

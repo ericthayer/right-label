@@ -40,7 +40,7 @@ export function demoTools(controls: DemoControls): WebMcpTool[] {
       title: 'List sample customers',
       description: 'Lists the sample customers the Right Label demo can rebrand the stand-in CRM app for, with their brand colors. "original" shows the app as shipped.',
       inputSchema: NO_INPUT,
-      annotations: { readOnlyHint: true },
+      annotations: { effectHint: 'none', readOnlyHint: true },
       execute: async () => ({
         customers: [
           { id: ORIGINAL, name: 'As shipped', colors: {} },
@@ -59,6 +59,7 @@ export function demoTools(controls: DemoControls): WebMcpTool[] {
         required: ['id'],
         properties: { id: { type: 'string', enum: [ORIGINAL, ...TENANTS.map((tenant) => tenant.id)] } },
       },
+      annotations: { effectHint: 'modifies' },
       execute: async (input) => {
         const id = inputRecord(input)['id'];
         if (typeof id !== 'string' || (id !== ORIGINAL && !TENANTS.some((tenant) => tenant.id === id))) {
@@ -74,6 +75,7 @@ export function demoTools(controls: DemoControls): WebMcpTool[] {
       description:
         'Applies custom brand colors to the demo app, starting from the theme on screen. Right Label recolors every detected token and keeps text readable (WCAG AA); the result says how many text colors it adjusted.',
       inputSchema: { type: 'object', additionalProperties: false, properties: { colors: COLORS_SCHEMA, name: NAME_SCHEMA } },
+      annotations: { effectHint: 'modifies' },
       execute: async (input) => {
         const edits = parseEdits(inputRecord(input));
         if (edits.errors.length > 0) return { ok: false, errors: edits.errors };
@@ -88,7 +90,7 @@ export function demoTools(controls: DemoControls): WebMcpTool[] {
       description:
         'Returns how the demo app expresses its brand, as Right Label detected it with no configuration: color roles, the CSS variables and hard-coded colors behind each, logo slots and themeable coverage.',
       inputSchema: NO_INPUT,
-      annotations: { readOnlyHint: true, untrustedContentHint: true },
+      annotations: { effectHint: 'none', readOnlyHint: true, outputTrustHint: 'untrusted', untrustedContentHint: true },
       execute: async () => brandSummary(controls.baseMap),
     },
   ];

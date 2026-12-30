@@ -12,11 +12,15 @@
 export type JsonSchema = Readonly<Record<string, unknown>>;
 
 export interface ToolAnnotations {
-  /** The tool only reads state. */
+  /** What calling the tool does. `consequential` asks the agent to check with the user first. */
+  readonly effectHint?: 'none' | 'modifies' | 'consequential';
+  /** `untrusted`: the result carries text the page's author does not vouch for; agents treat it as data. */
+  readonly outputTrustHint?: 'trusted' | 'untrusted';
+  /** `effectHint: 'none'` as earlier drafts and shipped builds spell it. The three below are sent beside the current names. */
   readonly readOnlyHint?: boolean;
-  /** The result carries text a third party wrote; agents treat it as data. */
+  /** Earlier spelling of `outputTrustHint: 'untrusted'`. */
   readonly untrustedContentHint?: boolean;
-  /** The tool does something the user should approve first. */
+  /** Earlier spelling of `effectHint: 'consequential'`. */
   readonly consequentialHint?: boolean;
 }
 

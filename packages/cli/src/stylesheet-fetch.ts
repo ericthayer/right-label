@@ -68,11 +68,17 @@ export interface StylesheetFetcher {
   (href: string): Promise<string | null>;
 }
 
+export interface FetchLimits {
+  /** The whole download, first byte to last; a slow drip does not extend it. */
+  readonly timeoutMs?: number;
+}
+
 /**
  * Builds the fetcher for one CLI run. `trustedUrls` are the URLs the user
  * named; their hosts may be private (a local dev server is the common case).
  */
-export function createStylesheetFetcher(trustedUrls: readonly string[]): StylesheetFetcher {
+export function createStylesheetFetcher(trustedUrls: readonly string[], limits: FetchLimits = {}): StylesheetFetcher {
+  const timeoutMs = limits.timeoutMs ?? TIMEOUT_MS;
   const trusted = new Set<string>();
   for (const url of trustedUrls) {
     try {
@@ -113,7 +119,6 @@ export function createStylesheetFetcher(trustedUrls: readonly string[]): Stylesh
         {
           method: 'GET',
           headers: { accept: 'text/css' },
-          timeout: TIMEOUT_MS,
           ...(isTrusted ? {} : { lookup: guardedLookup }),
         },
         (response: IncomingMessage) => {
@@ -139,7 +144,11 @@ export function createStylesheetFetcher(trustedUrls: readonly string[]): Stylesh
           response.on('error', () => resolve(null));
         },
       );
-      request.on('timeout', () => request.destroy());
+      const timer = setTimeout(() => {
+        request.destroy();
+        resolve(null);
+      }, timeoutMs);
+      request.on('close', () => clearTimeout(timer));
       request.on('error', () => resolve(null));
       request.end();
     });

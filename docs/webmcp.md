@@ -9,7 +9,7 @@ controls a person uses, and the person sees every change on screen.
 
 | | |
 |---|---|
-| Spec | W3C Web Machine Learning Community Group draft (10 Dec 2026). Not a W3C Standard. |
+| Spec | W3C Web Machine Learning Community Group draft. Not a W3C Standard. The 29 Dec 2026 draft replaces `modelContext` with `window.toolManager`, which Right Label **does not support yet**: a browser that ships only the new API registers no tools. |
 | Chrome | Origin trial (from Chrome 149). The API is `document.modelContext`; early builds used `navigator.modelContext`. |
 | Edge | Microsoft lists a WebMCP origin trial. |
 | Firefox, Safari | No support. |
@@ -38,9 +38,9 @@ if ('modelContext' in document || 'modelContext' in navigator) {
 | Tool | Does | Annotations |
 |---|---|---|
 | `studio_get_theme` | Theme name, colors per role, logo (data URLs summarized, never returned), what the host uses today per role, themeable coverage, contrast notices. | read-only, untrusted content |
-| `studio_set_colors` | `{ colors?: { primary?, secondary?, accent?, surface?, text? }, name? }`. A color string sets, `null` clears. Fires `theme-change`, so your live preview follows. Returns the updated theme and contrast notices. | |
-| `studio_reset_theme` | Discards unsaved edits (same as Reset). | |
-| `studio_save_theme` | Fires `theme-save`, exactly as the Save button. Your handler still validates and persists. | consequential: agents confirm with the user first |
+| `studio_set_colors` | `{ colors?: { primary?, secondary?, accent?, surface?, text? }, name? }`. A color string sets, `null` clears. Fires `theme-change`, so your live preview follows. Returns the updated theme and contrast notices. | modifies, untrusted content |
+| `studio_reset_theme` | Discards unsaved edits (same as Reset). | modifies, untrusted content |
+| `studio_save_theme` | Asks the person to save: the studio's status line says so, and `theme-save` fires only when they press **Save theme**. Gives up after a minute. | consequential |
 
 Logo upload is not a tool: logos go through the file picker and the logo
 safety policy ([logo-safety.md](logo-safety.md)).
@@ -49,6 +49,9 @@ safety policy ([logo-safety.md](logo-safety.md)).
 
 - Tool input is untrusted. Colors are parsed by core (no `var()`, no
   `url()`), unknown roles are rejected, and a rejected call changes nothing.
+- An agent cannot save on its own; the confirmation is a press of the studio's
+  button, not a promise by the agent. An agent that drives the mouse can still
+  press it, as it can press anything.
 - Save goes through your `theme-save` handler; server-side validation
   (`validateThemeSpec`) still applies.
 - Tools are same-origin only (no `exposedTo`). The page's CSP is unaffected:
