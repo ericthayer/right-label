@@ -14,7 +14,9 @@ name: Release
 #                Nothing is published until the registry and auth are decided
 #                (roadmap M3-2).
 #
-# Each job declares its own permissions; only publish gets id-token: write.
+# Each job declares its own permissions; only publish gets id-token: write, and
+# only its last step gets the npm token. Actions are pinned to commits, because
+# a tag can be moved to other code. Update the SHA and its comment together.
 on:
   push:
     branches: [main]
@@ -37,39 +39,39 @@ jobs:
       mode: ${{ steps.select-mode.outputs.mode }}
       publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       # No dependency cache in release jobs, to rule out cache poisoning.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - name: Select mode
         id: select-mode
-        uses: changesets/action/select-mode@v2.1.2
+        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
 
   version:
     name: Version PR
     needs: select-mode
-    if: needs.select-mode.outputs.mode == 'version'
+    if: needs.select-mode.outputs.mode == 'version' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write # push the changeset-release/main branch
       pull-requests: write # open or update the version PR
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - name: Open or update the version PR
-        uses: changesets/action/version@v2.1.2
+        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           script: pnpm run version-packages
           pr-title: "chore: version packages"
@@ -78,7 +80,7 @@ jobs:
   pack:
     name: Pack
     needs: select-mode
-    if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true'
+    if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -86,11 +88,11 @@ jobs:
     outputs:
       pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
@@ -98,14 +100,14 @@ jobs:
       - run: pnpm build
       - name: Pack the packages in the publish plan
         id: pack
-        uses: changesets/action/pack@v2.1.2
+        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
 
   publish:
     name: Publish
     needs: [select-mode, pack]
-    if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true'
+    if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Add required reviewers to this environment to make every publish wait for
@@ -116,25 +118,26 @@ jobs:
       id-token: write # npm trusted publishing (OIDC) and provenance
     env:
       NPM_CONFIG_PROVENANCE: "true"
-      # Bootstrap only. npm lets you add a trusted publisher only to a package
-      # that already exists, so the first release authenticates with an
-      # NPM_TOKEN secret (a granular token with publish rights on @right-label).
-      # Once trusted publishing is configured for every package, delete the
-      # secret: npm then authenticates through OIDC (id-token above).
-      # See docs/releasing.md.
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       # Node 24 ships npm 11, which trusted publishing needs.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - name: Publish to npm
-        uses: changesets/action/publish@v2.1.2
+        env:
+          # Bootstrap only. npm lets you add a trusted publisher only to a package
+          # that already exists, so the first release authenticates with an
+          # NPM_TOKEN secret (a granular token with publish rights on @right-label).
+          # Once trusted publishing is configured for every package, delete the
+          # secret: npm then authenticates through OIDC (id-token above).
+          # See docs/releasing.md.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}

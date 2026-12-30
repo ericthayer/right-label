@@ -49,6 +49,9 @@ requires a `text/css` response under 5 MB, and refuses loopback, private,
 link-local and other non-public addresses (checked on the address actually
 connected to). The one exception is the host of the URL you passed, so a local
 dev server keeps working. A sheet that is refused is counted as unreadable.
+These rules cover the CLI's own fetches, not the browser's: a scanned page can
+still redirect or send requests to addresses your machine can reach, as in any
+browser. Scan only apps you trust.
 
 The map is written with `"pinned": true` and without `coverage` (an auto-mode
 estimate). The review summary on stdout lists, per role, the source color, the

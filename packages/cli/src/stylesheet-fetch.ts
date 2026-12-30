@@ -37,14 +37,15 @@ for (const [network, prefix] of [
   BLOCKED.addSubnet(network, prefix, 'ipv4');
 }
 for (const [network, prefix] of [
-  ['::', 128],
-  ['::1', 128],
-  ['fc00::', 7],
-  ['fe80::', 10],
-  ['ff00::', 8],
+  // Inside 2000::/3, but they carry an IPv4 address that may be private.
+  ['2001::', 32], // Teredo
+  ['2002::', 16], // 6to4
 ] as const) {
   BLOCKED.addSubnet(network, prefix, 'ipv6');
 }
+
+const GLOBAL_UNICAST = new BlockList();
+GLOBAL_UNICAST.addSubnet('2000::', 3, 'ipv6');
 
 /** True for any address that is not plainly public. */
 export function isBlockedAddress(address: string): boolean {
@@ -53,7 +54,8 @@ export function isBlockedAddress(address: string): boolean {
   if (family !== 6) return true;
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
   if (mapped?.[1] !== undefined) return BLOCKED.check(mapped[1], 'ipv4');
-  return BLOCKED.check(address, 'ipv6');
+  // Only global unicast is public; the rest (loopback, unique local, NAT64, IPv4-compatible …) is not.
+  return !GLOBAL_UNICAST.check(address, 'ipv6') || BLOCKED.check(address, 'ipv6');
 }
 
 /** Host names as URLs spell them, so `[::1]` and `::1` compare equal. */

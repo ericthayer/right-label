@@ -38,11 +38,18 @@ export interface ThemeHeadOptions extends ThemeCssOptions {
 const ABSOLUTE = /^\s*[a-z][a-z0-9+.-]*:/i;
 const NONCE = /^[A-Za-z0-9+/_-]{1,256}={0,2}$/;
 
-/** Makes CSS text inert inside an HTML `<style>` element (`</style`, `<!--`). */
+/** `$$`, `$&`, `` $` ``, `$'`, `$1`, `$<`: patterns `String.replace` expands in a replacement string. An escaped backslash is matched to step over it. */
+const REPLACEMENT_PATTERN = /\\\\|\\?\$(?=[$&`'\d<])/g;
+
+/**
+ * Makes CSS text inert inside an HTML `<style>` element (`</style`, `<!--`),
+ * and inert as the second argument of `html.replace('</head>', …)`, where
+ * `` $` `` in a logo URL would otherwise paste the page into the style.
+ */
 function escapeForStyleElement(css: string): string {
   // `<` only ever occurs inside a quoted CSS string here (scopes and selectors
   // reject it), where the escape `\3c ` means the same character.
-  return css.replace(/</g, '\\3c ');
+  return css.replace(REPLACEMENT_PATTERN, (found) => (found === '\\\\' ? found : '\\24 ')).replace(/</g, '\\3c ');
 }
 
 function resolvable(logo: LogoReplacement, baseUrl: string | undefined): boolean {
