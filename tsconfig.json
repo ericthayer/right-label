@@ -5,6 +5,7 @@
     { "path": "packages/detect" },
     { "path": "packages/runtime" },
     { "path": "packages/cli" },
+    { "path": "packages/right-label" },
     { "path": "packages/server" },
     { "path": "packages/studio" },
     { "path": "apps/extension" },

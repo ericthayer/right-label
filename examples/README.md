@@ -27,8 +27,8 @@ Each one:
 ## Run one
 
 The examples are not part of the pnpm workspace, so their frameworks never
-enter the root install. Until the packages are on npm (roadmap M3-2) they
-install Right Label from tarballs packed from this checkout:
+enter the root install. They install Right Label from tarballs
+packed from this checkout, so they test the code here and not the last release:
 
 ```sh
 # once, from the repo root: build the packages and pack them into examples/.packs/
@@ -41,7 +41,7 @@ npm run dev
 ```
 
 Run `node examples/pack.mjs` and `npm install` again after changing a
-package. Once the packages are published, replace each `file:../.packs/…`
+package. To use the published packages instead, replace each `file:../.packs/…`
 dependency with a version and drop `core` and `detect`, which the runtime and
 server bring in themselves.
 

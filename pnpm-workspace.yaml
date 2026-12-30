@@ -4,3 +4,6 @@ packages:
   - "tools/*"
 onlyBuiltDependencies:
   - esbuild
+# The CLI's optional peer (playwright) must not be installed here: the browser
+# suites use the environment's copy, which matches the installed Chromium.
+autoInstallPeers: false

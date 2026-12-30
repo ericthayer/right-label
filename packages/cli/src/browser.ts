@@ -45,7 +45,7 @@ interface PwChromium {
 }
 
 const INSTALL_HINT =
-  'Playwright is required: npm i -D playwright && npx playwright install chromium (it is an optional peer dependency of @right-label/cli)';
+  'Playwright is required: npm i -D @right-label/cli playwright && npx playwright install chromium';
 const NETWORK_IDLE_MS = 10_000;
 const SETTLE_MS = 500;
 /** How long closing a page or the browser may take; a page stuck in a loop can block it. */

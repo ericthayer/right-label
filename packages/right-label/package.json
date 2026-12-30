@@ -1,0 +1,28 @@
+{
+  "name": "right-label",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/ericthayer/right-label.git", "directory": "packages/right-label" },
+  "homepage": "https://github.com/ericthayer/right-label#readme",
+  "bugs": "https://github.com/ericthayer/right-label/issues",
+  "publishConfig": { "access": "public" },
+  "description": "The right-label command. Runs @right-label/cli.",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "right-label": "./dist/bin.js"
+  },
+  "exports": {},
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@right-label/cli": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7"
+  }
+}

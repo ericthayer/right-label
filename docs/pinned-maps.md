@@ -12,9 +12,8 @@ right-label scan ──► review / edit ──► commit token-map.json ──�
 ```
 
 `@right-label/cli` provides both commands. It drives Chromium through
-Playwright 1.40 or later, an optional peer dependency (declared in
-`peerDependenciesMeta` only, so package managers never install a second copy
-next to the one your end-to-end tests already use):
+Playwright 1.40 or later, an optional peer dependency: package
+managers use the copy your end-to-end tests already have and never add one:
 
 ```sh
 npm i -D @right-label/cli playwright
