@@ -12,6 +12,12 @@ beforeAll(async () => {
     if (path === '/ok.css') return response.writeHead(200, { 'content-type': 'text/css; charset=utf-8' }).end('.a{color:red}');
     if (path === '/redirect.css') return response.writeHead(302, { location: '/ok.css' }).end();
     if (path === '/secret.css') return response.writeHead(200, { 'content-type': 'application/json' }).end('{"key":"s3cr3t"}');
+    if (path === '/drip.css') {
+      response.writeHead(200, { 'content-type': 'text/css' });
+      const drip = setInterval(() => response.write(' '), 20);
+      response.on('close', () => clearInterval(drip));
+      return;
+    }
     if (path === '/huge.css') {
       response.writeHead(200, { 'content-type': 'text/css' });
       return response.end('a'.repeat(5 * 1024 * 1024 + 10));
@@ -45,6 +51,11 @@ describe('createStylesheetFetcher', () => {
     await expect(fetchSheet(`http://127.0.0.1:${port}/ok.css`)).resolves.toBeNull();
     await expect(fetchSheet('http://169.254.169.254/latest/meta-data.css')).resolves.toBeNull();
     await expect(fetchSheet(`http://[::1]:${port}/ok.css`)).resolves.toBeNull();
+  });
+
+  it('gives up on a sheet that keeps dripping bytes', async () => {
+    const fetchSheet = createStylesheetFetcher([`http://127.0.0.1:${port}/`], { timeoutMs: 200 });
+    await expect(fetchSheet(`http://127.0.0.1:${port}/drip.css`)).resolves.toBeNull();
   });
 
   it('checks the resolved address, not just the name', async () => {

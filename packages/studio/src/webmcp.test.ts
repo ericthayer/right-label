@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RightLabelStudioElement } from './element.js';
 import { mount, SPEC, TOKEN_MAP } from './test-helpers.js';
 import { getModelContext, registerStudioTools, type ModelContextLike, type WebMcpTool } from './webmcp.js';
@@ -12,10 +12,10 @@ class FakeContext implements ModelContextLike {
     options?.signal?.addEventListener('abort', () => this.tools.delete(tool.name));
     return Promise.resolve();
   }
-  call(name: string, input: unknown = {}): Promise<unknown> {
+  call(name: string, input: unknown = {}, options: { readonly signal?: AbortSignal } = {}): Promise<unknown> {
     const tool = this.tools.get(name);
     if (tool === undefined) throw new Error(`no tool ${name}`);
-    return tool.execute(input, {});
+    return tool.execute(input, options);
   }
 }
 
@@ -65,7 +65,11 @@ describe('studio tools', () => {
     expect(registration.supported).toBe(true);
     expect([...context.tools.keys()]).toEqual(['studio_get_theme', 'studio_set_colors', 'studio_reset_theme', 'studio_save_theme']);
     expect(context.tools.get('studio_get_theme')?.annotations?.readOnlyHint).toBe(true);
-    expect(context.tools.get('studio_save_theme')?.annotations?.consequentialHint).toBe(true);
+    expect(context.tools.get('studio_save_theme')?.annotations).toEqual({ effectHint: 'consequential', consequentialHint: true });
+    // Every tool that returns the theme says its text is not to be trusted.
+    for (const name of ['studio_get_theme', 'studio_set_colors', 'studio_reset_theme']) {
+      expect(context.tools.get(name)?.annotations).toMatchObject({ outputTrustHint: 'untrusted', untrustedContentHint: true });
+    }
     for (const tool of context.tools.values()) expect(tool.description.length).toBeGreaterThan(20);
   });
 
@@ -115,13 +119,43 @@ describe('studio tools', () => {
     expect(studio.spec.colors.secondary).toBe('#ff0000');
   });
 
-  it('saves through theme-save so the host persists it', async () => {
+  it('saves only when the person presses Save theme', async () => {
     const { studio, context } = setup();
     await registerStudioTools(studio);
-    studio.addEventListener('theme-save', () => {
+    const saves: unknown[] = [];
+    studio.addEventListener('theme-save', (event) => {
+      saves.push((event as CustomEvent).detail);
       studio.status = 'Theme saved.';
     });
-    expect(await context.call('studio_save_theme')).toEqual({ ok: true, status: 'Theme saved.' });
+    const result = context.call('studio_save_theme');
+    await nextFrame();
+    expect(saves).toEqual([]);
+    expect(studio.status).toBe('An AI assistant asks to save this theme. Press Save theme to confirm.');
+    studio.shadowRoot?.querySelector<HTMLButtonElement>('[data-ref="save"]')?.click();
+    expect(await result).toEqual({ ok: true, status: 'Theme saved.' });
+    expect(saves).toEqual([{ spec: SPEC }]);
+  });
+
+  it('saves nothing, and clears its request, when the agent cancels or the person does not answer', async () => {
+    const { studio, context } = setup();
+    await registerStudioTools(studio);
+    const onSave = vi.fn();
+    studio.addEventListener('theme-save', onSave);
+    const controller = new AbortController();
+    const canceled = context.call('studio_save_theme', {}, { signal: controller.signal });
+    controller.abort();
+    expect(await canceled).toMatchObject({ ok: false });
+    expect(studio.status).toBe('');
+    vi.useFakeTimers();
+    try {
+      const ignored = context.call('studio_save_theme');
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(await ignored).toMatchObject({ ok: false });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(studio.status).toBe('');
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('unregisters on dispose and on abort', async () => {

@@ -6,6 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import type { PageOptions } from './args.js';
+import { withDeadline } from './deadline.js';
 import { CliError } from './errors.js';
 import { createStylesheetFetcher, type StylesheetFetcher } from './stylesheet-fetch.js';
 import {
@@ -47,6 +48,8 @@ const INSTALL_HINT =
   'Playwright is required: npm i -D playwright && npx playwright install chromium (it is an optional peer dependency of @right-label/cli)';
 const NETWORK_IDLE_MS = 10_000;
 const SETTLE_MS = 500;
+/** How long closing a page or the browser may take; a page stuck in a loop can block it. */
+const CLOSE_MS = 5_000;
 /** Rounds of fetching sheets the page asked for: its own sheets, then nested `@import`s. */
 const MAX_FETCH_ROUNDS = 6;
 /** Stylesheets fetched per page, all rounds together. */
@@ -154,9 +157,9 @@ export async function openSession(options: PageOptions, log: (line: string) => v
           throw new CliError(`${url}: "${options.wait}" did not become visible within ${options.timeoutMs} ms`);
         });
       }
-      await page.evaluate(() => document.fonts.ready.then(() => true), null);
+      // Fonts that never settle are not worth failing for; a page that never answers fails just below.
+      await withDeadline(page.evaluate(() => document.fonts.ready.then(() => true), null), Math.min(NETWORK_IDLE_MS, options.timeoutMs), () => new Error('fonts')).catch(() => undefined);
       await page.waitForTimeout(SETTLE_MS);
-      await page.addScriptTag({ content: bundle });
       // Private addresses are allowed only on the host the user named.
       const fetchOnce = createStylesheetFetcher([url]);
       const cache = new Map<string, Promise<string | null>>();
@@ -165,9 +168,15 @@ export async function openSession(options: PageOptions, log: (line: string) => v
         cache.set(href, known);
         return known;
       };
-      return await read(page, fetchSheet);
+      // One limit for everything read from the page: nothing below has a timeout of its own.
+      const limit = options.timeoutMs * 2;
+      return await withDeadline(
+        page.addScriptTag({ content: bundle }).then(() => read(page, fetchSheet)),
+        limit,
+        () => new CliError(`${url}: the page did not answer within ${limit} ms (twice --timeout)`),
+      );
     } finally {
-      await context.close();
+      await withDeadline(context.close(), CLOSE_MS, () => new Error('close')).catch(() => undefined);
     }
   }
 
@@ -193,6 +202,6 @@ export async function openSession(options: PageOptions, log: (line: string) => v
         );
         return { url, report, probe };
       }),
-    close: () => browser.close(),
+    close: () => withDeadline(browser.close(), CLOSE_MS, () => new Error('close')).catch(() => undefined),
   };
 }
