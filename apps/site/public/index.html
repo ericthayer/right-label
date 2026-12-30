@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Right Label: your customers' brand on your product, without a fork</title>
-<meta name="description" content="Right Label swaps the logo and brand colours of any running web app, in any framework, without a rebuild. Live demo and project status.">
+<meta name="description" content="Right Label swaps the logo and brand colors of any running web app, in any framework, without a rebuild. Live demo and project status.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./styles.css">
@@ -32,9 +32,9 @@
 
 <main id="main">
   <section class="hero wrap" id="top" aria-labelledby="hero-title">
-    <p class="eyebrow">White labelling for any web app</p>
+    <p class="eyebrow">White labeling for any web app</p>
     <h1 id="hero-title">Your customers' brand.<br>Your product. No fork.</h1>
-    <p class="lede">Right Label puts each customer's logo and brand colours on a running web app, in any framework, without a rebuild. Fonts, layout and behaviour stay exactly as you shipped them.</p>
+    <p class="lede">Right Label puts each customer's logo and brand colors on a running web app, in any framework, without a rebuild. Fonts, layout and behavior stay exactly as you shipped them.</p>
     <div class="cta">
       <a class="btn btn-primary" href="#demo">Try the live demo</a>
       <a class="btn" href="#how">How it works</a>
@@ -86,18 +86,18 @@
       <li class="card"><h3>Refactor to design tokens first</h3><p>Months of design system work before the first customer sees a logo.</p></li>
       <li class="card"><h3>Build per tenant</h3><p>A build and deploy for each customer, and a support matrix to match.</p></li>
     </ul>
-    <p class="pull">Right Label is a layer on top: it reads the CSS your app already ships and overrides colour and logos only. Nothing in your codebase has to change first.</p>
+    <p class="pull">Right Label is a layer on top: it reads the CSS your app already ships and overrides color and logos only. Nothing in your codebase has to change first.</p>
   </section>
 
   <section class="wrap how" id="how" aria-labelledby="how-title">
     <div class="section-head">
       <h2 id="how-title">How it works</h2>
-      <p>A theme holds brand intent only: colours by role, logos by slot. A token map says where your app keeps those. Compile one onto the other and apply.</p>
+      <p>A theme holds brand intent only: colors by role, logos by slot. A token map says where your app keeps those. Compile one onto the other and apply.</p>
     </div>
     <ol class="steps">
-      <li class="step"><span class="step-n">1</span><h3>Detect</h3><p>Reads the live page's stylesheets to find which variables and hard-coded colours carry the brand, and where the logo sits.</p></li>
+      <li class="step"><span class="step-n">1</span><h3>Detect</h3><p>Reads the live page's stylesheets to find which variables and hard-coded colors carry the brand, and where the logo sits.</p></li>
       <li class="step"><span class="step-n">2</span><h3>Map</h3><p>Records that as a token map. Auto mode detects on every load; pinned mode uses a map you review and commit.</p></li>
-      <li class="step"><span class="step-n">3</span><h3>Compile</h3><p>Turns the customer's theme into an override sheet limited to colour, with text contrast checked and fixed to WCAG AA.</p></li>
+      <li class="step"><span class="step-n">3</span><h3>Compile</h3><p>Turns the customer's theme into an override sheet limited to color, with text contrast checked and fixed to WCAG AA.</p></li>
       <li class="step"><span class="step-n">4</span><h3>Apply</h3><p>Adds one stylesheet and swaps the logo in CSS. <code>remove()</code> puts the page back exactly as it was.</p></li>
     </ol>
     <div class="code-pair">
@@ -126,7 +126,7 @@
       <div class="stat"><dt>Logos on the wrong element</dt><dd>0</dd></div>
       <div class="stat"><dt>Runtime, pinned mode</dt><dd>11.5<small> KB gzip</small></dd></div>
     </dl>
-    <p class="honest"><strong>9 of 24 pass every check. The other 15 pass with warnings:</strong> mostly brand colours on a page that the detected map does not reach yet (colours set inline or in CSS-in-JS), and a few sites with no header logo to swap. Closing those gaps is the next milestone. A held-out set of 6 sites we did not tune for: 2 pass, 4 warn, 0 fail.</p>
+    <p class="honest"><strong>9 of 24 pass every check. The other 15 pass with warnings:</strong> mostly brand colors on a page that the detected map does not reach yet (colors set inline or in CSS-in-JS), and a few sites with no header logo to swap. Closing those gaps is the next milestone. A held-out set of 6 sites we did not tune for: 2 pass, 4 warn, 0 fail.</p>
     <ul class="chips" aria-label="UI libraries in the test set">
       <li>shadcn/ui</li><li>MUI</li><li>Ant Design</li><li>Angular Material</li><li>PrimeNG</li><li>PrimeVue</li><li>Vuetify</li><li>Bootstrap</li><li>Chakra UI</li><li>Mantine</li><li>Radix Themes</li><li>Carbon</li><li>Tailwind</li><li>daisyUI</li><li>GOV.UK Frontend</li><li>Plain CSS</li>
     </ul>
@@ -139,7 +139,7 @@
     </div>
     <ul class="cards">
       <li class="card"><h3>Runtime</h3><p><code>&lt;right-label-theme&gt;</code> applies a theme in the browser, in auto or pinned mode.</p></li>
-      <li class="card"><h3>Studio</h3><p>The theme editor above: colours, logo upload, contrast checks. Embeds in your settings page.</p></li>
+      <li class="card"><h3>Studio</h3><p>The theme editor above: colors, logo upload, contrast checks. Embeds in your settings page.</p></li>
       <li class="card"><h3>First paint</h3><p>Renders the theme into the first HTML response, so customers never see your brand flash first.</p></li>
       <li class="card"><h3>CLI</h3><p><code>scan</code> writes a reviewed token map; <code>check</code> fails CI when a release breaks it.</p></li>
       <li class="card"><h3>Chrome extension</h3><p>Themes any URL from a side panel, for sales demos and quick checks.</p></li>
@@ -163,7 +163,7 @@
         <h3>Not yet</h3>
         <ul class="ticks open">
           <li>Validated on one of our production apps</li>
-          <li>Brand colours set inline or in CSS-in-JS</li>
+          <li>Brand colors set inline or in CSS-in-JS</li>
           <li>Published packages and a hosted theme service</li>
         </ul>
       </div>

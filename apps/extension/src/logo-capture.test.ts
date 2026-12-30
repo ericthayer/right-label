@@ -46,7 +46,7 @@ describe('captureHeaderLogo', () => {
     expect(await captureHeaderLogo(document, mapWith(imgSlot), huge)).toBe('https://cdn.test/logo.png');
   });
 
-  it('serialises an inline SVG logo', async () => {
+  it('serializes an inline SVG logo', async () => {
     document.body.innerHTML = '<header><svg id="logo" viewBox="0 0 10 10"><rect width="10" height="10"/></svg></header>';
     const slot: LogoSlot = { ...imgSlot, technique: 'inline-svg' };
     const src = await captureHeaderLogo(document, mapWith(slot), fetchReturning('', 'image/png'));

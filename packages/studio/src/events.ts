@@ -4,7 +4,7 @@ import type { ThemeSpec } from '@right-label/core';
 export type ThemeChangeEvent = CustomEvent<{ readonly spec: ThemeSpec }>;
 /** Fired when the user commits. The host persists the spec. */
 export type ThemeSaveEvent = CustomEvent<{ readonly spec: ThemeSpec }>;
-/** Fired by the Export button. The host serialises or downloads the spec. */
+/** Fired by the Export button. The host serializes or downloads the spec. */
 export type ThemeExportEvent = CustomEvent<{ readonly spec: ThemeSpec }>;
 /**
  * Fired by "Capture from site" (shown only when the host sets `canCapture`).

@@ -25,7 +25,7 @@ import { findTenant, TENANTS } from './tenants';
       <h1>{{ current()?.label }} workspace</h1>
       @if (current()?.spec) {
         <p>
-          This page is branded with the tenant’s theme from its first frame: the prerendered HTML carries the colours
+          This page is branded with the tenant’s theme from its first frame: the prerendered HTML carries the colors
           and logo, then the runtime takes over and updates them in place when you switch workspace.
         </p>
       } @else {

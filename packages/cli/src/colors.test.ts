@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { colorsIn, hexOf, includesColor, sameColor } from './colors.js';
 
 describe('colorsIn', () => {
-  it('finds every colour in a composite value', () => {
+  it('finds every color in a composite value', () => {
     expect(colorsIn('0 1px 2px rgb(29, 78, 216), inset 0 0 0 1px #fff')).toEqual(['#1d4ed8', '#ffffff']);
     expect(colorsIn('linear-gradient(90deg, hsl(221 83% 53%), oklch(0.6 0.2 260 / 50%))')).toHaveLength(2);
   });
@@ -10,7 +10,7 @@ describe('colorsIn', () => {
     const [color] = colorsIn('221 83% 53%');
     expect(sameColor(color ?? '', '#2563eb')).toBe(true);
   });
-  it('ignores values without colours', () => {
+  it('ignores values without colors', () => {
     expect(colorsIn('var(--primary)')).toEqual([]);
     expect(colorsIn('1px solid')).toEqual([]);
   });

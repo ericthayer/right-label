@@ -47,7 +47,7 @@ const harDirArg = argv.includes('--har-dir') ? argv[argv.indexOf('--har-dir') + 
 const harRoot = harDirArg || process.env.RIGHT_LABEL_CORPUS_HARS || '';
 const harDir = harRoot ? path.join(path.resolve(harRoot), listName) : path.join(outDir, 'har');
 
-/** @type {{ id: string, url: string, library: string, kind: string, notes: string, expect?: { notBrand?: { colours: string[], why: string } } }[]} */
+/** @type {{ id: string, url: string, library: string, kind: string, notes: string, expect?: { notBrand?: { colors: string[], why: string } } }[]} */
 const sites = JSON.parse(readFileSync(sitesPath, 'utf8')).filter((/** @type {any} */ s) => !only || only.has(s.id));
 const THEME_COLORS = { primary: '#E8590C', secondary: '#1F3A5F', accent: '#0F766E' };
 const SAMPLE = 1500;
@@ -99,7 +99,7 @@ const toRgb = (/** @type {string} */ h) => [1, 3, 5].map((i) => parseInt(h.slice
 function score(/** @type {any} */ map, /** @type {any} */ snaps, /** @type {(typeof sites)[number]} */ site) {
   const roles = ['primary', 'secondary', 'accent'].map((r) => map.roles[r]).filter(Boolean);
   const sources = roles.map((b) => toRgb(b.source));
-  const notBrand = (site.expect?.notBrand?.colours ?? []).map(toRgb);
+  const notBrand = (site.expect?.notBrand?.colors ?? []).map(toRgb);
   return { ...compare({ ...snaps, theme: themeRgb, mapped: mappedHexes(map), sources, notBrand }), foreignLogo: foreignLogoSwaps(snaps.logoPaint) };
 }
 

@@ -167,7 +167,7 @@ const layoutOf = (page) =>
       }),
     ),
   );
-/** Every colour-ish computed value of every element, for exact restore checks. */
+/** Every color-ish computed value of every element, for exact restore checks. */
 const paintOf = (page) =>
   page.evaluate(() => {
     const props = ['color', 'background-color', 'background-image', 'background-size', 'border-top-color', 'border-bottom-color', 'outline-color', 'text-decoration-color', 'box-shadow', 'fill', 'content', 'object-fit', 'width', 'height', 'display', 'opacity'];
@@ -223,16 +223,16 @@ try {
     same('hard-coded background changed (shorthand `background`)', await css(page, '#primary', 'background-color'), ROSE_RGB);
     const hover = await css(page, '#primary', 'border-top-color');
     check('ramp literal (#1d4ed8 border) changed', hover !== 'rgb(29, 78, 216)', hover);
-    same('box-shadow: brand colour changed, alpha kept, neutral shadow kept', await css(page, '#primary', 'box-shadow'), 'rgba(225, 29, 72, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.1) 0px 0px 0px 1px inset');
+    same('box-shadow: brand color changed, alpha kept, neutral shadow kept', await css(page, '#primary', 'box-shadow'), 'rgba(225, 29, 72, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.1) 0px 0px 0px 1px inset');
     const hero = await css(page, '.hero', 'background-image');
     check('gradient: brand stops changed, red stop and url() kept', hero.startsWith(`linear-gradient(90deg, ${ROSE_RGB} 0%, `) && hero.includes('rgb(220, 38, 38) 100%)') && hero.includes(`url("${origin}/logo.svg")`), hero);
     same('@media (min-width) rule changed', await css(page, '.banner', 'background-color'), ROSE_RGB);
     same('header border (shorthand `border-bottom`) changed', await css(page, 'header', 'border-bottom-color'), ROSE_RGB);
     same('!important declaration changed', await css(page, '.link', 'color'), ROSE_RGB);
     same('named @layer rule changed', await css(page, '.layered-only', 'color'), ROSE_RGB);
-    same('layer order kept: unlayered grey still beats layered brand', await css(page, '.layered.plain', 'color'), 'rgb(107, 114, 128)');
+    same('layer order kept: unlayered gray still beats layered brand', await css(page, '.layered.plain', 'color'), 'rgb(107, 114, 128)');
     same('non-brand: error red text unchanged', await css(page, '.error', 'color'), 'rgb(220, 38, 38)');
-    same('non-brand: muted grey text unchanged', await css(page, '.muted', 'color'), 'rgb(107, 114, 128)');
+    same('non-brand: muted gray text unchanged', await css(page, '.muted', 'color'), 'rgb(107, 114, 128)');
     same('non-brand: body text unchanged', await css(page, 'body', 'color'), 'rgb(17, 24, 39)');
     same('cascade order kept: .btn.btn-danger still red', await css(page, '#danger', 'background-color'), 'rgb(220, 38, 38)');
     same('cascade order kept: .btn.btn-danger border still dark red', await css(page, '#danger', 'border-top-color'), 'rgb(185, 28, 28)');
@@ -268,7 +268,7 @@ try {
 
     // update
     await page.evaluate((spec) => window.theme.update(spec), GREEN);
-    same('update(): hard-coded colour follows the new spec', await css(page, '#primary', 'background-color'), 'rgb(22, 163, 74)');
+    same('update(): hard-coded color follows the new spec', await css(page, '#primary', 'background-color'), 'rgb(22, 163, 74)');
     same('update(): media rule follows', await css(page, '.banner', 'background-color'), 'rgb(22, 163, 74)');
     same('update(): still exactly one adopted sheet', await page.evaluate(() => document.adoptedStyleSheets.length), 1);
     same('update(): favicon restored when the new spec has none', await page.getAttribute('link[rel="icon"]', 'href'), 'favicon.svg');
@@ -285,7 +285,7 @@ try {
     same('hostile theme: javascript: favicon rejected', await page.getAttribute('link[rel="icon"]', 'href'), 'favicon.svg');
     same('hostile theme: alt is inert text', await page.evaluate(() => document.querySelectorAll('img').length), 1);
     same('hostile theme: fonts and boxes byte-identical', await layoutOf(page), layout0);
-    same('hostile theme: invalid colour ignored, brand blue back', await css(page, '#primary', 'background-color'), BLUE_RGB);
+    same('hostile theme: invalid color ignored, brand blue back', await css(page, '#primary', 'background-color'), BLUE_RGB);
 
     // remove
     await page.evaluate((spec) => window.theme.update(spec), ROSE);
@@ -293,9 +293,9 @@ try {
       window.theme.remove();
       window.theme.remove();
     });
-    same('remove(): every computed colour/logo value restored exactly', await paintOf(page), paint0);
+    same('remove(): every computed color/logo value restored exactly', await paintOf(page), paint0);
     same('remove(): fonts and boxes restored exactly', await layoutOf(page), layout0);
-    same('remove(): DOM serialisation identical to before', await page.content(), html0);
+    same('remove(): DOM serialization identical to before', await page.content(), html0);
     same('remove(): logo pixels restored', await shot(page, 'img.logo'), logoShot0);
     same('remove(): inline-svg pixels restored', await shot(page, 'svg.mark'), markShot0);
     await page.evaluate(() => {
@@ -451,7 +451,7 @@ try {
         console.log(`INFO  auto ${path}: detected ${JSON.stringify(outcome.tokenMap).slice(0, 900)}`);
         same(`auto ${path}: primary button themed`, await css(page, '#primary', 'background-color'), ROSE_RGB);
         same(`auto ${path}: error red unchanged`, await css(page, '.error', 'color'), 'rgb(220, 38, 38)');
-        same(`auto ${path}: muted grey unchanged`, await css(page, '.muted', 'color'), 'rgb(107, 114, 128)');
+        same(`auto ${path}: muted gray unchanged`, await css(page, '.muted', 'color'), 'rgb(107, 114, 128)');
         same(`auto ${path}: fonts and boxes byte-identical`, await layoutOf(page), layout0);
         await page.evaluate(() => window.theme.remove());
         same(`auto ${path}: remove() restores everything`, await paintOf(page), paint0);

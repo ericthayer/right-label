@@ -1,6 +1,6 @@
 /* Right Label preview site. Palette and type from the studio's approved tokens
    (packages/studio/src/tokens.ts, DARK): the chrome stays monochrome so the
-   customer colours in the demo are the only colour on the page. */
+   customer colors in the demo are the only color on the page. */
 :root {
   --ground: #0E1014;
   --panel: #16191F;

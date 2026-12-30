@@ -48,13 +48,13 @@ describe('noticeCopy', () => {
     ...patch,
   });
 
-  it('writes the design copy for a corrected on-colour', () => {
+  it('writes the design copy for a corrected on-color', () => {
     expect(noticeCopy([warning({})], TOKEN_MAP).fixed).toEqual([
       'White button text on Primary was 3.4:1. Labels now use dark text at 5.8:1.',
     ]);
   });
 
-  it('tells text-on-surface apart from an on-colour pair', () => {
+  it('tells text-on-surface apart from an on-color pair', () => {
     const copy = noticeCopy(
       [warning({ role: 'text', foreground: '#777777', background: '#ffffff', ratio: 4.48, fixed: false })],
       TOKEN_MAP,

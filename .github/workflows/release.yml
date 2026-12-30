@@ -116,6 +116,13 @@ jobs:
       id-token: write # npm trusted publishing (OIDC) and provenance
     env:
       NPM_CONFIG_PROVENANCE: "true"
+      # Bootstrap only. npm lets you add a trusted publisher only to a package
+      # that already exists, so the first release authenticates with an
+      # NPM_TOKEN secret (a granular token with publish rights on @right-label).
+      # Once trusted publishing is configured for every package, delete the
+      # secret: npm then authenticates through OIDC (id-token above).
+      # See docs/releasing.md.
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:

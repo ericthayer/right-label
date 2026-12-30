@@ -1,4 +1,4 @@
-/** Styles for the logo, colour and notice sections. */
+/** Styles for the logo, color and notice sections. */
 export const SECTION_CSS = `
 .section { display: flex; flex-direction: column; gap: 12px; padding: 20px var(--_pad) 8px; }
 .h {
@@ -33,7 +33,7 @@ export const SECTION_CSS = `
 .logo-actions { display: flex; gap: 8px; }
 .logo-actions .btn { flex: 1 1 0; min-width: 0; }
 
-/* Colours */
+/* Colors */
 .rows { display: flex; flex-direction: column; overflow: hidden; }
 .row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;

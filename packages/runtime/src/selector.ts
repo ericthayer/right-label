@@ -1,5 +1,5 @@
 /**
- * Selector-list surgery for the override sheet. Works on browser-serialised
+ * Selector-list surgery for the override sheet. Works on browser-serialized
  * selector text only, and only ever splits it or wraps parts of it in
  * `:not(:where(…))`, so it adds no specificity and no new selector syntax.
  */

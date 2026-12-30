@@ -1,4 +1,4 @@
-/** The colour list: one row per role, each a swatch pair, label and hex field. */
+/** The color list: one row per role, each a swatch pair, label and hex field. */
 import { COLOR_ROLES, type ColorRole, type ThemeSpec, type TokenMap } from '@right-label/core';
 import {
   detectionOf,
@@ -115,7 +115,7 @@ export class ColorRows {
 
     const label = ROLE_LABELS[role];
     refs.current.style.backgroundColor = host ?? '';
-    // The "current" swatch is the only place the host's colour shows once the role is set, so name it.
+    // The "current" swatch is the only place the host's color shows once the role is set, so name it.
     if (host === null) {
       refs.current.removeAttribute('aria-label');
       refs.current.setAttribute('aria-hidden', 'true');

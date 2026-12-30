@@ -1,16 +1,16 @@
-/** Colour value helpers on top of core's parser. Pure. */
+/** Color value helpers on top of core's parser. Pure. */
 import { clampToGamut, parseColor, toHex, type Oklch } from '@right-label/core';
 import type { ParsedColor } from './model.js';
 
-/** Below this OKLCH chroma a colour is a grey for ramp purposes: its hue is noise. */
+/** Below this OKLCH chroma a color is a gray for ramp purposes: its hue is noise. */
 export const MIN_RAMP_CHROMA = 0.04;
-/** Maximum OKLCH hue distance, in degrees, between a role colour and its ramp. */
+/** Maximum OKLCH hue distance, in degrees, between a role color and its ramp. */
 export const RAMP_HUE_TOLERANCE = 12;
 
 const CACHE_LIMIT = 4000;
 const cache = new Map<string, ParsedColor | null>();
 
-/** Parses a complete CSS colour. Null for non-colours and for fully transparent colours. */
+/** Parses a complete CSS color. Null for non-colors and for fully transparent colors. */
 export function parseCssColor(input: string): ParsedColor | null {
   const text = input.trim().toLowerCase();
   if (text === '' || text.length > 200) return null;
@@ -38,7 +38,7 @@ const TRIPLET = new RegExp(
 
 /**
  * Rewrites bare channels (`222.2 47.4% 11.2%`, `59 130 246`, `59, 130, 246`,
- * `0.62 0.19 259`) as a full colour string. Null when the value is not a triplet.
+ * `0.62 0.19 259`) as a full color string. Null when the value is not a triplet.
  */
 export function channelTripletToCss(value: string, name = ''): string | null {
   const m = TRIPLET.exec(value.trim().toLowerCase());
@@ -77,7 +77,7 @@ export function lightDarkLight(value: string): string | null {
   return null;
 }
 
-/** Parses a custom property value: a full colour, a bare channel triplet or `light-dark()`. */
+/** Parses a custom property value: a full color, a bare channel triplet or `light-dark()`. */
 export function parseVariableColor(value: string, name = ''): ParsedColor | null {
   const light = lightDarkLight(value);
   if (light !== null) return parseVariableColor(light, name);
@@ -89,7 +89,7 @@ export function parseVariableColor(value: string, name = ''): ParsedColor | null
 }
 
 const COLOR_FUNCTIONS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'oklch', 'oklab', 'color']);
-/** Frequent non-colour identifiers, skipped before asking the colour parser. */
+/** Frequent non-color identifiers, skipped before asking the color parser. */
 const NOT_COLORS = new Set([
   'none', 'solid', 'inset', 'to', 'top', 'right', 'bottom', 'left', 'center', 'at', 'in', 'from',
   'transparent', 'currentcolor', 'inherit', 'initial', 'unset', 'revert', 'auto', 'important',
@@ -108,7 +108,7 @@ export function closingParen(text: string, open: number): number {
 }
 
 /**
- * Hard-coded colours in a declaration value, including those inside gradients
+ * Hard-coded colors in a declaration value, including those inside gradients
  * and shadows. `var()` and `url()` contents are skipped.
  */
 export function extractColors(value: string): ParsedColor[] {
@@ -162,13 +162,13 @@ export function isChromatic(color: Oklch, min = MIN_RAMP_CHROMA): boolean {
 }
 
 /**
- * Share of the most chroma sRGB can show at a colour's lightness and hue
- * below which it reads as a tinted grey (Tailwind slate, MUI blue-grey,
- * Carbon cool grey sit at 0.1 to 0.32; brand colours and their light tints
+ * Share of the most chroma sRGB can show at a color's lightness and hue
+ * below which it reads as a tinted gray (Tailwind slate, MUI blue-gray,
+ * Carbon cool gray sit at 0.1 to 0.32; brand colors and their light tints
  * at 0.5 and above).
  */
 export const MIN_SATURATION = 0.35;
-/** Near-black colours need this much chroma to read as a hue (`#020617` does not). */
+/** Near-black colors need this much chroma to read as a hue (`#020617` does not). */
 const DARK_LIGHTNESS = 0.25;
 const DARK_MIN_CHROMA = 0.06;
 
@@ -187,8 +187,8 @@ export function saturation(color: Oklch): number {
 }
 
 /**
- * True when a colour reads as a hue rather than a grey: enough chroma, not a
- * near-black, and not a tinted grey. Only such colours can carry a brand
+ * True when a color reads as a hue rather than a gray: enough chroma, not a
+ * near-black, and not a tinted gray. Only such colors can carry a brand
  * ramp or join one by value.
  */
 export function isBrandChromatic(color: Oklch): boolean {
@@ -198,7 +198,7 @@ export function isBrandChromatic(color: Oklch): boolean {
 }
 
 /**
- * The opaque colour a translucent one paints over `backdrop` (white when
+ * The opaque color a translucent one paints over `backdrop` (white when
  * unknown), mixed in OKLab. `--slate-a1: #00005503` is a near-white, not a blue.
  */
 export function composite(color: Oklch, backdrop: Oklch | null = null): Oklch {
@@ -213,7 +213,7 @@ export function composite(color: Oklch, backdrop: Oklch | null = null): Oklch {
   return { l: alpha * color.l + (1 - alpha) * under.l, c, h, alpha: 1 };
 }
 
-/** True when `color` belongs to the hue ramp of `source`. Greys and tinted greys never do. */
+/** True when `color` belongs to the hue ramp of `source`. Grays and tinted grays never do. */
 export function inRamp(color: Oklch, source: Oklch): boolean {
   return (
     isBrandChromatic(color) && isBrandChromatic(source) && hueDistance(color.h, source.h) <= RAMP_HUE_TOLERANCE

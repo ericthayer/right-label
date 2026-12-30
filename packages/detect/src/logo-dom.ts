@@ -179,7 +179,7 @@ function backgroundImageOf(element: Element): boolean {
 /**
  * What the host calls itself on a banner image it names as its logo
  * (`<img class="logo" alt="Acme">` gives "Acme"). The page title often does
- * not say, and a second mark beside the logo is labelled with the same name.
+ * not say, and a second mark beside the logo is labeled with the same name.
  */
 function bannerLogoLabels(root: Document): string[] {
   return queryAll(root, BANNER_IMAGES)

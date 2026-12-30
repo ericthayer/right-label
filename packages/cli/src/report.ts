@@ -16,7 +16,7 @@ export function summarize(findings: readonly Finding[], urls: readonly string[],
   return { ok: errors === 0 && (!strict || warnings === 0), errors, warnings, urls, map, findings };
 }
 
-/** Plain text, one line per finding, no colour codes (CI logs). */
+/** Plain text, one line per finding, no color codes (CI logs). */
 export function formatCheck(summary: CheckSummary): string {
   const lines = [`right-label check: ${summary.map} against ${summary.urls.length} page(s)`];
   for (const finding of summary.findings) {

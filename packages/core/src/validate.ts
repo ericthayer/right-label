@@ -88,7 +88,7 @@ function isLogoSlot(value: unknown): value is LogoSlot {
 
 /**
  * Structural check for an untrusted token map (network, messaging, upload).
- * It proves the shape only: names, scopes, selectors and colours are still
+ * It proves the shape only: names, scopes, selectors and colors are still
  * vetted where they are used (`compileTheme`, the runtime).
  */
 export function isTokenMap(value: unknown): value is TokenMap {

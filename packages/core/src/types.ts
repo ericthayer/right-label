@@ -17,7 +17,7 @@ export const SERVER_STYLE_ATTRIBUTE = 'data-right-label-ssr';
  */
 export const HEADER_LANDMARK = 'header,[role="banner"]';
 
-/** Semantic colour slots a brand can set. Deliberately few. */
+/** Semantic color slots a brand can set. Deliberately few. */
 export const COLOR_ROLES = ['primary', 'secondary', 'accent', 'surface', 'text'] as const;
 export type ColorRole = (typeof COLOR_ROLES)[number];
 
@@ -25,7 +25,7 @@ export const LOGO_SLOT_KINDS = ['header', 'favicon', 'other'] as const;
 export type LogoSlotKind = (typeof LOGO_SLOT_KINDS)[number];
 
 /**
- * The only CSS properties the emitter may write. Fonts, layout and behaviour
+ * The only CSS properties the emitter may write. Fonts, layout and behavior
  * are out of scope by construction, not by convention.
  */
 export const COLOR_PROPERTIES = [
@@ -61,7 +61,7 @@ export interface LogoAsset {
    * `data:image/(png|jpeg|gif|webp|svg+xml)` URL (`logoSrcProblem`);
    * `compileTheme` drops any other. Content rules (≤ `MAX_LOGO_BYTES`,
    * rasters ≤ `MAX_LOGO_DIMENSION` px, SVG passing `isSafeSvg`) are enforced
-   * where a spec is accepted: the studio sanitises uploads (`sanitizeSvg`),
+   * where a spec is accepted: the studio sanitizes uploads (`sanitizeSvg`),
    * and a store should run `validateThemeSpec`. See docs/logo-safety.md.
    */
   readonly src: string;
@@ -75,12 +75,12 @@ export interface LogoAsset {
 export interface ThemeSpec {
   readonly version: typeof SCHEMA_VERSION;
   readonly name: string;
-  /** Any CSS colour string; normalised by core. */
+  /** Any CSS color string; normalized by core. */
   readonly colors: Partial<Record<ColorRole, string>>;
   readonly logos: Partial<Record<LogoSlotKind, LogoAsset>>;
 }
 
-/** A CSS custom property that carries a role's colour on the host. */
+/** A CSS custom property that carries a role's color on the host. */
 export interface VariableBinding {
   /** e.g. `--primary` */
   readonly name: string;
@@ -89,19 +89,19 @@ export interface VariableBinding {
   /** Declared value as authored on the host. */
   readonly value: string;
   /**
-   * Set when the variable holds one channel of an HSL colour split over
+   * Set when the variable holds one channel of an HSL color split over
    * sibling variables (Bulma's `--bulma-primary-h`, `-s`, `-l`, used as
    * `hsl(var(--x-h), var(--x-s), var(--x-l))`). The siblings share a scope and
    * a name stem; `compileTheme` re-declares all three or none. Optional: maps
-   * without it hold only whole colours and channel triplets.
+   * without it hold only whole colors and channel triplets.
    */
   readonly channel?: 'h' | 's' | 'l';
   /**
    * Set when `scope` is not where the host declares the variable but a rule
    * that paints with it: Right Label re-declares the variable there so only
    * what that rule paints changes. `hostScope` is the selector the host
-   * declares it on, with `value`. Detect places a grey primary's variables
-   * this way (shadcn's black `--primary` is also its heading colour).
+   * declares it on, with `value`. Detect places a gray primary's variables
+   * this way (shadcn's black `--primary` is also its heading color).
    * `compileTheme` ignores it; `right-label check` looks the variable up
    * here instead of at `scope`. Optional: maps without it are unchanged.
    */
@@ -110,19 +110,19 @@ export interface VariableBinding {
 
 /** How one role is expressed on the host today. */
 export interface RoleBinding {
-  /** The host's current colour for this role, as a canonical hex string. */
+  /** The host's current color for this role, as a canonical hex string. */
   readonly source: string;
   /** Tier 1: variables to re-declare. */
   readonly variables: readonly VariableBinding[];
-  /** Tier 2: hard-coded colours in the same ramp, as canonical hex strings. */
+  /** Tier 2: hard-coded colors in the same ramp, as canonical hex strings. */
   readonly literals: readonly string[];
-  /** Colour the host places on top of this role (e.g. button text), canonical hex. */
+  /** Color the host places on top of this role (e.g. button text), canonical hex. */
   readonly foreground?: string;
   /** Variables that carry `foreground`, when the host has them. */
   readonly foregroundVariables?: readonly VariableBinding[];
   /**
-   * Where the host writes this role's colours as text: `text` (a colour of
-   * the role's ramp) on `background` (the colour behind it), canonical hex,
+   * Where the host writes this role's colors as text: `text` (a color of
+   * the role's ramp) on `background` (the color behind it), canonical hex,
    * heaviest first. Only pairs readable on the host (>= 3:1) are listed.
    * `compileTheme` checks each pair after mapping and, in `fix` mode, moves
    * the role's target to the nearest shade that keeps them readable (a
@@ -166,7 +166,7 @@ export interface LogoSlot {
 }
 
 /**
- * How a host app expresses colour and where its logos live. Produced by
+ * How a host app expresses color and where its logos live. Produced by
  * `detect` on every load (auto mode) or committed by the app owner (pinned).
  */
 export interface TokenMap {
@@ -174,7 +174,7 @@ export interface TokenMap {
   readonly pinned: boolean;
   readonly roles: Partial<Record<ColorRole, RoleBinding>>;
   readonly logoSlots: readonly LogoSlot[];
-  /** Share of coloured surface the map controls, 0 to 1. Auto mode only. */
+  /** Share of colored surface the map controls, 0 to 1. Auto mode only. */
   readonly coverage?: number;
 }
 
@@ -184,7 +184,7 @@ export interface LogoReplacement {
 }
 
 export interface ContrastWarning {
-  /** Role whose new colour caused the failing pair. */
+  /** Role whose new color caused the failing pair. */
   readonly role: ColorRole;
   /** The failing pair as canonical hex strings, before any fix. */
   readonly foreground: string;
@@ -200,7 +200,7 @@ export interface CompiledTheme {
   /** Tier 1 stylesheet text: custom property re-declarations only. */
   readonly css: string;
   /**
-   * Tier 2 colour table, host colour to themed colour, both canonical hex.
+   * Tier 2 color table, host color to themed color, both canonical hex.
    * The runtime rewrites matching declarations found in the live CSSOM, so no
    * host selector is ever stored in a theme.
    */

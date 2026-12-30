@@ -6,7 +6,7 @@ const CONTROL = /[\u0000-\u001f\u007f\u2028\u2029]/;
 const UNSAFE = /[{};<@]|\/\*|\*\//;
 /**
  * Not accepted behind a single backslash either. `\{` is valid CSS, but tools
- * that scan for braces or `</style` without tokenising would misread it; the
+ * that scan for braces or `</style` without tokenizing would misread it; the
  * hex forms (`\7b `, `\3c `) say the same thing without the raw character.
  */
 const NEVER_RAW = /[{};<]/;

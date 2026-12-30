@@ -4,6 +4,7 @@
  */
 import type { ThemeSpec, TokenMap } from '@right-label/core';
 import type { RightLabelStudioElement } from '@right-label/studio';
+import { hasModelContext } from './webmcp-support.js';
 
 export interface StudioPanelOptions {
   readonly slot: HTMLElement;
@@ -38,4 +39,9 @@ export async function mountStudio(options: StudioPanelOptions): Promise<void> {
     studio.status = 'Saved for this demo only. Nothing leaves your browser.';
   });
   options.slot.append(studio);
+  // Agents edit the theme through the same editor the visitor sees.
+  if (hasModelContext()) {
+    const { registerStudioTools } = await import('@right-label/studio/webmcp');
+    await registerStudioTools(studio);
+  }
 }

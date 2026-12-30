@@ -13,7 +13,7 @@ const tenant = computed(() => findTenant(route.params.tenant));
   <main>
     <h1>{{ tenant?.label }} workspace</h1>
     <p v-if="tenant?.spec">
-      This page is branded with the tenant’s theme from its first frame: the server renders the colours and logo, then
+      This page is branded with the tenant’s theme from its first frame: the server renders the colors and logo, then
       the runtime takes over and updates them in place when you switch workspace.
     </p>
     <p v-else>This workspace has no theme, so it shows the vendor’s own brand.</p>

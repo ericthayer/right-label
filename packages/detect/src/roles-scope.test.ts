@@ -14,7 +14,7 @@ const buttons = (background: string, text: string, n = 2): ReturnType<typeof sam
   Array.from({ length: n }, () => sample({ background, backgroundArea: 4000, text, textArea: 800, textBackground: background, interactive: true }));
 
 describe('named scales that are not the role ramp', () => {
-  it('leave a tinted-grey scale named for a chromatic role unbound', () => {
+  it('leave a tinted-gray scale named for a chromatic role unbound', () => {
     const report = analyze({
       rules: [
         rule(':root', {
@@ -34,7 +34,7 @@ describe('named scales that are not the role ramp', () => {
     expect(report.binding.offHueNamed).toContain('--docs-palette-secondary-600@:root');
   });
 
-  it('ignore a role colour declared only in a theme scope the page does not use', () => {
+  it('ignore a role color declared only in a theme scope the page does not use', () => {
     const { roles } = analyze({
       rules: [rule(':root', { '--primary': '#171717', '--accent': '#f5f5f5' }), rule('.theme-blue', { '--accent': '#0a0c56' })],
       samples: [...page, ...buttons('rgb(23, 23, 23)', 'rgb(250, 250, 250)')],
@@ -45,8 +45,8 @@ describe('named scales that are not the role ramp', () => {
   });
 });
 
-describe('a grey secondary', () => {
-  it('binds only component variables in rules that name the role, in its exact colour', () => {
+describe('a gray secondary', () => {
+  it('binds only component variables in rules that name the role, in its exact color', () => {
     const { roles } = analyze({
       rules: [
         rule(':root', { '--bs-primary': '#0d6efd', '--bs-secondary': '#6c757d', '--bs-secondary-rgb': '108, 117, 125' }),
@@ -76,7 +76,7 @@ describe('aliases into another scale, and light-dark()', () => {
     expect(lightDarkLight('#020617')).toBeNull();
   });
 
-  it('binds a primary alias of a neutral scale itself, with its resolved colour, except far grey steps', () => {
+  it('binds a primary alias of a neutral scale itself, with its resolved color, except far gray steps', () => {
     const { roles } = analyze({
       rules: [
         rule(':root', {

@@ -9,9 +9,9 @@ export const BRAND_ROLES: readonly ColorRole[] = ['primary', 'secondary', 'accen
 
 export interface Draft {
   readonly source: ParsedColor;
-  /** False for a grey brand role: it binds by name only, never by value. */
+  /** False for a gray brand role: it binds by name only, never by value. */
   readonly chromatic: boolean;
-  /** A grey secondary or accent: see `quietMember`. */
+  /** A gray secondary or accent: see `quietMember`. */
   readonly quiet: boolean;
   readonly variables: DiscoveredVariable[];
   readonly literals: string[];
@@ -39,12 +39,12 @@ const ROLE_IN_SELECTOR: Readonly<Partial<Record<ColorRole, RegExp>>> = {
 };
 
 /**
- * A grey secondary or accent (Bootstrap's `#6c757d`, shadcn's `#f5f5f5`)
+ * A gray secondary or accent (Bootstrap's `#6c757d`, shadcn's `#f5f5f5`)
  * names a de-emphasis level, not a brand hue: muted text, borders and hover
- * fills share its colour and often its global token. It is reported, with
+ * fills share its color and often its global token. It is reported, with
  * its foreground, so the studio can show it, but in auto mode it binds no
  * literals and no global tokens. It binds only component variables declared
- * in its exact colour in a rule whose selector names the role
+ * in its exact color in a rule whose selector names the role
  * (`.btn-secondary { --bs-btn-bg: #6c757d }`): the host itself marks that
  * component as its secondary action.
  */
@@ -57,7 +57,7 @@ export function quietMember(variable: DiscoveredVariable, drafts: Drafts): Draft
   return null;
 }
 
-/** Sources that may bind by value: chromatic brand roles, and the exact neutral surface/text colours. */
+/** Sources that may bind by value: chromatic brand roles, and the exact neutral surface/text colors. */
 export function valueSources(drafts: Drafts): RoleSources {
   const sources: RoleSources = {};
   for (const role of COLOR_ROLES) {
@@ -87,7 +87,7 @@ export function controlled(draft: Draft): Set<string> {
   return set;
 }
 
-/** The colour the host writes on a role: measured first, then rule pairs, then a named variable. */
+/** The color the host writes on a role: measured first, then rule pairs, then a named variable. */
 export function findForeground(draft: Draft, usage: UsageStats, pairings: readonly RulePairing[]): string | null {
   const painted = controlled(draft);
   const measured = new Map<string, number>();
@@ -117,10 +117,10 @@ const READABLE = 3;
 
 /**
  * Where the host writes a chromatic brand role as text: each chromatic
- * colour of the role's ramp painted as text (not a white or black label the
- * ramp happens to hold), on the opaque colour measured behind it,
+ * color of the role's ramp painted as text (not a white or black label the
+ * ramp happens to hold), on the opaque color measured behind it,
  * heaviest first, at most 4, readable (>= 3:1) on the host. Backdrops in the
- * role's own ramp are left out: a ramp mapped as one keeps its order. Grey
+ * role's own ramp are left out: a ramp mapped as one keeps its order. Gray
  * roles bind by name and are placed where they fill (`placeOnBackgrounds`),
  * so they record none.
  */
@@ -144,7 +144,7 @@ export function textPairs(draft: Draft, usage: UsageStats): { text: string; back
     .map(({ text, background }) => ({ text, background }));
 }
 
-/** Scopes (selectors) in which a background-side variable carries a role colour. */
+/** Scopes (selectors) in which a background-side variable carries a role color. */
 export function paintedScopes(drafts: Drafts): Map<string, ColorRole> {
   const scopes = new Map<string, ColorRole>();
   for (const role of BRAND_ROLES) {

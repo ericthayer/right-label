@@ -1,14 +1,14 @@
 /**
- * Evidence that a colour means a status (danger, warning, success, info)
+ * Evidence that a color means a status (danger, warning, success, info)
  * rather than the brand. Pure.
  *
  * The rule is about semantics, not hue: a red variable that only ever
  * appears as a hue near the brand's may join the brand's ramp, but one the
  * host itself marks as status (its name, its scope `.btn-danger`, or a
  * `--danger` alias pointing at it) never does, whatever the brand's hue. The
- * one exception is the role's own source colour: when the brand genuinely is
+ * one exception is the role's own source color: when the brand genuinely is
  * that red, it stays. Literals need no such rule here: the runtime never
- * rewrites a colour inside a status rule.
+ * rewrites a color inside a status rule.
  */
 import { isStatusName, isStatusSelector } from '@right-label/core';
 import type { DiscoveredVariable } from './model.js';
@@ -31,7 +31,7 @@ function marks(variable: DiscoveredVariable): { status: boolean; brand: boolean 
 /**
  * Palette variables that only status variables point at: Shoelace's
  * `--sl-color-danger-600: var(--sl-color-red-600)` makes `--sl-color-red-*`
- * the danger scale, so re-declaring them for a brand role would recolour
+ * the danger scale, so re-declaring them for a brand role would recolor
  * every danger button. Followed through alias chains. A palette step that a
  * brand-named variable points at too (`--primary: var(--red-600)` on a red
  * brand) is the brand's, and is not returned.
@@ -79,14 +79,14 @@ export function statusAliasTargets(variables: readonly DiscoveredVariable[]): Se
   return status;
 }
 
-/** True when a variable carries a status colour: its name or scope says so, or only status aliases point at it. */
+/** True when a variable carries a status color: its name or scope says so, or only status aliases point at it. */
 export function isStatusVariable(variable: DiscoveredVariable, targets: ReadonlySet<string>): boolean {
   return isStatusName(variable.name) || isStatusSelector(variable.scope) || targets.has(variable.name);
 }
 
 /**
  * Hexes a status variable carries. A literal shared by status and other
- * rules needs no exclusion: the runtime never rewrites colours inside a
+ * rules needs no exclusion: the runtime never rewrites colors inside a
  * status rule (`.ui.positive` keeps its green when `.ui.green` is themed).
  */
 export function statusVariableHexes(variables: readonly DiscoveredVariable[]): Set<string> {

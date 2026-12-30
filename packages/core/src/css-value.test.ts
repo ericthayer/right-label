@@ -69,7 +69,7 @@ describe('parseVariableValue', () => {
 describe('serializeValue', () => {
   const orange = color('#f97316');
 
-  it('emits hex for full colours whatever the authored function', () => {
+  it('emits hex for full colors whatever the authored function', () => {
     expect(serializeValue(orange, must('rgb(1 2 3)').format)).toBe('#f97316');
     expect(serializeValue(orange, must('oklch(0.5 0.1 20)').format)).toBe('#f97316');
     expect(serializeValue({ ...orange, alpha: 0.5 }, must('#000').format)).toBe('#f9731680');
@@ -160,7 +160,7 @@ describe('split HSL channels', () => {
     expect(elsewhere).toEqual([]);
   });
 
-  it('writes channels that compose back to the colour', () => {
+  it('writes channels that compose back to the color', () => {
     const target = color('#e8590c');
     const parts = (['h', 's', 'l'] as const).map((channel) => serializeChannel(target, channel, true));
     expect(parts[0]).toMatch(/^\d+(\.\d)?deg$/);

@@ -1,5 +1,5 @@
-/* The host app's own stylesheet. Brand colour as variables plus a few hard-coded literals
-   (hover, meter, focus ring), as real apps have. Status colours and greys are not brand. */
+/* The host app's own stylesheet. Brand color as variables plus a few hard-coded literals
+   (hover, meter, focus ring), as real apps have. Status colors and grays are not brand. */
 :root {
   --primary: #2563eb;
   --primary-foreground: #ffffff;

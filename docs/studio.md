@@ -1,6 +1,6 @@
 # Embedding the studio
 
-`<right-label-studio>` is the theme editor: logo upload and five brand colours,
+`<right-label-studio>` is the theme editor: logo upload and five brand colors,
 with live contrast checks. This guide puts it in your product's settings page
 so each customer (tenant) can brand their own workspace, and covers how to
 store and serve what they save. Reference for every property and event:
@@ -88,7 +88,7 @@ before `defineStudioElement()` runs are picked up when the element upgrades.
 | Property | Type | Notes |
 |---|---|---|
 | `spec` | `ThemeSpec` | The tenant's saved theme. Setting it fires no event and makes it the Reset point. An invalid value becomes an empty theme. |
-| `tokenMap` | `TokenMap \| null` | Your app's pinned map. It gives the studio your current colours, the coverage meter and contrast notices, and a "Nothing to theme" notice when it holds no primary, secondary or accent. Without it, colours can still be edited but nothing is checked. |
+| `tokenMap` | `TokenMap \| null` | Your app's pinned map. It gives the studio your current colors, the coverage meter and contrast notices, and a "Nothing to theme" notice when it holds no primary, secondary or accent. Without it, colors can still be edited but nothing is checked. |
 | `currentLogoSrc` | `string \| null` | Your own logo, shown as "Current" next to the tenant's. |
 | `origin` | `string` | Shown in the panel header (reflects the `origin` attribute). Usually your product's name or host. |
 | `variant` | `'panel' \| 'embedded'` | Reflects the `variant` attribute. |
@@ -99,7 +99,7 @@ Method: `showLogoError(message)` shows a message under the logo section;
 `showLogoError('')` clears it.
 
 The `actions` slot adds your own buttons to the footer, for example a link to
-your help centre or a "Restore our default branding" action:
+your help center or a "Restore our default branding" action:
 
 ```html
 <right-label-studio variant="embedded">
@@ -132,7 +132,7 @@ the event types (`ThemeChangeEvent`, `ThemeSaveEvent`, `ThemeExportEvent`,
 
 Store **one `ThemeSpec` per tenant**, as JSON, exactly as `theme-save` gives it
 and `validateThemeSpec` accepts it. That is the whole contract: a spec holds
-brand intent only (colours by role, logos by slot) and no selectors of your
+brand intent only (colors by role, logos by slot) and no selectors of your
 app, so it survives your deploys.
 
 | Store | Where | Why |
@@ -161,7 +161,7 @@ A spec looks like this:
 
 ### Validate on save
 
-Validate in your API, every time. The studio sanitises uploads, but your
+Validate in your API, every time. The studio sanitizes uploads, but your
 endpoint accepts whatever a client sends.
 
 ```ts

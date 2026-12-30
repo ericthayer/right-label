@@ -79,7 +79,7 @@ describe('detectLogoSlots', () => {
          <button><svg width="24" height="24"></svg></button>
          <img src="/avatars/42.png" alt="Jane" width="32" height="32">
        </header>
-       <main><img src="/hero.jpg" alt="A harbour at dusk"><img class="partner-logo" src="/p/one.png"></main>
+       <main><img src="/hero.jpg" alt="A harbor at dusk"><img class="partner-logo" src="/p/one.png"></main>
        <footer><div><svg id="footer-logo" width="100" height="24"><title>Acme logo</title></svg></div></footer>`,
     );
     const slots = detectLogoSlots(doc);
@@ -93,15 +93,15 @@ describe('detectLogoSlots', () => {
     for (const slot of slots) expect(doc.querySelectorAll(slot.selector)).toHaveLength(1);
   });
 
-  it('anchors an unlabelled logo on the home link instead of a hashed class', () => {
+  it('anchors an unlabeled logo on the home link instead of a hashed class', () => {
     const doc = page('', '<nav><a href="/"><svg class="css-9x8y7z" width="90" height="20"></svg></a><a href="/docs"><svg width="20" height="20"></svg></a></nav>');
     expect(detectLogoSlots(doc)).toEqual([
       { kind: 'header', selector: 'a[href="/"] > svg', technique: 'inline-svg', width: 90, height: 20, matches: 1 },
     ]);
   });
 
-  it('finds a second mark labelled with the name on the banner logo, and sizes a bare favicon', () => {
-    document.title = 'Hard-coded colours';
+  it('finds a second mark labeled with the name on the banner logo, and sizes a bare favicon', () => {
+    document.title = 'Hard-coded colors';
     const doc = page(
       '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
       `<header>

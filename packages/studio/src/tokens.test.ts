@@ -6,11 +6,11 @@ function color(palette: Palette, name: TokenName, behind: TokenName = 'panel'): 
   // A transparent fill shows what is behind it.
   const value = palette[name] === 'transparent' ? palette[behind] : palette[name];
   const parsed = parseColor(value);
-  if (parsed === null) throw new Error(`${name} is not a colour: ${value}`);
+  if (parsed === null) throw new Error(`${name} is not a color: ${value}`);
   return parsed;
 }
 
-/** Every text colour the studio draws, on every background it draws it on. */
+/** Every text color the studio draws, on every background it draws it on. */
 const TEXT_PAIRS: readonly (readonly [TokenName, TokenName])[] = [
   ['ink', 'ground'], // body, intro heading
   ['ink', 'panel'], // header, rows, notices, footer
@@ -24,7 +24,7 @@ const TEXT_PAIRS: readonly (readonly [TokenName, TokenName])[] = [
   ['stage-muted', 'stage'], // logo placeholders
   ['stage-muted', 'stage-alt'],
   ['danger', 'ground'], // errors (embedded sits on the host page / ground)
-  ['danger', 'panel'], // errors inside the colour card
+  ['danger', 'panel'], // errors inside the color card
 ];
 
 /** Non-text boundaries that identify a control or state (WCAG 1.4.11). */
@@ -50,7 +50,7 @@ describe.each([
     expect(contrastRatio(color(palette, fg, bg), color(palette, bg))).toBeGreaterThanOrEqual(3);
   });
 
-  it('defines every token as a parseable colour', () => {
+  it('defines every token as a parseable color', () => {
     for (const name of TOKEN_NAMES) expect(parseColor(palette[name]), name).not.toBeNull();
   });
 });

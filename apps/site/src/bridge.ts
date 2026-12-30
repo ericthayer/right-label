@@ -14,7 +14,7 @@ export interface ApplyReport {
   readonly variables: number;
   readonly literals: number;
   readonly logoSlots: number;
-  /** Foreground colours the compiler changed to keep text readable (WCAG AA). */
+  /** Foreground colors the compiler changed to keep text readable (WCAG AA). */
   readonly contrastFixes: number;
 }
 

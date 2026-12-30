@@ -1,5 +1,5 @@
 /**
- * Colour space conversions and sRGB gamut mapping. Internal to core; the
+ * Color space conversions and sRGB gamut mapping. Internal to core; the
  * public surface is `color.ts`.
  */
 import type { Oklch } from './color.js';
@@ -11,7 +11,7 @@ export interface Rgb {
   readonly b: number;
 }
 
-/** Below this chroma an sRGB-derived colour is treated as exactly achromatic. */
+/** Below this chroma an sRGB-derived color is treated as exactly achromatic. */
 const ACHROMATIC_EPSILON = 5e-5;
 const GAMUT_EPSILON = 1e-5;
 
@@ -19,7 +19,7 @@ export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
 
-/** Normalises an angle in degrees to [0, 360). */
+/** Normalizes an angle in degrees to [0, 360). */
 export function normalizeHue(degrees: number): number {
   const h = degrees % 360;
   return h < 0 ? h + 360 : h;
@@ -51,12 +51,12 @@ export function linearRgbToOklch(rgb: Rgb, alpha: number): Oklch {
   return oklabToOklch(lightness, a, b, alpha, ACHROMATIC_EPSILON);
 }
 
-/** Gamma-encoded sRGB (0..1 channels) to OKLCH. Greys come out with `c` 0 and `h` 0. */
+/** Gamma-encoded sRGB (0..1 channels) to OKLCH. Grays come out with `c` 0 and `h` 0. */
 export function srgbToOklch(rgb: Rgb, alpha: number): Oklch {
   return linearRgbToOklch({ r: toLinear(rgb.r), g: toLinear(rgb.g), b: toLinear(rgb.b) }, alpha);
 }
 
-/** OKLab to OKLCH. Chroma below `snap` collapses to an exact grey with hue 0. */
+/** OKLab to OKLCH. Chroma below `snap` collapses to an exact gray with hue 0. */
 export function oklabToOklch(l: number, a: number, b: number, alpha: number, snap = 0): Oklch {
   const c = Math.hypot(a, b);
   if (c <= snap) return { l: clamp(l, 0, 1), c: 0, h: 0, alpha };
@@ -90,7 +90,7 @@ function inGamut(rgb: Rgb): boolean {
 
 /**
  * Largest chroma not above `color.c` that is displayable in sRGB at the
- * colour's lightness and hue. Non-finite inputs are treated as 0.
+ * color's lightness and hue. Non-finite inputs are treated as 0.
  */
 export function gamutChroma(color: Oklch): number {
   const l = clamp(finiteOr(color.l, 0), 0, 1);
@@ -109,7 +109,7 @@ export function gamutChroma(color: Oklch): number {
 
 /**
  * OKLCH to gamma-encoded sRGB with every channel in 0..1. Out-of-gamut
- * colours are mapped by reducing chroma at constant lightness and hue.
+ * colors are mapped by reducing chroma at constant lightness and hue.
  */
 export function oklchToSrgb(color: Oklch): Rgb {
   const l = clamp(finiteOr(color.l, 0), 0, 1);
@@ -135,8 +135,8 @@ export function hslToSrgb(h: number, s: number, l: number): Rgb {
 /** HWB (`h` degrees, whiteness and blackness 0..1) to gamma-encoded sRGB. */
 export function hwbToSrgb(h: number, whiteness: number, blackness: number): Rgb {
   if (whiteness + blackness >= 1) {
-    const grey = whiteness / (whiteness + blackness);
-    return { r: grey, g: grey, b: grey };
+    const gray = whiteness / (whiteness + blackness);
+    return { r: gray, g: gray, b: gray };
   }
   const pure = hslToSrgb(h, 1, 0.5);
   const scale = (v: number): number => v * (1 - whiteness - blackness) + whiteness;
@@ -163,7 +163,7 @@ export function linearSrgbToOklch(rgb: Rgb, alpha: number): Oklch {
   return linearRgbToOklch(rgb, alpha);
 }
 
-/** WCAG 2.x relative luminance of a gamma-encoded sRGB colour. */
+/** WCAG 2.x relative luminance of a gamma-encoded sRGB color. */
 export function relativeLuminance(rgb: Rgb): number {
   return 0.2126 * toLinear(rgb.r) + 0.7152 * toLinear(rgb.g) + 0.0722 * toLinear(rgb.b);
 }

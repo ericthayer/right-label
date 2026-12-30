@@ -9,4 +9,7 @@ describe('@right-label/studio exports', () => {
   it('main entry', async () => {
     expect(Object.keys(await import('./index.js')).sort()).toEqual(['DARK', 'LIGHT', 'RightLabelStudioElement', 'TOKEN_NAMES', 'defineStudioElement']);
   });
+  it('./webmcp', async () => {
+    expect(Object.keys(await import('./webmcp.js')).sort()).toEqual(['COLORS_SCHEMA', 'NAME_SCHEMA', 'getModelContext', 'inputRecord', 'parseEdits', 'registerStudioTools', 'registerTools', 'studioSnapshot', 'studioTools', 'withEdits']);
+  });
 });

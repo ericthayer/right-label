@@ -166,7 +166,7 @@ export class PanelController {
 
     const problems: string[] = [];
     if (detected.type !== 'detected') {
-      problems.push(`Could not read this page's colours: ${detected.type === 'error' ? detected.message : 'unexpected reply'}.`);
+      problems.push(`Could not read this page's colors: ${detected.type === 'error' ? detected.message : 'unexpected reply'}.`);
     }
     if (applied !== null && applied.type !== 'applied') {
       problems.push(`Could not apply the theme: ${applied.type === 'error' ? applied.message : 'unexpected reply'}.`);
@@ -231,7 +231,7 @@ export class PanelController {
       this.#setStatus(reply.type === 'error' ? `Could not capture the logo: ${reply.message}.` : 'No logo found on this page.');
       return;
     }
-    // The page's logo is untrusted: an inline SVG is sanitised, anything else checked, as for an upload.
+    // The page's logo is untrusted: an inline SVG is sanitized, anything else checked, as for an upload.
     const safe = sanitizeLogoSrc(reply.src);
     if (!safe.ok) {
       this.#setStatus(`Could not use this page's logo. ${safe.problems[0] ?? ''}`);

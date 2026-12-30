@@ -7,7 +7,7 @@ describe('isThemeSpec', () => {
     expect(isThemeSpec(emptyThemeSpec())).toBe(true);
   });
 
-  it('accepts colours and logos for known slots', () => {
+  it('accepts colors and logos for known slots', () => {
     const spec = { ...emptyThemeSpec('Acme'), colors: { primary: '#f60' }, logos: { header: { src: '/a.svg' } } };
     expect(isThemeSpec(spec)).toBe(true);
   });

@@ -30,12 +30,12 @@ function roleLines(role: string, binding: RoleBinding | undefined): string[] {
 
 /** Why detect found nothing to theme on a page, in the review's words. */
 export function nothingToThemeLine(nothing: NonNullable<ScanStats['nothingToTheme']>): string {
-  const lead = 'nothing to theme: no brand colour that a theme can change was found, so tenant colours will not show here (the logo still can).';
+  const lead = 'nothing to theme: no brand color that a theme can change was found, so tenant colors will not show here (the logo still can).';
   if (nothing.reason === 'unreachable' && nothing.colors.length > 0) {
     const list = nothing.colors.join(', ');
-    return `${lead} Its brand colour${nothing.colors.length === 1 ? '' : 's'} (${list}) ${nothing.colors.length === 1 ? 'is' : 'are'} set by HTML attributes or inline styles, which a theme cannot override; move ${nothing.colors.length === 1 ? 'it' : 'them'} into a stylesheet or a CSS variable to make ${nothing.colors.length === 1 ? 'it' : 'them'} themeable.`;
+    return `${lead} Its brand color${nothing.colors.length === 1 ? '' : 's'} (${list}) ${nothing.colors.length === 1 ? 'is' : 'are'} set by HTML attributes or inline styles, which a theme cannot override; move ${nothing.colors.length === 1 ? 'it' : 'them'} into a stylesheet or a CSS variable to make ${nothing.colors.length === 1 ? 'it' : 'them'} themeable.`;
   }
-  return `${lead} The page paints no chromatic colour from its stylesheets (a neutral design). Add a role by hand if a colour should follow the brand.`;
+  return `${lead} The page paints no chromatic color from its stylesheets (a neutral design). Add a role by hand if a color should follow the brand.`;
 }
 
 /** Things detect was unsure about, per page and for the merged map. */
@@ -54,15 +54,15 @@ export function uncertainties(pages: readonly ScannedPage[], merged: MergeResult
       out.push(`${url}: the scan hit a work cap on a very large page; the map may be incomplete.`);
     }
     if (stats.unreadableStylesheets > 0) {
-      out.push(`${url}: ${plural(stats.unreadableStylesheets, 'stylesheet')} could not be read; their colours are not in the map.`);
+      out.push(`${url}: ${plural(stats.unreadableStylesheets, 'stylesheet')} could not be read; their colors are not in the map.`);
     }
     if (stats.nothingToTheme) out.push(`${url}: ${nothingToThemeLine(stats.nothingToTheme)}`);
     if (tokenMap.coverage !== undefined && tokenMap.coverage < LOW_COVERAGE) {
-      out.push(`${url}: coverage ${tokenMap.coverage.toFixed(2)}; most coloured surface is out of the map's reach.`);
+      out.push(`${url}: coverage ${tokenMap.coverage.toFixed(2)}; most colored surface is out of the map's reach.`);
     }
   }
   const map = merged.tokenMap;
-  if (!map.roles.primary) out.push('No primary role was detected. Add it by hand or the tenant colour will not show.');
+  if (!map.roles.primary) out.push('No primary role was detected. Add it by hand or the tenant color will not show.');
   const headers = map.logoSlots.filter((slot) => slot.kind === 'header');
   if (headers.length === 0) out.push('No header logo slot was detected. Add one by hand if tenants upload a logo.');
   if (headers.length > 1) {

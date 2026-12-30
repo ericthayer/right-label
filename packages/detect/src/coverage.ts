@@ -1,4 +1,4 @@
-/** How much of the page's painted colour a set of role bindings controls. Pure. */
+/** How much of the page's painted color a set of role bindings controls. Pure. */
 import type { ColorRole, RoleBinding, VariableBinding } from '@right-label/core';
 import type { BindingInput } from './bindings.js';
 import { opaqueHex } from './color-values.js';
@@ -16,8 +16,8 @@ function boundKeys(bindings: readonly VariableBinding[]): Set<string> {
 }
 
 /**
- * Share of sampled coloured area the map controls, 0..1: area painted in a
- * colour that a bound variable carries or that sits in a role's literals.
+ * Share of sampled colored area the map controls, 0..1: area painted in a
+ * color that a bound variable carries or that sits in a role's literals.
  * A role known only by its source (nothing to re-declare or rewrite) adds nothing.
  */
 export function computeCoverage(roles: Partial<Record<ColorRole, RoleBinding>>, input: BindingInput): number {

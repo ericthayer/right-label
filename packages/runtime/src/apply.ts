@@ -16,7 +16,7 @@ import { constructedSheet } from './sheet.js';
 /**
  * Tier 1 overrides are `!important`, as the server marks them: otherwise a
  * host inline style or more specific rule beats the runtime's sheet, and the
- * page reverts from the server's first paint to the host colour on load.
+ * page reverts from the server's first paint to the host color on load.
  * The runtime's sheet is applied last, so between `!important` rules it wins.
  */
 const TIER1 = { important: true } as const;

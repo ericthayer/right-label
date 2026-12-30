@@ -60,7 +60,7 @@ describe('logoSrcProblem (URL policy)', () => {
 });
 
 describe('logo content checks', () => {
-  it('reads raster sizes from the header and rejects mislabelled bytes', () => {
+  it('reads raster sizes from the header and rejects mislabeled bytes', () => {
     expect(rasterSize(pngHeader(120, 32), 'image/png')).toEqual({ width: 120, height: 32 });
     expect(rasterSize(Uint8Array.from([...'GIF89a'].map((c) => c.charCodeAt(0)).concat([0x40, 1, 0x20, 0])), 'image/gif')).toEqual({ width: 320, height: 32 });
     const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0, 32, 0, 120, 3, 0, 0, 0]);
@@ -79,7 +79,7 @@ describe('logo content checks', () => {
     expect(decodeDataUrl('data:image/png;base64,!!')).toBeNull();
   });
 
-  it('accepts a real-looking logo and rejects oversize, overlarge, mislabelled and unsafe content', () => {
+  it('accepts a real-looking logo and rejects oversize, overlarge, mislabeled and unsafe content', () => {
     expect(logoSrcProblems(png(120, 32))).toEqual([]);
     expect(logoSrcProblems(png(4096, 32))).toEqual(['The logo is 4096 × 32 px; the limit is 2048 × 2048 px.']);
     expect(logoSrcProblems(`data:image/png;base64,${base64(new TextEncoder().encode('<svg onload="alert(1)"/>'))}`)).toEqual([

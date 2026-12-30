@@ -6,7 +6,7 @@
  * Node, edge runtimes (anything with `URL`) and static builds.
  *
  * Spec and map are untrusted (tenant- and vendor-supplied). Everything in the
- * output is built by `compileTheme` (parsed colours, vetted names and scopes)
+ * output is built by `compileTheme` (parsed colors, vetted names and scopes)
  * and the runtime's `serverLogoRules` (vetted selectors, quoted and escaped URLs);
  * on top of that every `<` is escaped, so the text cannot close the `<style>`
  * element whatever a value contains.

@@ -19,30 +19,30 @@ function run(before, after, opts = {}) {
   return compare({ A: before, B: before, C: after, D: before, C2: after, logoIndex: -1, theme, mapped: new Set(), sources: [], ...opts });
 }
 
-test('a grey element that turns orange is a false recolour', () => {
+test('a gray element that turns orange is a false recolor', () => {
   const m = run([rec('p', { color: [80, 80, 80, 1] })], [rec('p', { color: [232, 89, 12, 1] })]);
-  assert.equal(m.falseRecolours.neutral, 1);
+  assert.equal(m.falseRecolors.neutral, 1);
 });
 
-test('a change confined to sub-10% alpha paint is invisible, not a false recolour', () => {
+test('a change confined to sub-10% alpha paint is invisible, not a false recolor', () => {
   const b = rec('a', { color: [80, 80, 80, 1], 'border-top-color': [66, 42, 213, 0.05] }, { kind: 'link' });
   const c = rec('a', { color: [80, 80, 80, 1], 'border-top-color': [232, 89, 12, 0.05] }, { kind: 'link' });
   const m = run([b], [c]);
-  assert.equal(m.falseRecolours.neutral, 0);
+  assert.equal(m.falseRecolors.neutral, 0);
   assert.equal(m.invisible, 1);
 });
 
-test('an icon taking its recoloured button colour follows the control', () => {
+test('an icon taking its recolored button color follows the control', () => {
   const button = (c) => rec('button', { color: c, 'border-top-color': c }, { kind: 'button', rect: [0, 0, 100, 30] });
   const icon = (c) => rec('button > svg', { fill: c }, { rect: [5, 5, 16, 16] });
-  const grey = [108, 117, 125, 1];
+  const gray = [108, 117, 125, 1];
   const navy = [31, 58, 95, 1];
-  const m = run([button(grey), icon(grey)], [button(navy), icon(navy)], { sources: [[108, 117, 125]] });
-  assert.equal(m.falseRecolours.neutral, 0);
+  const m = run([button(gray), icon(gray)], [button(navy), icon(navy)], { sources: [[108, 117, 125]] });
+  assert.equal(m.falseRecolors.neutral, 0);
   assert.equal(m.followsControl, 1);
-  // The same icon outside any recoloured control still counts.
-  const alone = run([icon(grey)], [icon(navy)]);
-  assert.equal(alone.falseRecolours.neutral, 1);
+  // The same icon outside any recolored control still counts.
+  const alone = run([icon(gray)], [icon(navy)]);
+  assert.equal(alone.falseRecolors.neutral, 1);
 });
 
 test('neutral text whose recorded backdrop changed is a contrast fix', () => {
@@ -50,10 +50,10 @@ test('neutral text whose recorded backdrop changed is a contrast fix', () => {
   const c = rec('a "View demo"', { color: [0, 0, 0, 1] }, { back: [232, 89, 12, 1] });
   const m = run([b], [c]);
   assert.equal(m.contrastAdjusted, 1);
-  assert.equal(m.falseRecolours.neutral, 0);
+  assert.equal(m.falseRecolors.neutral, 0);
 });
 
-test('expect.notBrand: not a brand surface, and a change is a false recolour', () => {
+test('expect.notBrand: not a brand surface, and a change is a false recolor', () => {
   const purple = [168, 85, 247, 1];
   const b = rec('button "Help"', { 'background-color': purple }, { kind: 'button' });
   const c = rec('button "Help"', { 'background-color': [31, 58, 95, 1] }, { kind: 'button' });
@@ -61,7 +61,7 @@ test('expect.notBrand: not a brand surface, and a change is a false recolour', (
   assert.equal(plain.brand.changed, 1);
   const m = run([b], [c], { notBrand: [[168, 85, 247]] });
   assert.equal(m.brand.total, 0);
-  assert.equal(m.falseRecolours.notBrand, 1);
+  assert.equal(m.falseRecolors.notBrand, 1);
 });
 
 test('text whose contrast halves to below 3:1 is made hard to read; a small drop is not', () => {
@@ -83,7 +83,7 @@ test('a CSS-background logo replaced by the tenant data: PNG is a logo swap', ()
   c.paint['background-image'] = 'url("data:image/png;base64,AAAA")';
   const m = run([b], [c]);
   assert.equal(m.logoSwap, 1);
-  assert.equal(m.falseRecolours.neutral, 0);
+  assert.equal(m.falseRecolors.neutral, 0);
 });
 
 /** A result shell for scoreSite. */

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Right Label",
   "version": "0.0.0",
-  "description": "Rebrand any web app: swap the logo and theme colours.",
+  "description": "Rebrand any web app: swap the logo and theme colors.",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],

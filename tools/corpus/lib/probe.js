@@ -1,11 +1,11 @@
 // @ts-check
 /**
- * In-page probe. `installProbe` is serialised by Playwright and evaluated in
+ * In-page probe. `installProbe` is serialized by Playwright and evaluated in
  * the page, so it must be self-contained (no imports, no closures over Node
  * values). It installs `window.__corpus` with three methods:
  *
  *   select(max)        picks the element sample once and keeps the references
- *   snapshot()         per sampled element: box, font, visible colour paint
+ *   snapshot()         per sampled element: box, font, visible color paint
  *   logo(selector)     box and image of the logo slot
  *   intend(selectors)  pins the elements the logo rules match before apply
  *   logoPaint(marker)  every element painted with the tenant logo after apply
@@ -19,9 +19,9 @@
  * @typedef {{ sel: string, kind: string | null, status: string | null, inline: boolean,
  *   rect: number[], font: string[], paint: Record<string, string>, cols: Record<string, Rgba[]>,
  *   back?: Rgba | null }} ElementRecord
- * `back`: the background colour behind the element, from its nearest ancestor (across shadow
+ * `back`: the background color behind the element, from its nearest ancestor (across shadow
  * hosts) that paints one with at least 50% alpha; white when none does (the canvas); null when an
- * ancestor on the way paints a background image (the backdrop is not one colour).
+ * ancestor on the way paints a background image (the backdrop is not one color).
  */
 
 export function installProbe() {
@@ -44,7 +44,7 @@ export function installProbe() {
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d', { willReadFrequently: true }));
   /** @type {Map<string, number[] | null>} */
   const cache = new Map();
-  /** Any CSS colour to unpremultiplied sRGB bytes, via a 1px canvas. */
+  /** Any CSS color to unpremultiplied sRGB bytes, via a 1px canvas. */
   const rgba = (/** @type {string} */ value) => {
     if (cache.has(value)) return cache.get(value) ?? null;
     let out = null;
@@ -118,7 +118,7 @@ export function installProbe() {
 
   /** Parent element, crossing from a shadow root to its host. */
   const parentOf = (/** @type {Element} */ el) => el.parentElement ?? /** @type {any} */ (el.getRootNode()).host ?? null;
-  /** Colour behind the element (see ElementRecord.back). */
+  /** Color behind the element (see ElementRecord.back). */
   const backOf = (/** @type {Element} */ el) => {
     for (let node = parentOf(el); node; node = parentOf(node)) {
       const s = getComputedStyle(node);
@@ -129,7 +129,7 @@ export function installProbe() {
     return [255, 255, 255, 1];
   };
 
-  /** Colour properties that actually paint something on this element right now. */
+  /** Color properties that actually paint something on this element right now. */
   const paintOf = (/** @type {Element} */ el, /** @type {CSSStyleDeclaration} */ s) => {
     /** @type {Record<string, string>} */
     const paint = {};

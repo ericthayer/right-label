@@ -39,7 +39,7 @@ describe('variable discovery', () => {
     rule('[data-theme="ocean"]', { '--primary': 'teal' }),
   ];
 
-  it('keeps colour-valued variables only, with scope and authored value', () => {
+  it('keeps color-valued variables only, with scope and authored value', () => {
     const found = discover(rules);
     expect(found.map((v) => `${v.name}@${v.scope}`)).toEqual([
       '--primary@:root',
@@ -102,7 +102,7 @@ describe('variable discovery', () => {
 describe('literal discovery', () => {
   const resolver = (rules: readonly RuleRecord[]): VariableResolver => new VariableResolver(collectRawVariables(rules));
 
-  it('counts hard-coded colours in colour properties only', () => {
+  it('counts hard-coded colors in color properties only', () => {
     const rules = [
       rule('.a', { 'background-color': '#0d6efd', color: '#fff', width: '#0d6efd', '--x': '#123456' }),
       rule('.a:hover', { background: 'linear-gradient(#0d6efd, #0a58ca)', 'box-shadow': '0 0 0 2px rgba(13,110,253,.5)' }),
@@ -113,7 +113,7 @@ describe('literal discovery', () => {
     expect(literals.get('#0d6efd')?.count).toBe(2);
   });
 
-  it('counts logical border, column-rule and text-fill colours, longhand and shorthand', () => {
+  it('counts logical border, column-rule and text-fill colors, longhand and shorthand', () => {
     const rules = [
       rule('.a', { 'border-block-color': '#010101', 'border-inline-color': '#020202', 'border-block-start-color': '#030303' }),
       rule('.b', { 'border-block-end-color': '#040404', 'border-inline-start-color': '#050505', 'border-inline-end-color': '#060606' }),
@@ -126,7 +126,7 @@ describe('literal discovery', () => {
     );
   });
 
-  it('flags colours used only in status selectors', () => {
+  it('flags colors used only in status selectors', () => {
     const rules = [
       rule('.alert-danger', { color: '#842029', 'border-color': '#dc3545' }),
       rule('.btn-sale', { 'background-color': '#dc3545' }),
@@ -137,7 +137,7 @@ describe('literal discovery', () => {
     expect(literals.get('#dc3545')?.semanticOnly).toBe(false);
   });
 
-  it('pairs a background with the text colour set by the same rule, through variables', () => {
+  it('pairs a background with the text color set by the same rule, through variables', () => {
     const rules = [
       rule(':root', { '--primary': '221 83% 53%', '--primary-foreground': '0 0% 100%' }),
       rule('.btn', { 'background-color': 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }),

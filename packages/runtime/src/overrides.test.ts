@@ -32,7 +32,7 @@ function sheet(cssRules: RuleLike[], extra: Partial<SheetLike> = {}): SheetLike 
 }
 
 describe('buildOverrides', () => {
-  it('re-emits only the rewritten colour declarations under the same selector', () => {
+  it('re-emits only the rewritten color declarations under the same selector', () => {
     const css = buildOverrides(
       [sheet([rule('.btn', { 'background-color': 'rgb(37, 99, 235)', color: 'rgb(255, 255, 255)', 'font-family': 'Inter', padding: '4px' })])],
       literals,
@@ -41,7 +41,7 @@ describe('buildOverrides', () => {
     expect(css).toBe('.btn{background-color:#e11d48;}');
   });
 
-  it('never emits a property outside COLOR_PROPERTIES, even when its value is a mapped colour', () => {
+  it('never emits a property outside COLOR_PROPERTIES, even when its value is a mapped color', () => {
     const css = buildOverrides(
       [sheet([rule('.x', { 'scrollbar-color': '#2563eb', '--brand': '#2563eb', 'font-family': '#2563eb', content: '"#2563eb"' })])],
       literals,
@@ -50,7 +50,7 @@ describe('buildOverrides', () => {
     expect(css).toBe('');
   });
 
-  it('rewrites logical border, column-rule and text-fill colours', () => {
+  it('rewrites logical border, column-rule and text-fill colors', () => {
     const declarations = {
       'border-block-color': '#2563eb',
       'border-inline-color': '#2563eb',
@@ -207,7 +207,7 @@ describe('buildOverrides', () => {
     expect(buildOverrides([shared, shared], literals, options)).toBe('.ok{color:#e11d48;}');
   });
 
-  it('emits nothing for an empty colour table', () => {
+  it('emits nothing for an empty color table', () => {
     expect(buildOverrides([sheet([rule('.a', { color: '#2563eb' })])], {}, options)).toBe('');
   });
 });

@@ -50,7 +50,7 @@ describe('readLogoFile', () => {
     expect(await readLogoFile(wide)).toEqual({ ok: false, message: 'That image is 4000 × 300 px. Logos can be up to 2048 × 2048 px.' });
   });
 
-  it('sanitises an SVG before it becomes the logo', async () => {
+  it('sanitizes an SVG before it becomes the logo', async () => {
     const hostile =
       '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script>' +
       '<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>' +

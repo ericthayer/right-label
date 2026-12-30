@@ -1,7 +1,7 @@
 /** What a custom property's name says about its role. Pure. */
 import type { ColorRole } from '@right-label/core';
 
-/** `base`: the role colour itself. `variant`: hover/tint/shade. `foreground`: text placed on the role. */
+/** `base`: the role color itself. `variant`: hover/tint/shade. `foreground`: text placed on the role. */
 export type HintKind = 'base' | 'variant' | 'foreground';
 
 export interface NameHint {
@@ -22,7 +22,7 @@ const FORMATS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'oklch', 'channel', 'chan
 /**
  * Status and utility words. `disabled` is not one: it names a state of a
  * component, and `.btn-primary { --bs-btn-disabled-bg: #0d6efd }` is the
- * brand (a grey disabled colour never joins a chromatic role by value).
+ * brand (a gray disabled color never joins a chromatic role by value).
  */
 const SEMANTIC = new Set([
   'danger', 'error', 'destructive', 'success', 'warning', 'warn', 'info', 'muted',
@@ -37,14 +37,14 @@ const BRAND: Readonly<Record<string, ColorRole>> = {
 };
 const SURFACE_WORDS = new Set(['background', 'bg', 'surface', 'canvas']);
 const TEXT_WORDS = new Set(['foreground', 'fg', 'text']);
-/** After a role word: the colour placed on the role (`--primary-foreground`, daisyUI `--color-primary-content`). */
+/** After a role word: the color placed on the role (`--primary-foreground`, daisyUI `--color-primary-content`). */
 const FOREGROUND_WORDS = new Set(['foreground', 'fg', 'contrast', 'on', 'inverse', 'inverted', 'content']);
-/** Grey scales of Tailwind, Radix, MUI, Bootstrap and daisyUI: never a brand colour, whatever their value. */
-const GREY_SCALES = new Set(['gray', 'grey', 'slate', 'zinc', 'neutral', 'stone', 'mauve', 'sand', 'sage']);
+/** Gray scales of Tailwind, Radix, MUI, Bootstrap and daisyUI: never a brand color, whatever their value. */
+const GRAY_SCALES = new Set(['gray', 'grey', 'slate', 'zinc', 'neutral', 'stone', 'mauve', 'sand', 'sage']);
 /**
  * Neutral UI slots. Placed before an ordinal role word they name a hierarchy
- * level of that slot, not a brand colour: `text-primary` is the main text
- * colour, `border-secondary` the lighter border, `layer-accent` a grey layer.
+ * level of that slot, not a brand color: `text-primary` is the main text
+ * color, `border-secondary` the lighter border, `layer-accent` a gray layer.
  */
 const NEUTRAL_SLOTS = new Set([
   'text', 'foreground', 'fg', 'background', 'bg', 'surface', 'card', 'popover', 'border', 'divider',
@@ -77,7 +77,7 @@ function meaningfulTokens(name: string): { tokens: string[]; library: string } {
 }
 
 /**
- * True when the name marks a neutral, whatever namespace precedes it: a grey
+ * True when the name marks a neutral, whatever namespace precedes it: a gray
  * scale (`--color-slate-400`, `--bs-gray`, daisyUI `--color-base-200`) or a
  * neutral slot ranked by an ordinal (`--muidocs-palette-text-primary`,
  * `--ant-color-border-secondary`, `--cds-text-primary`). Such variables never
@@ -87,14 +87,14 @@ export function isNeutralName(name: string): boolean {
   const tokens = tokenizeName(name);
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i] ?? '';
-    if (GREY_SCALES.has(token)) return true;
+    if (GRAY_SCALES.has(token)) return true;
     if (token === 'base' && /^(\d+|content)$/.test(tokens[i + 1] ?? '')) return true;
   }
   const ordinal = tokens.findIndex((token) => ORDINALS.has(token));
   return ordinal > 0 && tokens.slice(0, ordinal).some((token) => NEUTRAL_SLOTS.has(token));
 }
 
-/** True when the name reads as a status or utility colour that must stay out of brand ramps. */
+/** True when the name reads as a status or utility color that must stay out of brand ramps. */
 export function isSemanticName(name: string): boolean {
   return tokenizeName(name).some((token) => SEMANTIC.has(token));
 }
@@ -122,7 +122,7 @@ function layerHint(role: ColorRole, rest: readonly string[]): NameHint | null {
 function brandHint(tokens: readonly string[], library: string): NameHint | null {
   let index = tokens.findIndex((token) => token in BRAND);
   if (index === -1) return null;
-  // `--brand-secondary` names the secondary colour of the brand.
+  // `--brand-secondary` names the secondary color of the brand.
   if (tokens[index] === 'brand' && (tokens[index + 1] ?? '') in BRAND) index++;
   const role = BRAND[tokens[index] ?? ''];
   if (role === undefined) return null;

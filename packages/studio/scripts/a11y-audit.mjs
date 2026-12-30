@@ -168,7 +168,7 @@ async function setState(page, state) {
         studio.currentLogoSrc = null;
         studio.spec = { version: 1, name: '', colors: {}, logos: {} };
       } else if (state === 'warning') {
-        // Accent with white button text the app cannot relabel, and a near-white text colour.
+        // Accent with white button text the app cannot relabel, and a near-white text color.
         const map = structuredClone(studio.tokenMap);
         map.roles.accent.foreground = '#ffffff';
         studio.tokenMap = map;
@@ -214,7 +214,7 @@ async function checkNames(page, where) {
     const out = [];
     for (const studio of document.querySelectorAll('right-label-studio')) {
       const root = studio.shadowRoot;
-      // Every row's "current" swatch carries information (the host's colour) and needs a text alternative.
+      // Every row's "current" swatch carries information (the host's color) and needs a text alternative.
       for (const cur of root.querySelectorAll('.cur')) {
         const row = cur.closest('.row');
         if (!cur.style.backgroundColor) continue;
@@ -317,7 +317,7 @@ async function checkNonTextContrast(page, where) {
         const ratio = window.__rl.ratio(border, window.__rl.backdrop(hex));
         if (ratio < 3) out.push(`${studio.id} hex field border ${ratio.toFixed(2)}:1`);
       }
-      // A picker with no colour shows no fill, so its outline is all that identifies it.
+      // A picker with no color shows no fill, so its outline is all that identifies it.
       for (const pick of studio.shadowRoot.querySelectorAll('.pick.empty')) {
         const swatch = pick.closest('.swatch');
         const shadow = window.__rl.rgb(getComputedStyle(swatch).boxShadow);
@@ -410,7 +410,7 @@ async function checkEscape(page, where) {
   await page.keyboard.type('#123');
   await page.keyboard.press('Escape');
   const after = await page.evaluate(() => window.__rl.deepActive()?.value);
-  if (after !== reverted) fail('Escape behaviour', where, `Escape left "${after}" instead of reverting to "${reverted}"`);
+  if (after !== reverted) fail('Escape behavior', where, `Escape left "${after}" instead of reverting to "${reverted}"`);
 }
 
 // ---------------------------------------------------------------- run

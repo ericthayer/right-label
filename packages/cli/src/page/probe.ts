@@ -1,7 +1,7 @@
 /**
  * Runs in the page (bundled by scripts/build-page.mjs). Read-only: answers
  * what `check` needs to know about the pinned map's variables and logo
- * selectors, and lists every colour the page declares or paints.
+ * selectors, and lists every color the page declares or paints.
  */
 import { COLOR_PROPERTIES, HEADER_LANDMARK } from '@right-label/core';
 import { colorsIn } from '../colors.js';
@@ -126,7 +126,7 @@ async function walkFetched(walk: Walk, href: string, View: typeof CSSStyleSheet,
   }
 }
 
-/** The colour the page paints behind everything: the first opaque html/body background, else the white canvas. */
+/** The color the page paints behind everything: the first opaque html/body background, else the white canvas. */
 function canvasColor(root: Document): string {
   const view = root.defaultView;
   for (const element of [root.body, root.documentElement]) {

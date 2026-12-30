@@ -30,18 +30,18 @@ export interface DetectionStats {
    */
   readonly cappedBindings: number;
   /**
-   * Variables named for a brand role whose colour lies outside that role's
-   * ramp (another hue, or any hue under a grey source), as `name@scope`, at
+   * Variables named for a brand role whose color lies outside that role's
+   * ramp (another hue, or any hue under a gray source), as `name@scope`, at
    * most 20. They are not bound to the role their name suggests.
    */
   readonly offHueVariables: readonly string[];
   /**
    * Present when detect found no brand role (primary, secondary or accent),
-   * so auto mode changes no brand colour on this page. `reason` says why:
-   * `neutral`, the page paints no chromatic colour a stylesheet declares (a
-   * black-and-white design); `unreachable`, its brand colour is painted only
+   * so auto mode changes no brand color on this page. `reason` says why:
+   * `neutral`, the page paints no chromatic color a stylesheet declares (a
+   * black-and-white design); `unreachable`, its brand color is painted only
    * by HTML attributes (`bgcolor`) or inline styles, which a theme cannot
-   * override. `colors` lists such unreachable colours, heaviest first, at
+   * override. `colors` lists such unreachable colors, heaviest first, at
    * most 3. The logo can still be replaced.
    */
   readonly nothingToTheme?: {
@@ -114,7 +114,7 @@ export async function detectWithReport(root: Document, options: DetectOptions = 
   }
 }
 
-/** Scans a live document and describes how it expresses colour and logos. */
+/** Scans a live document and describes how it expresses color and logos. */
 export async function detectTokenMap(root: Document, options: DetectOptions = {}): Promise<TokenMap> {
   return (await detectWithReport(root, options)).tokenMap;
 }

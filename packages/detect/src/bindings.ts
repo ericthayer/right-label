@@ -16,10 +16,10 @@ export interface BindingInput {
   readonly literals: ReadonlyMap<string, LiteralUse>;
   readonly pairings: readonly RulePairing[];
   readonly usage: UsageStats;
-  /** HSL colours split over sibling channel variables (`--bulma-primary-h/-s/-l`). */
+  /** HSL colors split over sibling channel variables (`--bulma-primary-h/-s/-l`). */
   readonly splitColors?: readonly SplitColor[];
   /**
-   * The host's style rules. With them, a grey primary's variables are placed
+   * The host's style rules. With them, a gray primary's variables are placed
    * on the rules that paint it as a background (`placeOnBackgrounds`)
    * instead of re-declared where the host declares them.
    */
@@ -28,7 +28,7 @@ export interface BindingInput {
 
 /** What binding left out, so callers can tell a thin map from a careful one. */
 export interface BindingStats {
-  /** Variables named for a brand role but painted in another hue (`--brand-colour` far from the detected primary). */
+  /** Variables named for a brand role but painted in another hue (`--brand-color` far from the detected primary). */
   readonly offHueNamed: readonly string[];
   /** Variable bindings and literals dropped by the per-role caps. */
   readonly cappedVariables: number;
@@ -42,17 +42,17 @@ export interface RoleBindings {
 
 const MAX_LITERALS_PER_ROLE = 400;
 
-/** The colour a value paints over the page: translucent colours are judged composited on the surface. */
+/** The color a value paints over the page: translucent colors are judged composited on the surface. */
 function painted(color: Oklch, sources: RoleSources): Oklch {
   return composite(color, sources.surface?.color ?? null);
 }
 
 /**
  * The role whose ramp `color` falls in, by value, both as painted on the
- * surface and opaque. Only a chromatic colour
- * joins a chromatic brand role (nearest hue wins between ramps); greys never
- * join a brand role by value, so a black or grey brand binds by name only.
- * Neutral roles take only their exact colour, on the matching side of a pair.
+ * surface and opaque. Only a chromatic color
+ * joins a chromatic brand role (nearest hue wins between ramps); grays never
+ * join a brand role by value, so a black or gray brand binds by name only.
+ * Neutral roles take only their exact color, on the matching side of a pair.
  */
 export function roleByColor(color: ParsedColor, sources: RoleSources, layer: 'background' | 'foreground' | null): ColorRole | null {
   const seen = painted(color.color, sources);
@@ -60,7 +60,7 @@ export function roleByColor(color: ParsedColor, sources: RoleSources, layer: 'ba
   let nearest: { role: ColorRole; distance: number } | null = null;
   for (const role of BRAND_ROLES) {
     const source = sources[role];
-    // Composited on a tinted surface even a black overlay takes its hue: the colour itself must be in the ramp too.
+    // Composited on a tinted surface even a black overlay takes its hue: the color itself must be in the ramp too.
     if (!source || !inRamp(seen, source.color) || !inRamp(own, source.color)) continue;
     const distance = hueDistance(seen.h, source.color.h);
     if (!nearest || distance < nearest.distance) nearest = { role, distance };
@@ -71,42 +71,42 @@ export function roleByColor(color: ParsedColor, sources: RoleSources, layer: 'ba
   return null;
 }
 
-/** Below this chroma a colour has no hue to shift: remapping leaves it neutral. */
-const PURE_GREY_CHROMA = 0.005;
+/** Below this chroma a color has no hue to shift: remapping leaves it neutral. */
+const PURE_GRAY_CHROMA = 0.005;
 
 /**
- * True when a variable named for a role paints a colour outside that role's
+ * True when a variable named for a role paints a color outside that role's
  * ramp. Under a chromatic source: a different hue (beyond the ramp
- * tolerance), or a tinted grey (a slate scale named `primaryDark`); light
- * tints such as `--primary-50` keep the hue and stay in. Under a grey
+ * tolerance), or a tinted gray (a slate scale named `primaryDark`); light
+ * tints such as `--primary-50` keep the hue and stay in. Under a gray
  * source: any hue (`--cds-button-primary: #0f62fe` under a `#171717` primary).
  */
 export function offRamp(color: Oklch, source: Oklch): boolean {
   if (!isBrandChromatic(source)) return isBrandChromatic(color);
-  if (color.c < PURE_GREY_CHROMA) return false;
+  if (color.c < PURE_GRAY_CHROMA) return false;
   return saturation(color) < MIN_SATURATION || hueDistance(color.h, source.h) > RAMP_HUE_TOLERANCE;
 }
 
-/** Lightness gap beyond which a numbered step of a grey brand ramp reads as a page grey. */
-const GREY_STEP_SPAN = 0.35;
+/** Lightness gap beyond which a numbered step of a gray brand ramp reads as a page gray. */
+const GRAY_STEP_SPAN = 0.35;
 
 /**
  * True for a numbered step of an achromatic brand ramp far in lightness from
  * the source (`--p-primary-200: #e2e8f0` under a `#020617` primary). Without
  * a hue, only lightness marks a step as the brand: the far steps are the
- * borders and fills every grey UI already uses. The role's own unnumbered
+ * borders and fills every gray UI already uses. The role's own unnumbered
  * variable (`.dark { --primary: #e5e5e5 }`) is always kept.
  */
-export function farGreyStep(name: string, color: Oklch, source: Oklch): boolean {
-  return !isBrandChromatic(source) && /-\d{2,3}$/.test(name) && Math.abs(color.l - source.l) > GREY_STEP_SPAN;
+export function farGrayStep(name: string, color: Oklch, source: Oklch): boolean {
+  return !isBrandChromatic(source) && /-\d{2,3}$/.test(name) && Math.abs(color.l - source.l) > GRAY_STEP_SPAN;
 }
 
 /**
  * Aliases are normally left alone: re-declaring their target is enough. A
  * brand-named alias whose direct target is not named for the same role
  * (PrimeNG `--p-primary-950: var(--p-surface-950)`) is the only handle on
- * that role, since re-declaring the target would recolour the neutral scale,
- * so it is bound itself (with its resolved colour as the value).
+ * that role, since re-declaring the target would recolor the neutral scale,
+ * so it is bound itself (with its resolved color as the value).
  */
 function aliasRole(variable: DiscoveredVariable, drafts: Drafts, sources: RoleSources): Draft | null {
   const hint = classifyName(variable.name);
@@ -115,7 +115,7 @@ function aliasRole(variable: DiscoveredVariable, drafts: Drafts, sources: RoleSo
   const target = aliasTarget(variable.value);
   if (!draft || draft.quiet || target === null || classifyName(target)?.role === hint.role) return null;
   const seen = painted(variable.color, sources);
-  return offRamp(seen, draft.source.color) || farGreyStep(variable.name, seen, draft.source.color) ? null : draft;
+  return offRamp(seen, draft.source.color) || farGrayStep(variable.name, seen, draft.source.color) ? null : draft;
 }
 
 /**
@@ -134,7 +134,7 @@ function appliedNames(variables: readonly DiscoveredVariable[]): Set<string> {
  * True for a declaration in an `@media`/`@supports` block that does not apply
  * now, of a name the page currently takes from another declaration. A
  * re-declaration carries no condition, so binding it would apply the other
- * mode's colour now wherever its selector matches: Django declares
+ * mode's color now wherever its selector matches: Django declares
  * `--community-img-bg` light on `:root` and dark on
  * `html:not([data-theme="light"])` inside `prefers-color-scheme: dark`, and
  * the dark value, re-declared unconditionally, turned the light card navy
@@ -175,7 +175,7 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
         named.foregroundCandidates.push({ variable, certain: hint.strength >= 0.9 });
         continue;
       }
-      if (BRAND_ROLES.includes(hint.role) && farGreyStep(variable.name, seen, named.source.color)) continue;
+      if (BRAND_ROLES.includes(hint.role) && farGrayStep(variable.name, seen, named.source.color)) continue;
       if (!BRAND_ROLES.includes(hint.role) || !offRamp(seen, named.source.color)) {
         named.variables.push(variable);
         continue;
@@ -189,7 +189,7 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
     const neutral = isNeutralName(variable.name);
     const role = roleByColor(variable, neutral ? neutralOnly : byValue, nameLayer(variable.name));
     const draft = role ? drafts[role] : undefined;
-    // A status scale joins no role by hue, unless it is the role's own colour (a red brand's red).
+    // A status scale joins no role by hue, unless it is the role's own color (a red brand's red).
     if (draft && isStatusVariable(variable, statusTargets) && opaqueHex(variable.hex) !== opaqueHex(draft.source.hex)) continue;
     if (draft) draft.variables.push(variable);
     else unassigned.push(variable);
@@ -202,9 +202,9 @@ function assignVariables(drafts: Drafts, input: BindingInput, offHue: string[]):
 }
 
 /**
- * The brand role a split colour belongs to, by the same rules as a whole
- * colour variable: a name for a brand role binds it to that role while its
- * colour stays in the role's ramp; an unnamed one joins the ramp its colour
+ * The brand role a split color belongs to, by the same rules as a whole
+ * color variable: a name for a brand role binds it to that role while its
+ * color stays in the role's ramp; an unnamed one joins the ramp its color
  * is in. Status names and scopes, semantic names and neutral roles never bind.
  */
 export function splitColorRole(split: SplitColor, drafts: Drafts, sources: RoleSources): ColorRole | null {
@@ -214,7 +214,7 @@ export function splitColorRole(split: SplitColor, drafts: Drafts, sources: RoleS
   if (hint) {
     const draft = drafts[hint.role];
     if (hint.kind === 'foreground' || !BRAND_ROLES.includes(hint.role) || !draft || draft.quiet) return null;
-    return offRamp(seen, draft.source.color) || farGreyStep(split.stem, seen, draft.source.color) ? null : hint.role;
+    return offRamp(seen, draft.source.color) || farGrayStep(split.stem, seen, draft.source.color) ? null : hint.role;
   }
   if (isSemanticName(split.stem) || isSemanticSelector(split.scope)) return null;
   const brand: RoleSources = {};
@@ -225,9 +225,9 @@ export function splitColorRole(split: SplitColor, drafts: Drafts, sources: RoleS
 
 
 /**
- * True for a grey brand source the page paints more text than background
+ * True for a gray brand source the page paints more text than background
  * with (shadcn's black `--primary`, which is also its heading and active-link
- * colour). A grey that mostly fills controls (PrimeNG's slate `#020617`
+ * color). A gray that mostly fills controls (PrimeNG's slate `#020617`
  * buttons) is a brand fill and keeps its document-wide bindings.
  */
 export function textLike(draft: Draft, usage: UsageStats): boolean {
@@ -236,8 +236,8 @@ export function textLike(draft: Draft, usage: UsageStats): boolean {
 }
 
 /**
- * True for a colour the page paints more text than background with: under a
- * grey primary, a step of its ramp that is also the host's text ramp
+ * True for a color the page paints more text than background with: under a
+ * gray primary, a step of its ramp that is also the host's text ramp
  * (PrimeNG's noir preset aliases `--p-primary-600` to the slate
  * `--p-surface-600`, and writes active-nav and muted text with it).
  */
@@ -247,17 +247,17 @@ function paintsText(hex: string, usage: UsageStats): boolean {
 }
 
 /**
- * How a grey primary's variables are bound. A grey the page mostly writes
+ * How a gray primary's variables are bound. A gray the page mostly writes
  * text in (shadcn's black `--primary`, `textLike`) goes, with its
  * foregrounds, only on the rules that fill with it (`placeOnBackgrounds`).
- * A grey that mostly fills controls (PrimeNG's `#020617`) keeps its
+ * A gray that mostly fills controls (PrimeNG's `#020617`) keeps its
  * document-wide bindings, except for the steps of its ramp the page writes
  * text in: those are the neutral text ramp, and a ramp mapped onto a brand
- * colour would turn them into light tints of it (slate text turning salmon
+ * color would turn them into light tints of it (slate text turning salmon
  * at 2:1). They are placed on the rules that fill with them instead, so the
- * text keeps its colour. Null for a chromatic primary, or without rules.
+ * text keeps its color. Null for a chromatic primary, or without rules.
  */
-function placeGreyPrimary(
+function placeGrayPrimary(
   draft: Draft,
   foregroundVariables: readonly DiscoveredVariable[],
   input: BindingInput,
@@ -330,8 +330,8 @@ export function buildRoleBindings(input: BindingInput): RoleBindings {
     }
     // A quiet role re-declares a foreground only beside a background it re-declares.
     const scopesBound = new Set(draft.variables.map((variable) => variable.scope));
-    // A grey primary is often the text colour too: what the page writes text in takes the brand only where it fills.
-    const placed = role === 'primary' ? placeGreyPrimary(draft, foregroundVariables, input) : null;
+    // A gray primary is often the text color too: what the page writes text in takes the brand only where it fills.
+    const placed = role === 'primary' ? placeGrayPrimary(draft, foregroundVariables, input) : null;
     const collapsed = placed ?? collapseBindings(draft.variables);
     const foregrounds = placed
       ? { bindings: placed.foregrounds, dropped: 0 }

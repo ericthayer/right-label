@@ -1,11 +1,11 @@
-/** Aggregates element samples into per-colour usage. Pure. */
+/** Aggregates element samples into per-color usage. Pure. */
 import { extractColors, parseCssColor } from './color-values.js';
 import type { ElementSample, UsageEntry, UsageStats } from './model.js';
 
 export interface PageColors {
   /** Computed background of the page (`html`/`body`), raw CSS, when painted. */
   readonly background: string | null;
-  /** Computed text colour of the body, raw CSS. */
+  /** Computed text color of the body, raw CSS. */
   readonly text: string | null;
 }
 
@@ -32,7 +32,7 @@ function entryFor(entries: Map<string, UsageEntry>, css: string | null): UsageEn
   return entry;
 }
 
-/** Notes where an element painted a colour: inside code or status UI, and on how many controls. */
+/** Notes where an element painted a color: inside code or status UI, and on how many controls. */
 function noteContext(entry: UsageEntry, sample: ElementSample, area: number, counted: Set<UsageEntry> | null): void {
   if (sample.context === 'code') entry.codeArea += area;
   else if (sample.context === 'status') entry.statusArea += area;
@@ -46,8 +46,8 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
   const entries = new Map<string, UsageEntry>();
   const onColor = new Map<string, Map<string, number>>();
   for (const sample of samples) {
-    // A card or banner wrapped in a link is not a control: its fill is decoration, not an action colour.
-    // Nor is a status button or a link in a code sample: their colours say what happened, not who made the page.
+    // A card or banner wrapped in a link is not a control: its fill is decoration, not an action color.
+    // Nor is a status button or a link in a code sample: their colors say what happened, not who made the page.
     const control = sample.interactive && sample.oversized !== true && sample.context === undefined;
     const counted = sample.interactive ? new Set<UsageEntry>() : null;
     const background = sample.backgroundArea > 0 ? entryFor(entries, sample.background) : null;
@@ -96,7 +96,7 @@ export function aggregateUsage(samples: readonly ElementSample[], page: PageColo
   };
 }
 
-/** True when most of a colour's painted area sits inside code samples or status UI. */
+/** True when most of a color's painted area sits inside code samples or status UI. */
 export function isContextual(entry: UsageEntry): boolean {
   return entry.codeArea + entry.statusArea > 0.5 * entryArea(entry);
 }
@@ -106,7 +106,7 @@ export function entryArea(entry: UsageEntry): number {
   return entry.backgroundArea + entry.textArea + entry.borderArea;
 }
 
-/** Usage with interactive elements counted extra: what a visitor reads as "the brand colour". */
+/** Usage with interactive elements counted extra: what a visitor reads as "the brand color". */
 export function brandWeight(entry: UsageEntry): number {
   return (
     entry.backgroundArea +

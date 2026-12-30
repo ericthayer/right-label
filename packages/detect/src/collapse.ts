@@ -39,9 +39,9 @@ function chunk(scopes: readonly string[]): string[] {
 }
 
 /**
- * The value a binding carries: as authored when core can re-serialise it in
- * the same form, else the resolved static colour (an alias such as
- * `var(--p-surface-950)`, or `light-dark(...)`, which core cannot recolour).
+ * The value a binding carries: as authored when core can re-serialize it in
+ * the same form, else the resolved static color (an alias such as
+ * `var(--p-surface-950)`, or `light-dark(...)`, which core cannot recolor).
  */
 export function bindingValue(variable: DiscoveredVariable): string {
   return parseVariableValue(variable.value) ? variable.value : variable.hex;
@@ -83,7 +83,7 @@ function trim(entries: readonly Entry[], overflow: number): Entry[] {
  * in several plain scopes in a row becomes one binding per selector list
  * instead of one per scope: Ant Design's per-instance `.css-var-_R_*`
  * classes, and theme-zone classes that each re-declare the whole token set
- * (Carbon's `.cds--white`, `.cds--g10`, …, where neighbouring themes share
+ * (Carbon's `.cds--white`, `.cds--g10`, …, where neighboring themes share
  * most values). A run ends only at a declaration of the same name with
  * another value, so no element sees a different winner. When the cap still
  * applies, scoped declarations are dropped before document-wide ones.

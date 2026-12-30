@@ -1,7 +1,7 @@
 /**
  * Format-preserving read/write of custom property values.
  *
- * Hosts consume colour variables in different ways: as a full colour
+ * Hosts consume color variables in different ways: as a full color
  * (`color: var(--x)`), or as bare channels wrapped at the use site
  * (`hsl(var(--x))`, `rgb(var(--x) / 0.5)`, `oklch(var(--x))`). A re-declared
  * value must keep the authored form or the host's own CSS stops parsing.
@@ -16,7 +16,7 @@ import { clamp, hslToSrgb, normalizeHue, oklchToSrgb, srgbToHsl, srgbToOklch } f
 
 /** @internal Shared between Right Label packages; not covered by semver (docs/api.md). */
 export type ValueFormat =
-  /** A complete CSS colour. Re-emitted as hex, which is valid wherever any colour is. */
+  /** A complete CSS color. Re-emitted as hex, which is valid wherever any color is. */
   | { readonly kind: 'color' }
   /** `222.2 47.4% 11.2%`, as consumed by `hsl(var(--x))`. */
   | { readonly kind: 'hsl-channels'; readonly commas: boolean; readonly degrees: boolean }
@@ -101,8 +101,8 @@ function parseChannels(text: string): ParsedValue | null {
 }
 
 /**
- * Reads a custom property value as a colour, remembering its authored form.
- * Returns null for anything that is not a single static colour (`var()`,
+ * Reads a custom property value as a color, remembering its authored form.
+ * Returns null for anything that is not a single static color (`var()`,
  * `calc()`, gradients, multiple values).
  *
  * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
@@ -163,7 +163,7 @@ export function serializeValue(input: Oklch, format: ValueFormat): string {
 }
 
 /**
- * One channel of an HSL colour split over sibling variables (`VariableBinding.channel`).
+ * One channel of an HSL color split over sibling variables (`VariableBinding.channel`).
  *
  * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
@@ -220,7 +220,7 @@ export function parseChannelValue(value: string, channel: HslChannel): { readonl
 }
 
 /**
- * Split channel siblings declared together in one scope, and the colour they compose.
+ * Split channel siblings declared together in one scope, and the color they compose.
  *
  * @internal Shared between Right Label packages; not covered by semver (docs/api.md).
  */
@@ -234,7 +234,7 @@ export interface ChannelGroup<T> {
 }
 
 /**
- * Finds HSL colours split over sibling variables (Bulma's `--bulma-primary-h`,
+ * Finds HSL colors split over sibling variables (Bulma's `--bulma-primary-h`,
  * `-s`, `-l`, consumed as `hsl(var(--x-h), var(--x-s), var(--x-l))`): three
  * declarations in one scope whose names share a stem and whose values are
  * static channels. The first declaration of each channel per scope counts.

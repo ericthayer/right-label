@@ -22,7 +22,7 @@ type(scope): subject
 - **scope** (optional, lowercase): the package or app, such as `core`, `detect`, `runtime`, `server`, `cli`, `studio`, `extension`, `site` or `corpus`.
 - **`!`** before the colon marks a breaking change, for example `feat(runtime)!: rename applyTheme options`.
 
-Examples: `fix(detect): keep status colours out of brand roles`, `docs: add the CSP guide`, `ci: cache Playwright browsers`.
+Examples: `fix(detect): keep status colors out of brand roles`, `docs: add the CSP guide`, `ci: cache Playwright browsers`.
 
 The **PR title** check (`.github/workflows/pr-title.yml`) enforces this. If it fails, edit the title; the check runs again. To try a title locally:
 
@@ -36,7 +36,7 @@ Commit messages inside a branch are not checked, since only the PR title reaches
 
 Versions and changelogs are managed with [Changesets](https://changesets.dev). A changeset is a small Markdown file in `.changeset/` that says which packages a change releases, the bump type, and the text that goes into `CHANGELOG.md`.
 
-**Add a changeset when a PR changes the behaviour or API of a published package** (`packages/*`). Skip it for changes that do not reach users of the packages: tests, CI, docs in `docs/`, `apps/*` and `tools/*`.
+**Add a changeset when a PR changes the behavior or API of a published package** (`packages/*`). Skip it for changes that do not reach users of the packages: tests, CI, docs in `docs/`, `apps/*` and `tools/*`.
 
 ```sh
 pnpm changeset
@@ -60,6 +60,6 @@ The **Release** workflow (`.github/workflows/release.yml`) runs on every push to
 
 1. If `main` has changesets, it opens or updates a PR titled **chore: version packages**. That PR bumps the versions, writes each package's `CHANGELOG.md` and deletes the changesets it used. It is updated as more changes land.
 2. Merging the version PR is the release decision.
-3. Publishing to the registry runs after that merge, **but only when the repository variable `NPM_PUBLISH` is `true`**. It is not set yet, so nothing is published; the registry, authentication and provenance setup are still to be decided (roadmap M3-2). When it is enabled, the publish job builds, tests, packs and publishes with npm provenance, then pushes `@right-label/<package>@<version>` tags and GitHub releases.
+3. Publishing to npm runs after that merge, **only when the repository variable `NPM_PUBLISH` is `true`**. The publish job builds, tests, packs and publishes with npm provenance, then pushes `@right-label/<package>@<version>` tags and GitHub releases. Registry setup and the one-time bootstrap are in [docs/releasing.md](docs/releasing.md).
 
 To version locally (for example to preview the changelog) run `pnpm version-packages`, but do not commit the result; the workflow owns version bumps.

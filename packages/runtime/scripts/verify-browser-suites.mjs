@@ -67,7 +67,7 @@ export async function cascadeSuite({ open, same, check, css, paintOf }) {
   }
   same('every var() cell is exactly as before apply', JSON.stringify(Object.values(after).map((c) => c.var)), JSON.stringify(Object.values(before).map((c) => c.var)));
   await page.evaluate(() => window.theme.remove());
-  same('remove(): every computed colour restored exactly', await paintOf(page), paint0);
+  same('remove(): every computed color restored exactly', await paintOf(page), paint0);
   same('no CSP violation or page error', problems.join('; '), '');
   await page.close();
 }
@@ -166,7 +166,7 @@ export async function logoSuite({ open, same, check, paintOf, layoutOf }) {
   same('re-rendered logo box unchanged', await boxes(page), wide0);
 
   await page.evaluate(() => window.theme.remove());
-  same('remove(): DOM serialisation identical to before', await page.content(), html0);
+  same('remove(): DOM serialization identical to before', await page.content(), html0);
   same('remove(): every computed value restored', await paintOf(page), paint0);
   same('remove(): boxes restored', await boxes(page), wide0);
   same('no CSP violation or page error', problems.join('; '), '');
@@ -218,7 +218,7 @@ export async function lookalikeSuite({ open, same, check }) {
   check('a slot within its recorded count is painted in full', (await tenantPainted(page)) === 'own,sponsor,partner,footer-partner');
 
   await page.evaluate(() => window.theme.remove());
-  same('remove(): DOM serialisation identical to before', await page.content(), html0);
+  same('remove(): DOM serialization identical to before', await page.content(), html0);
   same('no CSP violation or page error', problems.join('; '), '');
   await page.close();
 }
@@ -279,7 +279,7 @@ export async function noLandmarkSuite({ open, same, check, layoutOf }) {
   const words = await auto();
   same('text wordmark: one header slot, text, confined to the bar', JSON.stringify(words.map(({ technique, selector, region }) => ({ technique, selector, region }))), JSON.stringify([{ technique: 'text', selector: 'a.home', region: '#bar' }]));
   same('text wordmark: only the home link is painted, not the sponsor named like the site', await paintedWithTenant(page), 'home');
-  same('text wordmark: its text is hidden through the fill colour, its colour untouched', await page.evaluate(() => {
+  same('text wordmark: its text is hidden through the fill color, its color untouched', await page.evaluate(() => {
     const style = getComputedStyle(document.querySelector('a.home'));
     return `${style.webkitTextFillColor}|${style.color}`;
   }), `rgba(0, 0, 0, 0)|${color1}`);
@@ -329,7 +329,7 @@ export async function cssInJsSuite({ open, same, check, css, paintOf, layoutOf }
   same('rule inserted before apply: background themed', await css(page, '#early', 'background-color'), ROSE_RGB);
   check('rule inserted before apply: ramp border themed', (await css(page, '#early', 'border-top-color')) !== 'rgb(29, 78, 216)');
   same('rule inserted before apply: danger red unchanged', await css(page, '#danger', 'background-color'), 'rgb(220, 38, 38)');
-  same('rule inserted before apply: muted grey unchanged', await css(page, '#muted', 'color'), 'rgb(107, 114, 128)');
+  same('rule inserted before apply: muted gray unchanged', await css(page, '#muted', 'color'), 'rgb(107, 114, 128)');
   same('fonts and boxes byte-identical after apply', await layoutOf(page), layoutHost0);
 
   await run(page, ['mount']);
@@ -400,7 +400,7 @@ function recordViolations() {
   });
 }
 
-/** Runs `<right-label-theme>` through apply (rose), update (green) and removal; returns the button colour after each. */
+/** Runs `<right-label-theme>` through apply (rose), update (green) and removal; returns the button color after each. */
 const runElement = (page, nonce) =>
   page.evaluate(async (nonce) => {
     RightLabel.defineThemeElement();

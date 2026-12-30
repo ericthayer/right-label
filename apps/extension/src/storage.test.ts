@@ -24,7 +24,7 @@ describe('storage', () => {
     expect(fake.store.has(`spec:${ORIGIN}`)).toBe(false);
   });
 
-  it('rejects a spec with an unknown colour role', async () => {
+  it('rejects a spec with an unknown color role', async () => {
     fake.store.set(`spec:${ORIGIN}`, { ...spec, colors: { font: 'Comic Sans' } });
     expect(await loadTheme(ORIGIN)).toBeNull();
   });

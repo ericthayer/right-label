@@ -1,4 +1,4 @@
-/** Groups measured colour usage into hue ramps and scores them as brand evidence. Pure. */
+/** Groups measured color usage into hue ramps and scores them as brand evidence. Pure. */
 import { hueDistance, isBrandChromatic, opaqueHex, RAMP_HUE_TOLERANCE } from './color-values.js';
 import type { DiscoveredVariable, LiteralUse, ParsedColor, UsageEntry, UsageStats } from './model.js';
 import { brandWeight, isContextual } from './usage.js';
@@ -21,7 +21,7 @@ export interface Cluster extends ParsedColor {
 
 /**
  * Opaque hexes some stylesheet declares, as a literal or a variable value.
- * Colours only an HTML attribute (`bgcolor`) or the UA stylesheet paints
+ * Colors only an HTML attribute (`bgcolor`) or the UA stylesheet paints
  * cannot be themed by rewriting stylesheets, so they never nominate a role.
  */
 export function declaredHexes(variables: readonly DiscoveredVariable[], literals: ReadonlyMap<string, LiteralUse>): Set<string> {
@@ -32,8 +32,8 @@ export function declaredHexes(variables: readonly DiscoveredVariable[], literals
 }
 
 /**
- * Usage entries that may stand for a brand colour: a hue (not a grey or
- * tinted grey), mostly opaque, not a status colour, and not painted mostly
+ * Usage entries that may stand for a brand color: a hue (not a gray or
+ * tinted gray), mostly opaque, not a status color, and not painted mostly
  * inside code samples or status UI.
  */
 export function brandEntries(usage: UsageStats, excluded: ReadonlySet<string>, minChroma = 0): UsageEntry[] {
@@ -53,7 +53,7 @@ function representative(members: readonly UsageEntry[]): UsageEntry | undefined 
   return [...members].sort((a, b) => control(b) - control(a) || brandWeight(b) - brandWeight(a))[0];
 }
 
-/** Groups entries by hue around the heaviest colour of each group. Heaviest cluster first. */
+/** Groups entries by hue around the heaviest color of each group. Heaviest cluster first. */
 export function hueClusters(entries: readonly UsageEntry[], declared: ReadonlySet<string> = new Set()): Cluster[] {
   const groups: UsageEntry[][] = [];
   const sorted = [...entries].sort((a, b) => brandWeight(b) - brandWeight(a));
@@ -95,9 +95,9 @@ const CHANNELS: readonly { readonly weight: number; readonly pick: (cluster: Clu
 /**
  * Each cluster's share of the page's chromatic usage, 0..1: interactive
  * backgrounds 0.6, interactive text 0.2, any background 0.2. Channels the
- * page does not use at all (a link-only page has no coloured buttons) are
- * left out and the remaining weights renormalised, so a dominant link
- * colour can still reach the primary threshold.
+ * page does not use at all (a link-only page has no colored buttons) are
+ * left out and the remaining weights renormalized, so a dominant link
+ * color can still reach the primary threshold.
  */
 export function clusterScores(clusters: readonly Cluster[]): Map<Cluster, number> {
   const totals = CHANNELS.map((channel) => clusters.reduce((sum, cluster) => sum + channel.pick(cluster), 0));

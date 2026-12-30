@@ -4,7 +4,7 @@ Mode: **replay** · 2026-12-12T05:22:51.709Z · 24 sites · HAR total 256.1 MB
 
 Test theme: primary #E8590C, secondary #1F3A5F, accent #0F766E, header logo (data: PNG). Detected map, auto mode.
 
-| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolours (status/neutral/off-theme/not-brand) | made hard to read | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |
+| site | library | coverage | roles found | elements changed | brand surfaces changed | false recolors (status/neutral/off-theme/not-brand) | made hard to read | layout diffs | remove mismatches | foreign logo swaps | detect+apply ms | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | shadcn-dashboard | shadcn/ui | 1.00 | p:#000000 s:#ffffff t:#000000 | 1% | 100% (3/3) | 0/0/0/0 | 0 | 0 | 0 | 0/0 | 151+65 | **pass** |
 | shadcn-tasks | shadcn/ui | 1.00 | p:#000000 s:#ffffff t:#000000 | 0% | 100% (3/3) | 0/0/0/0 | 0 | 0 | 0 | 0/0 | 111+39 | **pass** |
@@ -35,7 +35,7 @@ pass 20 · n/a 1 · warn 3 · fail 0
 
 Foreign logo swaps: foreign/painted, elements painted with the tenant logo that are not the host's header logo / all elements painted with it.
 
-Roles: p primary, se secondary, a accent, s surface, t text (source colours as detected).
+Roles: p primary, se secondary, a accent, s surface, t text (source colors as detected).
 
 ## Status reasons
 
@@ -72,13 +72,13 @@ Roles: p primary, se secondary, a accent, s surface, t text (source colours as d
 
 ## Patterns (auto-grouped by cause)
 
-- **Brand surfaces left unchanged because their colour is not in the map (detected source/ramp misses the colour the page actually paints)** — 6 site(s): bootstrap-dashboard (#712cf9), bootstrap-buttons (#712cf9 #0dcaf0), antd-button (#eb2f96 #722ed1 #13c2c2), mantine-button (#4b6cb7 #253b67 #e47112 #5865f2), daisyui-button (#1a77f2 #005fd8 #fee502 #f1d800), python-org (#3571a3)
-- **A role was bound to a near-grey source (usually a name-hinted `--secondary`/`--primary` that is a neutral), so neutrals take the brand colour** — 4 site(s): shadcn-dashboard (primary=#000000), shadcn-tasks (primary=#000000), bootstrap-dashboard (secondary=#6c757d), bootstrap-buttons (secondary=#6c757d)
-- **Brand surfaces unchanged although their colour is in the map (runtime could not reach the declaration: CSS-in-JS insertRule, shadow DOM, inline style, var() resolved elsewhere)** — 3 site(s): primeng-button (ul.topbar-items > li.hidden.sm:block > a.topbar-cta), primevue-button (div.flex-1.flex > div.hidden.sm:block > a.topbar-cta), carbon-button (div.cds--subgrid.cds--subgrid--wide > div.carbon-mdx-components--notific.cds--sm:col-span-)
+- **Brand surfaces left unchanged because their color is not in the map (detected source/ramp misses the color the page actually paints)** — 6 site(s): bootstrap-dashboard (#712cf9), bootstrap-buttons (#712cf9 #0dcaf0), antd-button (#eb2f96 #722ed1 #13c2c2), mantine-button (#4b6cb7 #253b67 #e47112 #5865f2), daisyui-button (#1a77f2 #005fd8 #fee502 #f1d800), python-org (#3571a3)
+- **A role was bound to a near-gray source (usually a name-hinted `--secondary`/`--primary` that is a neutral), so neutrals take the brand color** — 4 site(s): shadcn-dashboard (primary=#000000), shadcn-tasks (primary=#000000), bootstrap-dashboard (secondary=#6c757d), bootstrap-buttons (secondary=#6c757d)
+- **Brand surfaces unchanged although their color is in the map (runtime could not reach the declaration: CSS-in-JS insertRule, shadow DOM, inline style, var() resolved elsewhere)** — 3 site(s): primeng-button (ul.topbar-items > li.hidden.sm:block > a.topbar-cta), primevue-button (div.flex-1.flex > div.hidden.sm:block > a.topbar-cta), carbon-button (div.cds--subgrid.cds--subgrid--wide > div.carbon-mdx-components--notific.cds--sm:col-span-)
 - **No header logo slot, and the page header shows no logo (not scored)** — 2 site(s): shadcn-dashboard, shadcn-tasks
 - **Brand surfaces painted by inline style attributes (never overridden by design)** — 2 site(s): mantine-button (div.m_4081bf90.mantine-Group-root > div.IQhwVq_social > a.mantine-focus-auto.mantine-activ), python-org (div.notification-bar.notification-bar--survey > span.notification-bar__message > a.button.)
-- **No primary detected: nothing brand-coloured gets themed** — 2 site(s): catalyst-demo, hackernews
-- **Secondary/accent chosen from an unnamed hue cluster (no bound variable carries the role name in its name or scope): often code syntax highlighting, illustration or status colours** — 2 site(s): python-org (secondary=#ffd343), debian (secondary=#3366ff)
+- **No primary detected: nothing brand-colored gets themed** — 2 site(s): catalyst-demo, hackernews
+- **Secondary/accent chosen from an unnamed hue cluster (no bound variable carries the role name in its name or scope): often code syntax highlighting, illustration or status colors** — 2 site(s): python-org (secondary=#ffd343), debian (secondary=#3366ff)
 - **Boxes moved during the run but not back after remove(): host animation, not counted as a tool layout diff** — 1 site(s): carbon-button (12 moved and did not move back after remove())
 
-## Worst false recolours per site
+## Worst false recolors per site

@@ -128,14 +128,14 @@ await check('shadcn.html', {}, (map) => {
   assert.equal(primary?.source, '#7c3aed');
   has(names(primary.variables), '--primary@:root', 'primary variable');
   has(names(primary.variables), '--primary@.dark', 'dark scope kept');
-  has(names(primary.variables), '--ring@:root', 'same-colour variable joins primary');
-  lacks(names(primary.variables), '--destructive@:root', 'status colour stays out');
+  has(names(primary.variables), '--ring@:root', 'same-color variable joins primary');
+  lacks(names(primary.variables), '--destructive@:root', 'status color stays out');
   assert.equal(primary.variables.find((v) => v.name === '--primary' && v.scope === ':root').value, '262.1 83.3% 57.8%');
   assert.equal(primary.foreground, '#f9fafb');
   has(names(primary.foregroundVariables), '--primary-foreground@:root', 'primary foreground variable');
-  // A grey secondary is reported but binds nothing document-wide: re-declaring it would recolour every muted surface.
+  // A gray secondary is reported but binds nothing document-wide: re-declaring it would recolor every muted surface.
   assert.equal(secondary?.source, '#f3f4f6');
-  lacks(names(secondary.variables), '--secondary@:root', 'grey secondary stays unbound');
+  lacks(names(secondary.variables), '--secondary@:root', 'gray secondary stays unbound');
   assert.equal(accent?.source, '#23a997');
   assert.equal(accent.foreground, '#ffffff');
   assert.equal(surface?.source, '#ffffff');
@@ -188,11 +188,11 @@ await check('bootstrap.html', {}, (map) => {
   for (const variable of [...primary.variables, ...(primary.foregroundVariables ?? [])]) {
     assert.ok(!/danger/.test(variable.scope), `danger scope stays out: ${variable.name}@${variable.scope}`);
   }
-  // A grey secondary binds only the components named for it, never the document-wide grey.
+  // A gray secondary binds only the components named for it, never the document-wide gray.
   assert.equal(secondary?.source, '#6c757d');
   has(names(secondary.variables), '--bs-btn-bg@.btn-secondary', 'secondary button variable');
-  lacks(names(secondary.variables), '--bs-secondary@:root', 'document-wide grey stays unbound');
-  assert.equal(accent, undefined, 'no accent guessed from status colours');
+  lacks(names(secondary.variables), '--bs-secondary@:root', 'document-wide gray stays unbound');
+  assert.equal(accent, undefined, 'no accent guessed from status colors');
   assert.equal(surface?.source, '#ffffff');
   has(names(surface.variables), '--bs-body-bg@:root', 'surface variable');
   lacks(names(surface.variables), '--bs-btn-color@.btn-primary', 'button label is not surface');
@@ -230,7 +230,7 @@ await check('legacy.html', {}, (map) => {
 
 await check('cross-origin.html', { label: 'cross-origin.html (no fetcher)' }, (map, stats) => {
   assert.equal(stats.unreadableStylesheets, 1);
-  assert.equal(map.coverage, 0, 'an unreadable sheet leaves its colours uncovered');
+  assert.equal(map.coverage, 0, 'an unreadable sheet leaves its colors uncovered');
   assert.equal(map.roles.primary?.variables.length ?? 0, 0, 'nothing bound from an unreadable sheet');
   assert.equal(map.logoSlots[0].selector, '#site-logo');
 });
@@ -259,7 +259,7 @@ await check('shoelace.html', {}, (map) => {
   const { primary, secondary } = map.roles;
   assert.equal(primary?.source, '#0284c7');
   has(names(primary.variables), '--sl-color-sky-600@:root, :host, .sl-theme-light', 'primary palette step behind the primary alias');
-  // The orange promo colour becomes secondary; the red danger scale is within its hue ramp but is a status scale.
+  // The orange promo color becomes secondary; the red danger scale is within its hue ramp but is a status scale.
   assert.equal(secondary?.source, '#cd491c');
   has(names(secondary.variables), '--action-color@#promo', 'secondary variable');
   const all = Object.values(map.roles).flatMap((binding) => names(binding.variables));
@@ -268,7 +268,7 @@ await check('shoelace.html', {}, (map) => {
     lacks(all, `--sl-color-danger-${step}@:root, :host, .sl-theme-light`, 'danger alias joins no role');
   }
   lacks(all, '--sl-color-green-600@:root, :host, .sl-theme-light', 'success scale joins no role');
-  assert.equal(map.roles.accent, undefined, 'no accent guessed from status colours');
+  assert.equal(map.roles.accent, undefined, 'no accent guessed from status colors');
 });
 
 await browser.close();

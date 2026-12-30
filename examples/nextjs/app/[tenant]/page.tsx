@@ -9,7 +9,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ tena
       <h1>{tenant?.label} workspace</h1>
       <p>
         {tenant?.theme
-          ? 'This page is branded with the tenant’s theme from its first frame: the server renders the colours and logo, then the runtime takes over.'
+          ? 'This page is branded with the tenant’s theme from its first frame: the server renders the colors and logo, then the runtime takes over.'
           : 'This workspace has no theme, so it shows the vendor’s own brand.'}
       </p>
       <button type="button" className="button">

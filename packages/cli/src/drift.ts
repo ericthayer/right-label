@@ -2,7 +2,7 @@
  * Compares a pinned map with what `check` observed on the running app.
  *
  * Several URLs are one app: an item has drifted only when no checked page
- * still has it (variables, source colours, logo slots), while a slot that is
+ * still has it (variables, source colors, logo slots), while a slot that is
  * ambiguous on any page, and a brand literal new on any page, fail. Rules are
  * documented in docs/pinned-maps.md.
  */
@@ -31,11 +31,11 @@ export interface Finding {
 }
 
 export interface DriftOptions {
-  /** Literals the vendor reviewed and decided are not brand colours. */
+  /** Literals the vendor reviewed and decided are not brand colors. */
   readonly ignoreLiterals?: readonly string[];
 }
 
-/** Roles whose hard-coded colours are brand colours; surface and text literals are neutrals. */
+/** Roles whose hard-coded colors are brand colors; surface and text literals are neutrals. */
 const BRAND_ROLES: ReadonlySet<ColorRole> = new Set(['primary', 'secondary', 'accent']);
 const RESIZE_TOLERANCE = 2;
 
@@ -187,7 +187,7 @@ function checkLiterals(map: TokenMap, pages: readonly CheckedPage[], options: Dr
       out.push({
         severity: 'error',
         code: 'new-literals',
-        message: `${role}: hard-coded colours in its ramp that the map does not cover: ${[...fresh.keys()].join(' ')}. Add them to literals, or to check.ignoreLiterals if they are not brand colours`,
+        message: `${role}: hard-coded colors in its ramp that the map does not cover: ${[...fresh.keys()].join(' ')}. Add them to literals, or to check.ignoreLiterals if they are not brand colors`,
         urls: [...urls],
       });
     }

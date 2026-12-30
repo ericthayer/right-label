@@ -35,7 +35,7 @@ connect-src 'self'
 ## Runtime
 
 `applyTheme` puts the whole theme (variable overrides, rewritten hard-coded
-colours, logo CSS) in one **constructable stylesheet** in
+colors, logo CSS) in one **constructable stylesheet** in
 `document.adoptedStyleSheets`. `style-src` governs `<style>` elements,
 `style=""` attributes and stylesheet loads, not stylesheets built with
 `new CSSStyleSheet()` and `replaceSync()`, so the runtime needs no
@@ -71,7 +71,7 @@ loads it.
 
 **Cross-origin stylesheets.** The runtime cannot read a cross-origin sheet
 served without CORS. If you pass `fetchStylesheet(href)` so it can rewrite
-hard-coded colours there, your function does the fetch, so `connect-src` must
+hard-coded colors there, your function does the fetch, so `connect-src` must
 allow those origins. The fetched text is parsed into a detached constructable
 sheet, which needs no `style-src` allowance. The code that does this is
 loaded with a dynamic `import()` only when you pass `fetchStylesheet`; if your

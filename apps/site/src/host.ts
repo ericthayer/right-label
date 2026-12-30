@@ -9,7 +9,7 @@ import type { ThemeSpec } from '@right-label/core';
 import { DEMO_GLOBAL, DEMO_READY, summarize, type ApplyReport, type DemoApi } from './bridge.js';
 
 let handle: ThemeHandle | null = null;
-/** Serialises applies so a fast run of clicks cannot race two detections. */
+/** Serializes applies so a fast run of clicks cannot race two detections. */
 let queue: Promise<unknown> = Promise.resolve();
 
 async function applyNow(spec: ThemeSpec): Promise<ApplyReport> {
